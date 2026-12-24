@@ -40,8 +40,8 @@ for p,d in (((0,-25.75,22.9),(0,-.05,0)),((0,-25.58,22.3),(0,-.06,0)),((0,-25.2,
 add((2.6,-22.8,22.6),[.1,-.2,0]); add((3.6,-18.5,26.5),em*.5); add((0,-20.3,29.65),[0,-1.3,-.6]); add((1.0,-20.3,29.7),[0,-1.3,-.55]); add((0,-18.4,29.7),[0,-.6,-.75]); add((1.6,-18.6,29.6),[0,-.6,-.6]); add((0,-16.6,29.2),[0,-.2,-.5])
 A=np.array(A); D=np.array(D); _,u=np.unique(A.round(2),axis=0,return_index=True); A,D=A[u],D[u]; _f=RBFInterpolator(A,D,kernel='linear',smoothing=.02)
 def chest(q):
-    """fill the hollow under the chin: the front of the chest and throat come forward up to 1.9 cm"""
-    s_=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); q=q.copy(); x,y,z=q.T; q[:,1]-=1.9*s_(11.5,15,z)*s_(22.0,19.2,z)*s_(5.0,1.5,np.abs(x))*s_(-8.5,-12.0,y)*s_(-24.0,-21.5,y); return q
+    """fill the hollow under the chin: the front of the chest and throat come forward up to 2.9 cm"""
+    s_=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); q=q.copy(); x,y,z=q.T; q[:,1]-=2.9*s_(7.0,12.5,z)*s_(22.0,18.6,z)*s_(1,0,(np.abs(x)-1.2)/np.interp(z,[9.5,13.5],[1.7,4.2]))*s_(-6.5,-10.5,y)*s_(-24.0,-21.5,y); return q
 import eyeshape as ES, mouth as MO
 def nose(q):
     """his nose, measured from photos, is 1.6 cm across the wings and 0.55 cm from crest to lip, smaller than the source head's"""
