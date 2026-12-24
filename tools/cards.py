@@ -138,11 +138,12 @@ def hang(g,r,wh,own):
     g=g.copy(); b=w[j][:,None,None]; g0_=g[j].copy(); g[j]=g[j]*(1-b)+c*b
     for z0 in (20,19,18,17,16,15,14,13): sk=D['co'][OUTV]; sk=sk[(np.abs(sk[:,0])<1.5)&(np.abs(sk[:,2]-z0)<.4)&(sk[:,1]<-8)]; f_=lambda G:G.reshape(-1,3)[(np.abs(G.reshape(-1,3)[:,0])<1.8)&(np.abs(G.reshape(-1,3)[:,2]-z0)<.4)][:,1]; print('chest at height',z0,'skin front %.1f'%sk[:,1].min(),'fur front before',np.percentile(f_(g0_),[2,20]).round(1),'now',np.percentile(f_(g[j]),[2,20]).round(1))
     return g
-i=go(lambda s:~head[s]&~leg[s],tag='body'); gB,own,nl=locks(full(G0[i],white[i]),white[i],1.05,np.where(tail[i],.45,np.where(bibz[i]&white[i],.66,.72)),4)
+i=go(lambda s:~head[s]&~leg[s],tag='body'); gB,own,nl=locks(full(G0[i],white[i]),white[i],1.05,np.where(tail[i],.26,np.where(bibz[i]&white[i],.66,.72)),4)
 wb=bibz[i]&(np.abs(q[i,0])<4); rw=np.random.default_rng(41); ph,fr,am=rw.uniform(0,6.28,nl)[own],rw.uniform(3.6,7.2,nl)[own],rw.uniform(.14,.46,nl)[own]; tw=np.linspace(0,1,gB.shape[1])[None]; amp=(am*wb)[:,None]*tw**.8; wv=np.sin(fr[:,None]*tw+ph[:,None])-np.sin(ph)[:,None]*(1-tw); gB=gB.copy(); gB[...,0]+=amp*wv; WV_=amp*wv      # his bib hangs in loose waves
 rl=np.random.default_rng(8); tone=.62*rl.random(nl)[own]+.19+rl.normal(0,.21,len(i)); brl=(rl.random(nl)<.08)[own]; ce=np.where(white[i],np.where(bibz[i],np.where(rl.random(len(i))<.68,np.array([8,9,10,11,8,11])[rl.integers(0,6,nl)[own]],rg.choice([8,9,10,11,11],len(i))),rg.integers(8,11,len(i))),np.where((brown[i]|brl)&(rg.random(len(i))<.55),np.minimum(rg.integers(4,6,len(i)),4),np.where(rg.random(len(i))>.95,7,np.digitize(tone,[.34,.66,.90])))); print('locks',nl); bz_=(np.abs(q[i,1])<7)&(q[i,2]<17); print('belly roots',int(bz_.sum()),'root z',q[i][bz_][:,2].min().round(1),'tips z pct',np.percentile(gB[bz_][:,-1,2],[5,25,50]).round(1))
 gB=hang(gB,q[i],white[i],own)
-cards(gB,np.where(bibz[i],.120,.50)*rg.uniform(.7,1.3,len(i)),ce,5,.20,nmix=.90,cap=bibz[i]|tail[i],lay=.88,flow=(q[i,1]<9)&~tail[i])
+te_=46+np.random.default_rng(71).normal(0,1.1,len(i)); sc_=np.where(tail[i],np.clip((te_-gB[:,0,1])/np.maximum(gB[:,-1,1]-gB[:,0,1],.01),.25,1),1)[:,None,None]; gB=gB[:,:1]+(gB-gB[:,:1])*sc_      # the brush of his tail ends softly about 4.5 cm past the tail itself, not in long points
+cards(gB,np.where(bibz[i],.120,np.where(tail[i],.36,.50))*rg.uniform(.7,1.3,len(i)),ce,5,.20,nmix=.90,cap=bibz[i]|tail[i],lay=.88,flow=(q[i,1]<9)&~tail[i])
 i=go(lambda s:leg[s],tag='legs'); paw=q[i,2]<4.2
 for m_,wd_,ly_,rl_ in ((~paw,.44,.75,.18),(paw,.32,.42,.08)): j_=i[m_]; cards(G0[j_],wd_*rg.uniform(.75,1.25,len(j_)),np.where(white[j_],rg.integers(8,11,len(j_)),rg.choice([0,1,1,14,4],len(j_))),3,rl_,lay=ly_)
 i=go(lambda s:head[s]&~face[s]&~blz[s]&(ck_[s]>.3),tag='cheeks'); cards(G0[i],.34*rg.uniform(.7,1.3,len(i)),rg.choice([14,14,0,1,1,2,4],len(i)),5,.20,nmix=.88,keepface=True,lay=.85)
