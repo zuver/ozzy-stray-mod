@@ -3,27 +3,31 @@ import os; OZ=os.environ['OZZY_HOME']      # folders come from env.sh and local.
 import sys; sys.path.insert(0,OZ+'/tools')
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
+from scipy.ndimage import gaussian_filter
 from dds import tex
 R=OZ+'/build/tex/'; r=np.random.default_rng(3); CW,CH=256,1024; Q=3
 enc=lambda c:np.where(np.asarray(c)<=.0031308,np.asarray(c)*12.92,1.055*np.clip(c,1e-6,None)**(1/2.4)-.055)
-def cell(n,cols,spread,conv,curl=0,w=(1.0,2.0),minlen=.74,tipcol=None,var=.35,ramp=None,bun=0,rootfade=.13,bw=(6,15)):
+def cell(n,cols,spread,conv,curl=0,w=(1.0,2.0),minlen=.74,tipcol=None,var=.35,ramp=None,bun=0,rootfade=.13,bw=(6,15),band=None,near=False):
     W,H=CW*Q,CH*Q; im=Image.new('RGB',(W,H)); al=Image.new('L',(W,H)); d,da=ImageDraw.Draw(im),ImageDraw.Draw(al); t=np.linspace(0,1,26)
     base=np.mean(cols,0)
     for k in range(n+bun):
         big=k<bun
         x0=.5+(r.random()-.5)*spread; tip=.5+(x0-.5)*(1-conv)+r.normal()*.025; L=r.uniform(minlen,.985); st=r.uniform(0,rootfade)*(1+.6*abs(x0-.5)); s=st+t*(L-st); x=x0+(tip-x0)*s**1.3+.012*r.normal()*np.sin(s*r.uniform(3,7)+r.uniform(0,6))*s
         if curl: x=x+curl*np.sin(s*r.uniform(6,14)+r.uniform(0,6.28))*s
-        x=np.clip(x,.03,.97); c=np.array(cols[r.integers(len(cols))])*np.exp(r.normal(0,var)); wd=(r.uniform(*bw) if big else r.uniform(*w))*Q
+        x=np.clip(x,.03,.97); c=np.array(cols[r.integers(len(cols))])*np.exp(r.normal(0,var))*(1 if band is None else np.interp(x0,np.linspace(.07,.93,len(band)),np.array(band)/np.mean(band))); wd=(r.uniform(*bw) if big else r.uniform(*w))*Q
         for i in range(25):
             u=t[i]; cc=c if tipcol is None else c+(np.array(tipcol)-c)*u**1.6*.8; cc=cc if ramp is None else cc*np.interp(u,[0,.22,.5,.8,1],ramp); f=tuple(int(v) for v in np.clip(enc(np.clip(cc,0,1))*255,0,255)); ww=max(1,int(round(wd*(1-.80*u**1.8)*min(1,.35+u*6)))); p=[(x[i]*W,s[i]*H),(x[i+1]*W,s[i+1]*H)]; d.line(p,fill=f,width=ww); da.line(p,fill=255,width=ww)
-    a=np.asarray(al.resize((CW,CH),Image.BOX),float)/255; c=np.asarray(im,float); m=np.asarray(al,float)[...,None]/255; num=np.asarray(Image.fromarray((c*m).astype('u1')).resize((CW,CH),Image.BOX),float); rgb=np.where(a[...,None]>.02,num/np.maximum(a[...,None],.02),enc(base)*255); rgb=np.clip(rgb,0,255)
+    a=np.asarray(al.resize((CW,CH),Image.BOX),float)/255; c=np.asarray(im,float); m=np.asarray(al,float)[...,None]/255; num=np.asarray(Image.fromarray((c*m).astype('u1')).resize((CW,CH),Image.BOX),float); fill=enc(base)*255
+    if near: fill=gaussian_filter(num,(45,5,0))/np.maximum(gaussian_filter(a,(45,5)),1e-4)[...,None]; k_=np.clip(gaussian_filter(a,(45,5))/.03,0,1)[...,None]; fill=fill*k_+enc(base)*255*(1-k_)      # gaps take the colour of the hairs beside them: a flat fill washes the strands out of the small copies used at game distance
+    rgb=np.where(a[...,None]>.02,num/np.maximum(a[...,None],.02),fill); rgb=np.clip(rgb,0,255)
     return np.dstack([rgb,np.clip(a*1.25,0,1)*255]).astype('u1')
 K=[(.0055,.0047,.0043),(.008,.0066,.0058),(.011,.0085,.007)]; N=[(.0105,.0080,.0064),(.0085,.0066,.0055),(.0130,.0097,.0076)]; WH=[(.76,.71,.63),(.68,.62,.53),(.82,.78,.71)]
 # a lock is near-black at the root and catches light on its outer half; four tones so neighbouring locks separate
 RP=(.30,.55,1.0,1.18,1.05); T=lambda f,g=(1,1,1):[tuple(np.array(c)*f*np.array(g)) for c in K]
 C=[cell(46,T(.42),bun=17,spread=.86,conv=.45,var=.45,ramp=RP),cell(46,T(.80),bun=16,spread=.86,conv=.6,var=.55,ramp=RP),cell(46,T(1.25),bun=15,spread=.86,conv=.72,var=.6,ramp=RP),cell(46,T(1.70),bun=15,spread=.86,conv=.6,var=.6,ramp=RP)]+[cell(46,N,.86,.5,bun=16,tipcol=(.0145,.0112,.0092),var=.4,ramp=RP),cell(46,[(.0094,.0075,.0063),(.0077,.0062,.0053),(.0115,.0090,.0074)],.86,.5,bun=16,tipcol=(.0130,.0104,.0086),var=.4,ramp=RP)]+[cell(12,[(.108,.072,.058),(.064,.042,.034),(.160,.110,.090)],.84,.12,bun=5,var=.3,curl=.03,minlen=.8),cell(9,T(1.1),.84,.12,curl=.025,w=(4,7),minlen=.45,var=.3,ramp=(.7,.9,1,1.1,1.05),rootfade=.2)]
 C+=[cell(50,[tuple(np.array(w_)*k_) for w_ in WH],.86,c,bun=17,tipcol=(.76*k_,.69*k_,.56*k_),var=.34,ramp=(.30,.56,.90,1.06,1.05)) for c,k_ in ((.4,.80),(.65,1.0),(.8,.92))]+[cell(46,WH,.86,.7,bun=15,curl=.03,tipcol=(.72,.60,.45),var=.34,ramp=(.36,.62,.92,1.05,1.0)),cell(46,[(.46,.43,.385),(.36,.335,.30),(.24,.225,.205),(.05,.046,.042),(.02,.018,.017)],.86,.45,bun=15,var=.4,ramp=(.45,.75,1,1.05,1.0))]
-z=np.zeros((CH,CW,4),'u1'); y=np.arange(CH)/CH; xx=np.abs(np.arange(CW)/CW-.5)[None]; hw=(.30*(1-y**2.2*.55))[:,None]; z[...,:3]=np.array([236,232,224]); z[...,3]=np.clip((hw-xx)*40+.5,0,1)*255; C+=[z,cell(60,T(.9),.92,.35,w=(1.2,2.2),minlen=.5,bun=16,var=.34,ramp=(.75,.9,1,1.08,1.05),rootfade=.36),cell(21,[(.62,.58,.52),(.46,.43,.38),(.30,.28,.255),(.72,.68,.61)],.80,.15,curl=.02,w=(2.4,4.6),minlen=.45,var=.25,ramp=(.6,.85,1,1.05,1.0),rootfade=.3)]
+z=np.zeros((CH,CW,4),'u1'); y=np.arange(CH)/CH; xx=np.abs(np.arange(CW)/CW-.5)[None]; hw=(.30*(1-y**2.2*.55))[:,None]; z[...,:3]=np.array([236,232,224]); z[...,3]=np.clip((hw-xx)*40+.5,0,1)*255; C+=[z,cell(60,T(.9),.92,.15,w=(1.2,2.2),minlen=.5,bun=16,var=.30,ramp=(.75,.9,1,1.08,1.05),rootfade=.36,near=True,band=(.45,1.9,.55,2.9,.5,.9))      # light and dark streaks about 1 mm wide: single hairs are too thin to show at game distance
+   ,cell(21,[(.62,.58,.52),(.46,.43,.38),(.30,.28,.255),(.72,.68,.61)],.80,.15,curl=.02,w=(2.4,4.6),minlen=.45,var=.25,ramp=(.6,.85,1,1.05,1.0),rootfade=.3)]
 TAN=[(.040,.0235,.0185),(.027,.016,.0125),(.018,.0108,.0085),(.058,.0355,.028)]; C[15]=cell(34,TAN,.84,.22,curl=.012,bun=4,bw=(4,7),w=(1.6,3.0),minlen=.55,var=.30,ramp=(.45,.75,1,1.10,1.10))      # the brown fuzz inside his ears
 ORD=[0,1,2,3,4,5,7,14, 6,12,8,9,10,11,15,13]      # black locks on the top row, white on the bottom, so white never bleeds into black in the small copies used at a distance (cards.py POS)
 assert sorted(ORD)==list(range(16)); C=[C[j] for j in ORD]; at=np.vstack([np.hstack(C[:8]),np.hstack(C[8:])]); Image.fromarray(at,'RGBA').save(R+'Moustache_D.png'); print('atlas',at.shape,'cover',[(c[...,3]>100).mean().round(2) for c in C])
