@@ -135,6 +135,9 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
     CWt.append(np.repeat(wc,2,1).reshape(-1,NB)); CN.append(nn); cnv+=len(v)
 def lit(to,keep,on=None):      # shade the last hairs as if they faced this way more than their skin does: under his chin the skin looks straight down and white fur would come out black
     w=1. if on is None else on(CV[-1])[:,None]; CN[-1]=CN[-1]*(1-w*(1-keep))+np.array(to)*w; CN[-1]/=np.linalg.norm(CN[-1],axis=-1,keepdims=True)
+def rounded(l,amt):      # light falls across a lock as across anything round: hairs on one side of it face that way. shaded like the skin beneath, locks of one colour cannot be told apart
+    m=len(l); v=CV[-1].reshape(m,-1,2,3).mean(2); S=v.shape[1]; n_=int(l.max())+1; ct=np.maximum(np.bincount(l,minlength=n_),1); mid=np.stack([np.bincount(l,v[:,a,b],n_)/ct for a in range(S) for b in range(3)],1).reshape(n_,S,3); o=v-mid[l]; tg=np.gradient(v,axis=1); tg/=np.maximum(np.linalg.norm(tg,axis=2,keepdims=True),1e-9); nn=CN[-1].reshape(m,S,2,3)[:,:,0]
+    o=o-(o*tg).sum(2,keepdims=True)*tg; o=o-(o*nn).sum(2,keepdims=True)*nn; rad=np.sqrt(np.bincount(l,(o**2).sum(2).mean(1),n_)/ct); o=o/np.maximum(1.5*rad[l],.05)[:,None,None]; o/=np.maximum(np.linalg.norm(o,axis=2,keepdims=True),1); nn=nn+amt*o*(ct[l]>4)[:,None,None]*ss(0,.35,np.linspace(0,1,S))[None,:,None]; nn/=np.linalg.norm(nn,axis=2,keepdims=True); CN[-1]=np.repeat(nn,2,1).reshape(-1,3)
 def bibside(): lit([.80,0,.33],.35,lambda p:ss(8.5,12.5,p[:,0]))      # his bib hangs over the curve of his chest and catches the light from above like the rest of his front; only the fur under his belly really faces down
 def go(m,*a,**k): 
     i=sel_[m(sel_)]; stats[k.pop('tag')]=len(i); return i
@@ -205,7 +208,7 @@ def strands(j,ln,am,sp=.20,top=1.6,wave=None):      # j: places in a_. copies of
     if wave is not None: r0=g[:,0]; w=w+(wave*np.minimum(L,5)*(.65+.35*field(r0,.8,7)).clip(0,1.4))[:,None]*t**1.2*np.sin(4.6*t+(1.5*field(r0,.45,8)+np.random.default_rng(613).normal(0,.25,n))[:,None])      # neighbours bend together, so his long coat waves and does not frizz (4951, 6273)
     return g+w[...,None]*sd[:,None]
 for t_,n_,sg_,wd_,wv_ in ((False,4,5,.35,(.004,.030)),(True,6,7,.36,(.010,.050))):      # his tail gets more and thinner ones than his body
-    j_=np.repeat(np.nonzero(tail[i][a_]==t_)[0],n_); k_=a_[j_]; g_=strands(j_,-.04,wv_,top=1.18,wave=None if t_ else .075*ss(26.5,21,q[i][k_][:,2])*ss(-19,-15,q[i][k_][:,1])); g_=plume(g_,dt_[k_],73) if t_ else g_; cards(g_,wB[k_]*wd_,ce[k_] if t_ else ce[nb_[j_,np.random.default_rng(614).integers(0,6,len(j_))]],sg_,.20,nmix=.90,cap=np.full(len(j_),t_),lay=.88,flow=fB[k_],tailm=tail[i][k_]); stats['tail' if t_ else 'long coat']=len(j_)
+    j_=np.repeat(np.nonzero(tail[i][a_]==t_)[0],n_); k_=a_[j_]; g_=strands(j_,-.04,wv_,top=1.18,wave=None if t_ else .075*ss(26.5,21,q[i][k_][:,2])*ss(-19,-15,q[i][k_][:,1])); g_=plume(g_,dt_[k_],73) if t_ else g_; cards(g_,wB[k_]*wd_,ce[k_] if t_ else ce[nb_[j_,np.random.default_rng(614).integers(0,6,len(j_))]],sg_,.20,nmix=.90,cap=np.full(len(j_),t_),lay=.88,flow=fB[k_],tailm=tail[i][k_]); rounded(own[k_],.45 if t_ else 1.0); stats['tail' if t_ else 'long coat']=len(j_)
 bd_=np.random.default_rng(172)
 # his bib the same way, finer still and wavier, so it thins out over the black instead of ending in points (7943, 7997)
 a_=np.nonzero(bibz[i])[0]; nb_=np.zeros((len(a_),6),int)
@@ -225,7 +228,7 @@ def lockcell(k,c):      # the edges of a lock are darker than its middle, which 
 for t_,n_,wd_,sg_ in ((False,2,.68,5),(True,3,.50,9)):
     j_=np.repeat(np.nonzero(white[i][a_]==t_)[0],n_); k_=a_[j_]; g_=biblocks(strands(j_,-.10,(.012,.050),.26,1.12),k_,.92 if t_ else .30); g_=points(g_) if t_ else g_; w_=np.maximum(wB[k_]*wd_,.036); c_=lockcell(k_,ce[k_]) if t_ else ce[k_]
     cards(g_,w_,c_,sg_,.20,nmix=.90,cap=np.ones(len(j_),bool),lay=.88,flow=fB[k_],tailm=tail[i][k_])
-    if t_: bibside()
+    if t_: bibside(); rounded(LT.query(q[i][k_])[1],1.0)
     stats['white bib' if t_ else 'black bib']=len(j_)
 w_=white[i][a_]; db_=np.empty(len(a_))      # along its sides single hairs of every grey mix, most of them on his right, a centimetre or two deep (7943, 7997)
 for t_ in (False,True): db_[w_==t_]=cKDTree(q[i][a_[w_!=t_]]).query(q[i][a_[w_==t_]])[0]
@@ -337,7 +340,7 @@ fr_face=fr; fr=np.random.default_rng(612)      # numbers of its own, so changing
 bm_=(tc[:,1]>-7)&(tc[:,1]<4.5)&(tc[:,2]>12)&(tc[:,2]<19.5)&(np.abs(tc[:,0])>.3)&(tn[:,2]<.35); lc_,_=evenly(bm_,95); m_=3400; gp,gn=scatter(bm_,m_); ow_=cKDTree(lc_).query(gp)[1]; nl_=len(lc_); print('belly locks',nl_)
 zt_=np.interp(lc_[:,1],[-6,-2,4],[7.2,7.7,8.6])+fr.normal(0,.6,nl_); gl=(gp[:,2]-zt_[ow_]).clip(2.,9.5)*fr.beta(4.,1.6,m_)*1.08; ln_l=np.stack([fr.normal(0,.35,nl_),fr.uniform(.2,1.3,nl_)],1)[ow_]; wv_l=fr.uniform(.05,.28,nl_)[ow_][:,None]*np.sin(fr.uniform(2.5,5.,nl_)[ow_][:,None]*tw_+fr.uniform(0,6.28,nl_)[ow_][:,None])*tw_**1.2
 gt=gp[:,None]+np.stack([(gn[:,:1]*.9)*np.sin(tw_*2.)+((lc_[ow_]-gp)[:,:1]*.55+ln_l[:,:1])*tw_**1.3+fr.normal(0,.12,m_)[:,None]*tw_,(gn[:,1:2]*.5)*np.sin(tw_*2.)+((lc_[ow_]-gp)[:,1:2]*.55+ln_l[:,1:])*tw_**1.3+wv_l+fr.normal(0,.12,m_)[:,None]*tw_,-gl[:,None]*tw_**1.08],2)
-cards(gt,fr.uniform(.09,.19,m_),fr.choice([0,1,2,3,4],m_),6,.30,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1]); stats['belly']=m_
+cards(gt,fr.uniform(.09,.19,m_),fr.choice([0,1,2,3,4],m_),6,.30,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1]); rounded(ow_,.9); stats['belly']=m_
 # the longest hair of his coat lies over his ribs in broad soft locks that follow the grain, then sweep back and down in one bend (4951, 6273)
 fm_=(tc[:,1]>-8)&(tc[:,1]<7)&(tc[:,2]>16)&(tc[:,2]<23)&(np.abs(tc[:,0])>2.4); fc_,fcn=evenly(fm_,120); m_=4200; gp,gn=scatter(fm_,m_); nl_=len(fc_); ow_=cKDTree(fc_).query(gp)[1]; print('flank locks',nl_)
 bk_f=np.nonzero(okh&~head&~leg&~tail)[0]; nn_=bk_f[cKDTree(q[bk_f]).query(fc_,k=8,workers=-1)[1]]; dl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); dl_-=(dl_*fcn).sum(1,keepdims=True)*fcn; dl_/=np.maximum(np.linalg.norm(dl_,axis=1,keepdims=True),1e-6)
@@ -345,7 +348,7 @@ Ll=fr.uniform(4.6,7.4,nl_)*np.interp(fc_[:,2],[16,19,23],[1.,1.,.75]); hl_=Ll[ow
 for k in range(1,10):
     u=T_[k]; g_dn=.15+.75*u**1.2; d=dl_[ow_]*(1-g_dn)+dn_*g_dn+gn*(.42*(1-u)-.10*u)+sd_l[ow_]*(am_l[ow_]*4.2*np.cos(4.2*u+pf_l[ow_]))[:,None]*.6+df_; d/=np.linalg.norm(d,axis=1,keepdims=True); c[:,k]=c[:,k-1]+d*(hl_/9)[:,None]
 c+=((fc_[ow_]-gp)-((fc_[ow_]-gp)*gn).sum(1,keepdims=True)*gn)[:,None]*(.62*T_**1.3)[None,:,None]
-cards(c,fr.uniform(.08,.17,m_),fr.choice([0,1,1,2,3,4],m_),7,.25,nmix=.88,lay=.9,flow=np.ones(m_,bool)); stats['flank locks']=m_; fr=fr_face
+cards(c,fr.uniform(.08,.17,m_),fr.choice([0,1,1,2,3,4],m_),7,.25,nmix=.88,lay=.9,flow=np.ones(m_,bool)); rounded(ow_,1.15); stats['flank locks']=m_; fr=fr_face
 # short dense fur right up to the lids, lying away from the eye
 lm_=(LG[tr_].min(1)>np.where(np.abs(tc[:,0])<RGc[0]-.35,-.06,.0))&(LG[tr_].max(1)<.75)&(tc[:,1]<-22.3)
 lp,ln2=scatter(lm_,2100); nn_=hr_[cKDTree(q[hr_]).query(lp,k=4,workers=-1)[1]]; fw2=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fw2/=np.maximum(np.linalg.norm(fw2,axis=1,keepdims=True),1e-6); rd=np.stack([(np.abs(lp[:,0])-RGc[0])*np.sign(lp[:,0]),0*lp[:,0],lp[:,2]-RGc[1]],1); rd/=np.maximum(np.linalg.norm(rd,axis=1,keepdims=True),1e-6)
