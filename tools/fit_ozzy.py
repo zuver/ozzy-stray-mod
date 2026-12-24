@@ -62,7 +62,8 @@ for k,key in enumerate(keys):
         b3=np.clip([1-v-w,v,w],0,1); W[i]=b3/b3.sum()@SW[tr[f]]; dist[i]=d
     m=reg==k; print(f'{key:6} verts {m.sum():6} distance to Stray skin: median {np.median(dist[m]):.2f} max {dist[m].max():.2f}')
 tri=D['tri']; ed=np.unique(np.sort(np.r_[tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]]],1),axis=0); dg=np.bincount(ed.ravel(),minlength=len(P))[:,None]; hd=ow['head'][:,None]
-def nbr(W): a=np.zeros_like(W); np.add.at(a,ed[:,0],W[ed[:,1]]); np.add.at(a,ed[:,1],W[ed[:,0]]); return a/dg
+from scipy.sparse import csr_matrix; NB_=csr_matrix((np.ones(2*len(ed)),(np.r_[ed[:,0],ed[:,1]],np.r_[ed[:,1],ed[:,0]])),shape=(len(P),len(P)))
+def nbr(W): return (NB_@W)/dg
 for it in range(24): k=np.where(it<3,.5,.5*(1-ss(.3,.9,hd))); W=(1-k)*W+k*nbr(W)
 fh,jw=six['face_Head_JNT'],six['jaw_JNT']; j=OW[:,oix['jaw']]; h=hd[:,0]>.5
 W[inner]=0; W[inner,fh]=1
@@ -124,8 +125,8 @@ def mk(name,V,F,U,MI,W,mats):
     for m in mats: me.materials.append(bpy.data.materials.get(m) or bpy.data.materials.new(m))
     me.polygons.foreach_set('material_index',np.asarray(MI,'i4')); me.polygons.foreach_set('use_smooth',np.ones(len(F),bool)); me.update(); o=bpy.data.objects.new(name,me); sc.collection.objects.link(o)
     for i,n in enumerate(SN):
-        g=o.vertex_groups.new(name=n); q=np.nonzero(W[:,i])[0]
-        for v in q: g.add([int(v)],float(W[v,i]),'REPLACE')
+        g=o.vertex_groups.new(name=n); q=np.nonzero(W[:,i])[0]; q=q[np.argsort(W[q,i],kind='stable')]; w,at=np.unique(W[q,i],return_index=True)
+        for v,x in zip(np.split(q,at[1:]),w): g.add(v.tolist(),float(x),'REPLACE')      # points of one weight together, much faster than one by one
     o.parent=rig; o.modifiers.new('Armature','ARMATURE').object=rig; return o
 cat=mk('SKM_Cat',V,F,U,MI,WW,['CAT_Body','CAT_Head','EYE','EYE_Trans','CAT_Mustache']); vn=np.array([v.vector[:] for v in cat.data.vertex_normals]); vn[CB:CB+len(CN)]=CN; cat.data.normals_split_custom_set_from_vertices(vn.tolist())
 fm=~inner[tri].any(1); fur=mk('Cat_Furmesh',P,tri[fm],D['uv'][fm],np.zeros(fm.sum()),W,['FurMat'])
