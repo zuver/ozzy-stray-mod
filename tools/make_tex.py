@@ -49,7 +49,9 @@ import headwarp as HWe; eo_=at(HWe.earopen(HWe.warp(D['co']),tri)[:,None])[:,0];
 import headwarp as HW_, eyeshape as ES_; w3=at(HW_.warp(D['co'])); eu,ev=np.abs(w3[:,0])-ES_.EYE[0],w3[:,2]-ES_.EYE[2]; ef=(w3[:,1]<-22.3)
 # skin of his throat and chest: white only where the white hair grows
 cw_=up2(fld(F.throat(w3)*1.),2)[...,0]; bw_=up2(fld(F.bib(w3+np.array([0,0,.6]))),3); lu_=fur.mean(2); in_=cw_>.9; wh_=np.median(fur[in_&(lu_>.45)],0); bk_=np.median(fur[in_&(lu_<.15)],0); tg_=bk_+(wh_-bk_)*bw_; kk_=np.clip(np.abs(tg_.mean(2)-lu_)/.12-.5,0,1)*cw_; print('chest skin recoloured',int((kk_>.5).sum()),'white',wh_.round(2),'black',bk_.round(2)); fur=fur+(tg_-fur)*kk_[...,None]
-lipm=up2(fld(((np.abs(w3[:,0])<1.7)&(w3[:,1]<-23.4)&(w3[:,2]>20.9)&(w3[:,2]<22.55)).astype(float)),1.0); print('dark lip and chin texels',int((lipm>.5).sum())); fur=fur+(np.array([.030,.021,.017])-fur)*np.clip(lipm*1.3,0,1)      # lips and chin skin are dark: nothing pale shows between the hairs
-for poly_,c_ in ((ES_.TEAR,(.33,.303,.296)),(ES_.OUTER,(.29,.267,.26))):
+# the skin of his head is as black as the fur on it, not blacker: any darker and the gaps between hairs show as specks
+hd_=up2(fld(((w3[:,1]<-16.5)&(w3[:,2]>20.3)).astype(float)),2); lo_=np.array([.090,.080,.076]); fur=np.where((fur.max(2,keepdims=True)<.30),fur+np.maximum(lo_-fur,0)*hd_,fur)
+lipm=up2(fld(((np.abs(w3[:,0])<1.7)&(w3[:,1]<-23.4)&(w3[:,2]>20.9)&(w3[:,2]<22.55)).astype(float)),1.0); print('dark lip and chin texels',int((lipm>.5).sum())); fur=fur+(np.array([.088,.070,.060])-fur)*np.clip(lipm*1.3,0,1)      # lips and chin skin are dark: nothing pale shows between the hairs
+for poly_,c_ in ((ES_.TEAR,(.185,.160,.155)),(ES_.OUTER,(.150,.132,.128))):
     k3=up2(fld((ES_.inpoly(eu,ev,poly_,.02)&ef).astype(float)),1.2); print('eye corner texels',int((k3>.5).sum())); fur=fur+(np.array(c_)-fur)*np.clip(k3,0,1)*.92
 save('Cat_furmesh_CO',fur); save('CAT_Head_D',fur)
