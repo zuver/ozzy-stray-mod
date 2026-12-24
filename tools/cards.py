@@ -133,8 +133,9 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
             for s_ in range(1,seg+1): kk_=TTK[TTT.query(c[fk,s_],k=6,workers=-1)[1]]; near_[:,s_]=W[kk_].mean(1)
             wc[fk]=trim((wc[fk]*(1-b_)+near_*b_).reshape(-1,NB)).reshape(len(fk),seg+1,NB); print('  tail fur that follows the tail',len(fk))
     CWt.append(np.repeat(wc,2,1).reshape(-1,NB)); CN.append(nn); cnv+=len(v)
-def lit(to,keep):      # shade the last hairs as if they faced this way more than their skin does: under his chin the skin looks straight down and white fur would come out black
-    CN[-1]=CN[-1]*keep+np.array(to); CN[-1]/=np.linalg.norm(CN[-1],axis=-1,keepdims=True)
+def lit(to,keep,on=None):      # shade the last hairs as if they faced this way more than their skin does: under his chin the skin looks straight down and white fur would come out black
+    w=1. if on is None else on(CV[-1])[:,None]; CN[-1]=CN[-1]*(1-w*(1-keep))+np.array(to)*w; CN[-1]/=np.linalg.norm(CN[-1],axis=-1,keepdims=True)
+def bibside(): lit([.80,0,.33],.35,lambda p:ss(8.5,12.5,p[:,0]))      # his bib hangs over the curve of his chest and catches the light from above like the rest of his front; only the fur under his belly really faces down
 def go(m,*a,**k): 
     i=sel_[m(sel_)]; stats[k.pop('tag')]=len(i); return i
 def locks(g,wh,size,pull,seed):
@@ -218,11 +219,12 @@ def lockcell(k,c):      # the edges of a lock are darker than its middle, which 
 for t_,n_,wd_,sg_ in ((False,2,.68,5),(True,3,.50,9)):
     j_=np.repeat(np.nonzero(white[i][a_]==t_)[0],n_); k_=a_[j_]; g_=biblocks(strands(j_,-.10,(.012,.050),.26,1.12),k_,.78 if t_ else .30); w_=np.maximum(wB[k_]*wd_,.036); c_=lockcell(k_,ce[k_]) if t_ else ce[k_]
     cards(g_,w_,c_,sg_,.20,nmix=.90,cap=np.ones(len(j_),bool),lay=.88,flow=fB[k_],tailm=tail[i][k_])
+    if t_: bibside()
     stats['white bib' if t_ else 'black bib']=len(j_)
 w_=white[i][a_]; db_=np.empty(len(a_))      # along its sides single hairs of every grey mix, most of them on his right, a centimetre or two deep (7943, 7997)
 for t_ in (False,True): db_[w_==t_]=cKDTree(q[i][a_[w_!=t_]]).query(q[i][a_[w_==t_]])[0]
 side_=np.where(q[i][a_][:,0]<-.4,1.,.45); e_=np.nonzero((db_<2.3*side_**.5)&(q[i][a_][:,2]>10.5)&(q[i][a_][:,1]<-12))[0]; j_=bd_.choice(e_,min(1100,len(e_)),replace=False,p=np.exp(-db_[e_]/.9)*side_[e_]/(np.exp(-db_[e_]/.9)*side_[e_]).sum()); k_=a_[j_]
-cards(biblocks(strands(j_,-.05,(.015,.060),.26,1.12),k_,.45),bd_.uniform(.028,.044,len(j_)),np.full(len(j_),5),7,.30,nmix=.9,flow=fB[k_],tailm=tail[i][k_],tone=np.exp(bd_.uniform(np.log(.035),np.log(.20),len(j_)))); stats['grey hairs beside the bib']=len(j_)
+cards(biblocks(strands(j_,-.05,(.015,.060),.26,1.12),k_,.45),bd_.uniform(.028,.044,len(j_)),np.full(len(j_),5),7,.30,nmix=.9,flow=fB[k_],tailm=tail[i][k_],tone=np.exp(bd_.uniform(np.log(.035),np.log(.20),len(j_)))); bibside(); stats['grey hairs beside the bib']=len(j_)
 a_=np.nonzero(~bibz[i])[0]; nb_=np.zeros((len(a_),6),int)
 for t_ in (False,True): k_=np.nonzero(tail[i][a_]==t_)[0]; nb_[k_]=a_[k_][cKDTree(q[i][a_[k_]]).query(q[i][a_[k_]],k=7,workers=-1)[1][:,1:]]
 # loose single hairs that stand a little clear of it and soften his outline, and the few white ones of an old cat
@@ -233,9 +235,9 @@ for n_,w_,tn_,c_,nm_ in ((2600,(.034,.046),(.0045,.014),15,'loose hairs'),(64,(.
 lc=np.random.default_rng(83); lb_=np.nonzero(bibz[i]&white[i]&(q[i,2]>13)&(q[i,2]<20.6))[0]; ed_=np.abs(q[i][lb_][:,0]+.4)>1.1; lb_=lc.choice(lb_,280,replace=False,p=np.where(ed_,2.2,1.)/np.where(ed_,2.2,1.).sum()); ds_=np.nonzero(bibz[i]&~white[i]&(np.abs(q[i,0])<2.6)&(q[i,2]<15.2)&(q[i,2]>11.5))[0]; ds_=lc.choice(ds_,min(80,len(ds_)),replace=False)
 def curls(j,ln,am,most=None):
     g=gB[j]; m=len(j); tw=np.linspace(0,1,g.shape[1])[None]; g=g[:,:1]+(g-g[:,:1])*np.minimum(lc.uniform(*ln,m),9 if most is None else lc.uniform(.6,1,m)*most/ln_(g))[:,None,None]; w_=(lc.uniform(*am,m)[:,None]*tw**1.3)*np.sin(lc.uniform(3.2,6.6,m)[:,None]*tw+lc.uniform(0,6.28,m)[:,None]); out=np.sign(q[i][j][:,0]+.4)*lc.uniform(-.45,.45,m); g=g.copy(); g[...,0]+=w_+out[:,None]*tw**1.6; g[...,1]-=(.10+lc.uniform(.05,.45,m)[:,None]*np.sin(np.pi*tw**.8))*tw**.4; g[...,2]+=.35*np.abs(w_)*tw; return g
-cards(curls(lb_,(1.02,1.30),(.12,.42)),lc.uniform(.045,.090,len(lb_)),lc.choice([11,11,9,9,10],len(lb_)),8,.35,nmix=.9); cards(curls(ds_,(1.0,1.3),(.1,.4)),lc.uniform(.040,.080,len(ds_)),lc.choice([12,11,12],len(ds_)),8,.35,nmix=.9); stats['bib curls']=len(lb_)+len(ds_)
+cards(curls(lb_,(1.02,1.30),(.12,.42)),lc.uniform(.045,.090,len(lb_)),lc.choice([11,11,9,9,10],len(lb_)),8,.35,nmix=.9); bibside(); cards(curls(ds_,(1.0,1.3),(.1,.4)),lc.uniform(.040,.080,len(ds_)),lc.choice([12,11,12],len(ds_)),8,.35,nmix=.9); bibside(); stats['bib curls']=len(lb_)+len(ds_)
 bw_=np.nonzero(be_)[0]; bw_=lc.choice(bw_,min(460,len(bw_)),replace=False); g_=curls(bw_,(1.15,1.9),(.06,.30),4.2); cards(g_,lc.uniform(.034,.060,len(bw_)),lc.choice([14,14,4,7],len(bw_)),8,.35,nmix=.9); stats['dark wisps over the bib']=len(bw_)
-kt_b=cKDTree(q[i][bk_]); ws_=np.nonzero(bibz[i]&white[i]&(q[i,2]>12.5)&(np.abs(q[i,0]+.4)>.7))[0]; ws_=ws_[kt_b.query(q[i][ws_])[0]<1.0]; ws_=lc.choice(ws_,min(900,len(ws_)),replace=False); g_=curls(ws_,(.95,1.4),(.12,.38),5.2); g_[...,0]+=(np.sign(q[i][ws_][:,0]+.4)*lc.uniform(.1,1.5,len(ws_)))[:,None]*np.linspace(0,1,g_.shape[1])[None]**1.4; cards(g_,lc.uniform(.026,.044,len(ws_)),np.full(len(ws_),5),9,.35,nmix=.9,tone=np.exp(lc.uniform(np.log(.05),np.log(.42),len(ws_)))); stats['cream strays']=len(ws_)      # single hairs from taupe to cream that wander out over the black
+kt_b=cKDTree(q[i][bk_]); ws_=np.nonzero(bibz[i]&white[i]&(q[i,2]>12.5)&(np.abs(q[i,0]+.4)>.7))[0]; ws_=ws_[kt_b.query(q[i][ws_])[0]<1.0]; ws_=lc.choice(ws_,min(900,len(ws_)),replace=False); g_=curls(ws_,(.95,1.4),(.12,.38),5.2); g_[...,0]+=(np.sign(q[i][ws_][:,0]+.4)*lc.uniform(.1,1.5,len(ws_)))[:,None]*np.linspace(0,1,g_.shape[1])[None]**1.4; cards(g_,lc.uniform(.026,.044,len(ws_)),np.full(len(ws_),5),9,.35,nmix=.9,tone=np.exp(lc.uniform(np.log(.05),np.log(.42),len(ws_)))); bibside(); stats['cream strays']=len(ws_)      # single hairs from taupe to cream that wander out over the black
 def finer(i,n,pool=None,ln=(.62,1.18)):
     """n thin hairs in place of each wide lock, spread out between the lock and its neighbours: his cheeks and legs end in single hairs, not in clumps"""
     r=np.random.default_rng(151); p=np.nonzero(okh&head&~blz if pool is None else pool)[0]; nb=p[cKDTree(q[p]).query(q[i],k=7,workers=-1)[1]]; j=np.repeat(np.arange(len(i)),n); m=len(j); o=nb[j,r.integers(0,7,m)]; u=r.uniform(0,.75,m)[:,None,None]
