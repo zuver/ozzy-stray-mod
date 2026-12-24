@@ -161,7 +161,14 @@ def fine(g,n,jr,jd,k,w):
     h=np.repeat(g,n,0); t=np.linspace(0,1,h.shape[1])[None,:,None]; m=len(h); r=h[:,:1]+np.stack([fm_.normal(0,jr,m),np.zeros(m),fm_.normal(0,jr*1.3,m)],1)[:,None]; d=h-h[:,:1]; L=np.linalg.norm(np.diff(h,axis=1),axis=2).sum(1)[:,None,None]
     j=HW._co; r[:,0,1]=D['co'][fc3_][kt3_.query(r[:,0][:,[0,2]])[1]][:,1]; return r+d*fm_.uniform(*k,(m,1,1))+fm_.normal(0,jd,(m,1,3))*L*t, fm_.uniform(*w,m)
 fc3_=np.nonzero((D['co'][:,1]<-20)&(D['co'][:,2]>21.5))[0]; kt3_=cKDTree(D['co'][fc3_][:,[0,2]])
-i=go(lambda s:blz[s]&(q[s,2]>=23.9)&(rl.random(len(s))<np.interp(q[s,2],[25.55,25.95,26.5,27.0,27.8],[0,.90,.95,.34,.05])),tag='blaze'); g_,w_=fine(G0[i],3,np.where(fm_.random(3*len(i))<.18,.26,.06),.10,(.8,1.6),(.011,.022)); cards(g_,w_,fm_.choice([13,12,12],len(g_)),4,.35,nmix=.95,keepface=True,lift=.05); stats['blaze']=len(g_)
+i=go(lambda s:blz[s]&(q[s,2]>=23.9)&(rl.random(len(s))<np.interp(q[s,2],[25.55,25.95,26.5,27.0,27.8],[0,.90,.95,.34,.05])),tag='blaze'); bl_=np.random.default_rng(97)
+def blade(g,ln,sp,cv):      # copies of his own forehead hairs, each a little different, drawing together as they run up
+    m=len(g); t=np.linspace(0,1,g.shape[1])[None,:,None]; e=bl_.normal(size=(m,1,3))*[1,.35,.35]; h=g[:,:1]+(g-g[:,:1])*bl_.uniform(*ln,m)[:,None,None]+e*sp*t**1.2; xt=g[:,0,0]*(1-cv)+.08*cv; h[...,0]=g[:,:1,0]+(xt-g[:,0,0])[:,None]*t[...,0]+e[...,0]*sp*t[...,0]**1.2; return h
+co_=i[(np.abs(q[i,0]-.04)<.36)&(q[i,2]<27.3)]; co_=bl_.choice(co_,min(58,len(co_)),replace=False); cards(blade(G0[co_],(.8,1.2),.10,.45),bl_.uniform(.045,.085,len(co_)),bl_.choice([12,6,15,15],len(co_)),4,.35,nmix=.95,keepface=True,lift=.05)      # the middle: cream, grey and black mixed
+xb=q[:,0]-.04; fz=okh&head&(q[:,1]<-19); sets=((fz&(np.abs(xb)<.32)&(q[:,2]>25.7)&(q[:,2]<27.0),30,(.8,1.25),(.020,.034),.5),(fz&(np.abs(xb)>.30)&(np.abs(xb)<.78)&(q[:,2]>25.6)&(q[:,2]<26.6),18,(.7,1.1),(.020,.030),.35),(fz&(np.abs(xb-.05)<.8)&(q[:,2]>26.8)&(q[:,2]<28.0),9,(1.0,1.5),(.020,.028),.1))      # and single bright hairs in it, beside it and running up from it (2975, 8722, 7943)
+g_=[]
+for m_,n_,ln_,wd_,cv_ in sets: p_=np.nonzero(m_)[0]; p_=bl_.choice(p_,min(n_,len(p_)),replace=False); x_=blade(G0[p_],ln_,.10,cv_); g_.append(x_); cards(x_,bl_.uniform(*wd_,len(p_)),np.full(len(p_),13),5,.25,nmix=.95,keepface=True,lift=.08)
+g_=np.concatenate(g_); stats['blaze']=len(g_)
 cards(GF,.24*rg.uniform(.8,1.2,len(GF)),np.full(len(GF),14),3,.06,nmix=.96,keepface=True,lay=.62); stats['filled']=len(GF)
 E_=HW.warp(Z['EG'].astype(float)); ear=E_[:,0,2]>26
 ch_=E_[~ear][::2]; ch_=ch_[:,:1]+(ch_-ch_[:,:1])*.42; cards(ch_,np.full(len(ch_),.10),np.full(len(ch_),14),5,.4)
