@@ -57,14 +57,19 @@ USED=np.zeros(16,int)      # how many cards use each kind of lock
 POS=np.argsort([0,1,2,3,4,15,7,14, 6,12,8,9,10,11,5,13])      # where atlas.py puts each kind of lock
 CHK=([19.5,20.25,21,21.75,22.5,23.25,24,24.75,25.5,26.25,27],[.4,.3,.2,.1,.1,.3,.80,.85,1.15,1.35,.3],[6.8,6.7,6.5,6.35,6.25,6.2,6.2,6.2,6.15,6.1,5.95])      # height, how far the fur moves out, how far out it may reach (cm)
 EH0=np.nan_to_num(HW.earh(D['co'])[0],nan=0.)
-def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,flow=None,skip_tail=False,tailm=None,drape=True,ride=None):
+# single hairs can ask for a tone: each then shows the narrow strip of the forehead texture (slot 5) closest to it
+_ta=np.asarray(Image.open(R+'/build/tex/Moustache_D.png').convert('RGBA'),float)/255; _h,_w=_ta.shape[0]//2,_ta.shape[1]//8; _tc=_ta[POS[5]//8*_h:(POS[5]//8+1)*_h,POS[5]%8*_w:(POS[5]%8+1)*_w][int(.25*_h):int(.85*_h)]; TW_=int(.11*_w)
+_x=np.arange(int(.10*_w),int(.90*_w)-TW_); _cv=np.array([(_tc[:,k:k+TW_,3]>.4).mean() for k in _x]); _ll=np.where(_tc[...,:3]<=.04045,_tc[...,:3]/12.92,((_tc[...,:3]+.055)/1.055)**2.4)@np.array([.2126,.7152,.0722]); _tl=np.array([(_ll[:,k:k+TW_]*_tc[:,k:k+TW_,3]).sum()/max(_tc[:,k:k+TW_,3].sum(),1) for k in _x]); _g=_cv>np.percentile(_cv,35); _x,_tl=_x[_g]/_w,_tl[_g]; print('hair tones to pick from %.3f to %.3f'%(_tl.min(),_tl.max()))
+urg=np.random.default_rng(92)      # each face hair shows its own slice of the texture, so neighbours never repeat
+def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,flow=None,skip_tail=False,tailm=None,tone=None,drape=True,ride=None):
     global cnv
     cell=np.array(cell); r0_=g[:,0]; ch_b=np.isin(cell,(14,7,1,0))&(np.abs(r0_[:,0])<1.8)&(r0_[:,1]<-22.4)&(r0_[:,2]>20.6)&(r0_[:,2]<22.30-.17*np.minimum(np.abs(r0_[:,0]),1.3)); cell[ch_b&(crg.random(len(cell))<.62)]=4      # his chin is a browner black
     h,k=place(g); m=len(h); t=np.linspace(0,9,seg+1); i0=np.minimum(t.astype(int),8); f=(t-i0)[None,:,None]; c=h[:,i0]*(1-f)+h[:,i0+1]*f
     if cap is not None:          # under the backpack: short and lying down
         lowb=ss(15.5,13,D['co'][k][:,2]); L_=np.linalg.norm(np.diff(c,axis=1),axis=2).sum(1); s=np.where(harn[k]&~cap,np.minimum(1,(3.8+1.6*lowb)/L_),1)[:,None,None]; c=c[:,:1]+(c-c[:,:1])*s; hgt=((c-c[:,:1])*PN[k][:,None]).sum(2,keepdims=True); c=c-np.where((harn[k]&~cap)[:,None,None],np.maximum(hgt-(.42+2.2*lowb)[:,None,None],0),0)*PN[k][:,None]
+    if tone is not None: tone=np.asarray(tone)
     if keepface:          # leave the nose leather and the eyes clear
-        fx_,fy_,fz_=c[...,0]-HM[0],np.abs(c[...,1]),c[...,2]-HM[2]; hit=nosepad.onleather(c[...,1],c[...,2]-hs[2],.0)&(c[...,0]-hs[0]>24.9); ey_h=ineye(c); fst=np.where(ey_h.any(1),ey_h.argmax(1),99); sh_c=np.where(fst<99,np.clip((fst-.7)/(c.shape[1]-1),0,1),1); c=c[:,:1]+(c-c[:,:1])*sh_c[:,None,None]; go_=~hit.any(1)&~ineye(c).any(1)&(np.linalg.norm(c[:,-1]-c[:,0],axis=1)>.09); DBG.append(('eye trimmed',int((fst<99).sum()),'dropped',int((~go_).sum()))); c,k,wid,cell=c[go_],k[go_],np.asarray(wid)[go_],np.asarray(cell)[go_]; m=len(c)
+        fx_,fy_,fz_=c[...,0]-HM[0],np.abs(c[...,1]),c[...,2]-HM[2]; hit=nosepad.onleather(c[...,1],c[...,2]-hs[2],.0)&(c[...,0]-hs[0]>24.9); ey_h=ineye(c); fst=np.where(ey_h.any(1),ey_h.argmax(1),99); sh_c=np.where(fst<99,np.clip((fst-.7)/(c.shape[1]-1),0,1),1); c=c[:,:1]+(c-c[:,:1])*sh_c[:,None,None]; go_=~hit.any(1)&~ineye(c).any(1)&(np.linalg.norm(c[:,-1]-c[:,0],axis=1)>.09); DBG.append(('eye trimmed',int((fst<99).sum()),'dropped',int((~go_).sum()))); c,k,wid,cell=c[go_],k[go_],np.asarray(wid)[go_],np.asarray(cell)[go_]; m=len(c); tone=None if tone is None else tone[go_]
     if seg>9: from scipy.interpolate import CubicSpline; c=CubicSpline(np.arange(10),h,axis=1)(t)
     if lay<1: hgt=((c-c[:,:1])*PN[k][:,None]).sum(2,keepdims=True); c=c-(1-lay)*np.maximum(hgt,0)*PN[k][:,None]
     if keepface or lay<1:      # never let a hair sink into the skin
@@ -89,7 +94,9 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
     a=(rg.normal(size=m)*roll)[:,None,None]; sd,up=sd*np.cos(a)+up*np.sin(a),up*np.cos(a)-sd*np.sin(a); w=np.asarray(wid)[:,None,None]*.5*np.interp(np.linspace(0,1,seg+1),[0,.25,1],[.75,1,.9])[None,:,None]
     c=c+lift*PN[k][:,None]; DBG.append(c); lft,rgt=c-sd*w,c+sd*w; v=np.stack([lft,rgt],2).reshape(-1,3); nn=n0*nmix+up*(1-nmix); nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-9); nn=np.repeat(nn,2,1).reshape(-1,3)
     b=(np.arange(m)*(2*seg+2))[:,None]+2*np.arange(seg)[None]; b=b.reshape(-1); f1=np.stack([b,b+1,b+3],1); f2=np.stack([b,b+3,b+2],1); F_=np.concatenate([f1,f2]); fn=np.cross(v[F_[:,1]]-v[F_[:,0]],v[F_[:,2]]-v[F_[:,0]]); fl=(fn*nn[F_[:,0]]).sum(1)<0; F_[fl]=F_[fl][:,::-1]
-    USED[:]+=np.bincount(np.asarray(cell).ravel(),minlength=16); ce=POS[np.asarray(cell)]; mir=rg.random(m)<.5; u0,u1=(ce%8+.02)/8,(ce%8+.98)/8; u0,u1=np.where(mir,u1,u0),np.where(mir,u0,u1); vv=(ce//8)[:,None]*.5+.5*(.022+.956*np.linspace(0,1,seg+1))[None]; uvv=np.stack([np.stack([np.repeat(u0[:,None],seg+1,1),1-vv],2),np.stack([np.repeat(u1[:,None],seg+1,1),1-vv],2)],2).reshape(-1,2)
+    USED[:]+=np.bincount(np.asarray(cell).ravel(),minlength=16); ce=POS[np.asarray(cell)]; mir=rg.random(m)<.5; fs_=np.asarray(cell)==14; sw_=np.where(fs_,urg.uniform(.70,.96,m),.96); so_=.02+urg.random(m)*(.96-sw_); u0,u1=(ce%8+so_)/8,(ce%8+so_+sw_)/8
+    if tone is not None: xt_=_x[np.argsort(np.abs(np.asarray(tone)[:,None]-_tl[None]),1)[np.arange(m),urg.integers(0,5,m)]]; u0,u1=(ce%8+xt_)/8,(ce%8+xt_+TW_/_w)/8
+    u0,u1=np.where(mir,u1,u0),np.where(mir,u0,u1); vv=(ce//8)[:,None]*.5+.5*(.022+.956*np.linspace(0,1,seg+1))[None]; uvv=np.stack([np.stack([np.repeat(u0[:,None],seg+1,1),1-vv],2),np.stack([np.repeat(u1[:,None],seg+1,1),1-vv],2)],2).reshape(-1,2)
     CV.append(v); CF.append(F_+cnv); CU.append(uvv[F_]); wc=W[ride(np.stack([c[...,1]-hs[1],hs[0]-c[...,0],c[...,2]-hs[2]],2))].copy() if callable(ride) else np.repeat((W[k] if ride is None else W[ride])[:,None],seg+1,1)
     if flow is not None:      # long fur moves with the body it lies on, so locks do not spike when he curls up
         fk=np.nonzero(flow)[0]; near_=np.zeros_like(wc[fk])
@@ -168,10 +175,10 @@ fc3_=np.nonzero((D['co'][:,1]<-20)&(D['co'][:,2]>21.5))[0]; kt3_=cKDTree(D['co']
 i=go(lambda s:blz[s]&(q[s,2]>=23.9)&(rl.random(len(s))<np.interp(q[s,2],[25.55,25.95,26.5,27.0,27.8],[0,.90,.95,.34,.05])),tag='blaze'); bl_=np.random.default_rng(97)
 def blade(g,ln,sp,cv):      # copies of his own forehead hairs, combed nearly parallel, drawing together as they run up
     m=len(g); d_=g-g[:,:1]; l_=np.linalg.norm(d_[:,-1],axis=1)[:,None,None]; g=g[:,:1]+d_*.3+(d_/l_).mean(0)*l_*.7; t=np.linspace(0,1,g.shape[1])[None,:,None]; e=bl_.normal(size=(m,1,3))*[1,.35,.35]; h=g[:,:1]+(g-g[:,:1])*bl_.uniform(*ln,m)[:,None,None]+e*sp*t**1.2; xt=g[:,0,0]*(1-cv)+.08*cv; h[...,0]=g[:,:1,0]+(xt-g[:,0,0])[:,None]*t[...,0]+e[...,0]*sp*t[...,0]**1.2; return h
-co_=i[(np.abs(q[i,0]-.04)<.36)&(q[i,2]<27.3)]; w_=np.exp(-(q[co_,2]-25.6)/.75-((q[co_,0]-.05)/.20)**2); co_=bl_.choice(co_,min(70,len(co_)),replace=False,p=w_/w_.sum()); cards(blade(G0[co_],(.45,1.25),.075,.55),bl_.uniform(.030,.062,len(co_)),bl_.choice([5,5,5,12,6],len(co_)),4,.35,nmix=.95,keepface=True,lift=.05)      # the middle: cream, grey and black mixed
+co_=i[(np.abs(q[i,0]-.04)<.52)&(q[i,2]<27.3)]; w_=np.exp(-(q[co_,2]-25.6)/.70-((q[co_,0]-.05)/np.interp(q[co_,2],[25.6,26.7],[.37,.22]))**2); print('forehead mark roots to choose from',len(co_)); co_=bl_.choice(co_,72,p=w_/w_.sum()); jt_=bl_.normal(0,.07,(72,1,3))*[1,0,1]; cards(blade(G0[co_]+jt_,(.45,1.30),.085,.30),bl_.uniform(.016,.032,len(co_)),np.full(len(co_),5),4,.35,nmix=.95,keepface=True,lift=.10,tone=np.where(bl_.random(len(co_))<.42,bl_.uniform(.20,.36,len(co_)),np.where(bl_.random(len(co_))<.6,bl_.uniform(.09,.22,len(co_)),bl_.uniform(.02,.06,len(co_)))))      # the middle: cream, grey and black mixed
 xb=q[:,0]-.04; fz=okh&head&(q[:,1]<-19); sets=((fz&(np.abs(xb)<.32)&(q[:,2]>25.55)&(q[:,2]<26.5),42,(.5,1.35),(.014,.026),.5),(fz&(np.abs(xb)>.30)&(np.abs(xb)<.78)&(q[:,2]>25.6)&(q[:,2]<26.6),20,(.5,.9),(.016,.026),.35),(fz&(np.abs(xb-.05)<.8)&(q[:,2]>26.8)&(q[:,2]<28.0),10,(.8,1.3),(.014,.022),.1))      # and single grey-cream hairs in it, beside it and running up from it (2975, 8722, 7943)
 g_=[]
-for m_,n_,ln_,wd_,cv_ in sets: p_=np.nonzero(m_)[0]; p_=bl_.choice(p_,min(n_,len(p_)),replace=False); x_=blade(G0[p_],ln_,.055,cv_); g_.append(x_); cards(x_,bl_.uniform(*wd_,len(p_)),bl_.choice([5,5,12,6],len(p_)),5,.25,nmix=.95,keepface=True,lift=.08)
+for m_,n_,ln_,wd_,cv_ in sets: p_=np.nonzero(m_)[0]; p_=bl_.choice(p_,min(n_,len(p_)),replace=False); x_=blade(G0[p_],ln_,.055,cv_); g_.append(x_); cards(x_,bl_.uniform(*wd_,len(p_)),np.full(len(p_),5),5,.25,nmix=.95,keepface=True,lift=.15,tone=bl_.uniform(.10,.38,len(p_)))
 g_=np.concatenate(g_); stats['blaze']=len(g_)
 cards(GF,.24*rg.uniform(.8,1.2,len(GF)),np.full(len(GF),14),3,.06,nmix=.96,keepface=True,lay=.62); stats['filled']=len(GF)
 E_=HW.warp(Z['EG'].astype(float)); ear=E_[:,0,2]>26
