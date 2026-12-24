@@ -6,4 +6,4 @@
 "$UPAK" "$K" -List > build/stray_list.txt
 "$BP" tools/pakx.py build/stray_list.txt "$K" "$OZZY_STRAY_FILES/x" 'Content/Character/Cat/(Mesh|Texture|Material)/|CatCine/Bp_Cat_Cinematic_|Cat_Follow/BP_CatFollow|Animation/CAT/Idle/CAT_Stand_Idle\.'
 D="$OZZY_STRAY_FILES/x/Hk_project/Content"; C="$D/Character/Cat"; mkdir -p orig/Mesh orig/Tex orig/Anim
-cp "$C"/Mesh/{SKM_Cat,Cat_Furmesh,SKL_Cat}.* orig/Mesh/ && cp "$C"/Texture/export/Cat_Eye_iris.* "$C"/Texture/Moustache_D.* orig/Tex/ && cp "$D"/Animation/CAT/Idle/CAT_Stand_Idle.* orig/Anim/ && echo "ready"
+cp "$C"/Mesh/{SKM_Cat,Cat_Furmesh,SKL_Cat}.* orig/Mesh/ && cp "$C"/Texture/Moustache_D.* orig/Tex/ && cp "$D"/Animation/CAT/Idle/CAT_Stand_Idle.* orig/Anim/ && echo "ready"

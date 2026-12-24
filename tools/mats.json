@@ -30,10 +30,10 @@
   "PupilWDark": 0.178,
   "PupilH": 0.165,
   "PupilHDark": 0.2,
-  "LidShade": 0.35,
-  "Bright": 0.45,
-  "Shine": 0.18,
+  "LidShade": 1.0,
+  "Bright": 0.4,
+  "Shine": 0.3,
   "Rough": 0.09,
-  "IrisScale": 0.56
+  "IrisScale": 1.0
  }
 }
