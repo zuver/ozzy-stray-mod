@@ -10,7 +10,7 @@ def keys(u,o,rot,lim=400):
     elif kf==1: 
         c=ch or [0,1,2]; r=np.frombuffer(u,'<f4',m*len(c),q).reshape(m,-1); v=np.zeros((m,3)); v[:,c]=r
     elif kf==2:
-        c=ch or [0,1,2]; r=np.frombuffer(u,'<u2',m*len(c),q).reshape(m,-1).astype(float); v=np.zeros((m,3)); v[:,c]=(r-32767)/32767 if rot else (r-255)/(255>>7) if 0 else (r-32767)/32767*128
+        c=ch or [0,1,2]; r=np.frombuffer(u,'<u2',m*len(c),q).reshape(m,-1).astype(float); v=np.zeros((m,3)); v[:,c]=(r-32767)/32767 if rot else r-255
     elif kf==3:
         mn=np.zeros(3); rg=np.zeros(3)
         for i in ch or [0,1,2]: mn[i],rg[i]=struct.unpack_from('<2f',u,q); q+=8
@@ -28,16 +28,11 @@ def tracks(p):
         if t[0]==0 and (np.diff(t)>0).all() and t[-1]<len(NM): best=(a,n,t); break
     if not best: raise ValueError('no track table')
     a,n,t=best
-    for b in range(a+4+4*n,len(u)-8*n):      # the offsets: two per track, rising
-        o0=int.from_bytes(u[b:b+4],'little',signed=True)
-        if o0 not in (0,-1): continue
-        o=np.frombuffer(u,'<i4',2*n,b); g=o[o>=0]
-        if len(g)>n//2 and g[0]==0 and (np.diff(g)>0).all() and (g%4==0).all() and g[-1]<len(u): break
-    else: raise ValueError('no offsets')
-    o2=np.frombuffer(u,'<i4',2*n,b+4)      # the table proper starts one number later (checked: every bone's position then matches Stray's skeleton)
-    for base in range(b+8*n,b+8*n+8*n+4,4):      # the key data starts after the (optional) scale offsets
+    b=a+4+4*n; b+=12+8*int.from_bytes(u[b:b+4],'little'); o=np.frombuffer(u,'<i4',2*n,b); g=o[o>=0]      # after the track table: named curves (count, 8 bytes each), the data size, 0, then where each track's position and rotation keys start (-1: none)
+    if not (len(g)>n//2 and (np.diff(g)>0).all() and (g%4==0).all() and g[-1]<len(u)): raise ValueError('no offsets')
+    for base in range(b+8*n,b+16*n+8,4):      # the key data starts after the (optional) scale offsets
         try:
             hs=[header(struct.unpack_from('<I',u,base+int(x))[0]) for x in g]
-            if all(1<=h[0]<20000 and 1<=h[2]<=6 for h in hs): return u,base,{NM[i]:(int(o2[2*k]),int(o2[2*k+1])) for k,i in enumerate(t)}
+            if all(1<=h[0]<20000 and 1<=h[2]<=6 for h in hs): return u,base,{NM[i]:(int(o[2*k]),int(o[2*k+1])) for k,i in enumerate(t)}
         except struct.error: pass
     raise ValueError('no key data')
