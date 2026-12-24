@@ -359,6 +359,9 @@ m_=190; gp,gn=scatter(lg_,m_); tw_=np.linspace(0,1,10)[None]; gl=fr.uniform(5.0,
 wt_=fr.uniform(.16,.30,m_); fr.choice(5,m_); r_=np.random.default_rng(615); j_=np.repeat(np.arange(m_),3); n_=len(j_)      # each wide lock as three fine hairs of mixed length and shade, so it ends softly and is no brighter than his bib (7997, 8190)
 tl_=np.linspace(0,1,gt.shape[1])[None]; g_=gt[j_]; g_=g_[:,:1]+(g_-g_[:,:1])*(r_.beta(3.2,1.6,n_)*1.12)[:,None,None]; g_[...,0]+=r_.normal(0,.16,n_)[:,None]*tl_; g_[...,1]+=r_.normal(0,.22,n_)[:,None]*tl_; lt_f=cKDTree(gp[r_.choice(m_,16,replace=False)]).query(gp)[1][j_]
 cards(g_,wt_[j_]*.42,r_.choice([8,8,9,10,12],n_),7,.20,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1][j_]); lit([.80,0,.35],.35); rounded(lt_f,1.6,.8); stats['foreleg tuft']=n_
+# a few pale hairs of an old cat down the front of his black foreleg (video 8364)
+r_=np.random.default_rng(618); pl_=(tc[:,0]>1.5)&(tc[:,1]<-7)&(tc[:,2]>3.6)&(tc[:,2]<9.5)&(tn[:,1]<-.55); m_=np.nonzero(pl_)[0]; m_=r_.choice(m_,14,p=ar[m_]/ar[m_].sum()); gp,gn=tc[m_],tn[m_]; t_=np.linspace(0,1,10)[None]; L_=r_.uniform(.8,1.7,14)[:,None]; sd_=r_.normal(0,.45,14)[:,None]
+g_=gp[:,None]+gn[:,None]*(.16*np.sin(t_*2.6)+.05)[...,None]+np.stack([sd_*L_*t_,0*t_*L_,-L_*t_**1.1],2); cards(g_,r_.uniform(.028,.042,14),r_.choice([8,12,8],14),7,.2,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1]); stats['pale foreleg hairs']=14
 # the fur under his belly hangs in uneven locks from the elbow back: the coat grows backward and leaves the skin behind his foreleg bare without them (6273)
 fr_face=fr; fr=np.random.default_rng(612)      # numbers of its own, so changing his belly never changes the hairs of his face
 bm_=(tc[:,1]>-7)&(tc[:,1]<4.5)&(tc[:,2]>12)&(tc[:,2]<19.5)&(np.abs(tc[:,0])>.3)&(tn[:,2]<.35); lc_,_=evenly(bm_,95); m_=3400; gp,gn=scatter(bm_,m_); ow_=cKDTree(lc_).query(gp)[1]; nl_=len(lc_); print('belly locks',nl_)
