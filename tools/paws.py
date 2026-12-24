@@ -20,9 +20,9 @@ def toes(l):
         for i in (0,1): v=c[i+1]-c[i]; t=(((l-c[i])@v)/(v@v)).clip(0,1); d=np.minimum(d,np.linalg.norm(l-c[i]-t[...,None]*v,axis=-1)-(r[i]+(r[i+1]-r[i])*t))
         out.append(d)
     return np.stack(out,-1)
-def groove(p): l,_=local(p); d=np.sort(toes(l),-1); return ss(.26,.03,d[:,1]-d[:,0])*ss(2.3,1.3,l[:,1])*ss(.0,.25,l[:,2])      # 1 deep between two toes
-def flow(p): l,_=local(p); a=np.array(TOES); k=toes(l).argmin(-1); return np.stack([a[k,0]*.16,np.full(len(p),-1.),-.25-.55*ss(1.4,.3,l[:,1])],1)      # the fur runs down along each toe
-def _solid(l): core=(np.linalg.norm((l-[0,2.3,.80])/[1.55,1.85,.80],axis=-1)-1)*.8; d=np.concatenate([toes(l),core[...,None]],-1); k=.05; return -k*np.log(np.exp(-(d-d.min(-1,keepdims=True))/k).sum(-1))+d.min(-1)
+def groove(p): l,_=local(p); d=np.sort(toes(l),-1); return ss(.20,.03,d[:,1]-d[:,0])*ss(1.55,.95,l[:,1])*ss(1.55,1.15,l[:,2])*ss(.0,.25,l[:,2])      # 1 deep between two toes, only at the front of the paw: the top is one smooth dome (7997, 8264)
+def flow(p): l,_=local(p); a=np.array(TOES); k=toes(l).argmin(-1); return np.stack([a[k,0]*.16,-1+.75*ss(1.0,.2,l[:,1]),-.25-.55*ss(1.4,.3,l[:,1])-.7*ss(.9,.1,l[:,1])],1)      # the fur runs down along each toe and rounds its end
+def _solid(l): core=(np.linalg.norm((l-[0,2.35,.80])/[1.70,2.0,1.08],axis=-1)-1)*.95; d=np.concatenate([toes(l),core[...,None]],-1); k=.05; return -k*np.log(np.exp(-(d-d.min(-1,keepdims=True))/k).sum(-1))+d.min(-1)
 def refine(D,size=.19):
     """D: the arrays of his skin; every array with one row per point gets rows for the new points"""
     n0=len(D['co']); per=[k for k in D if D[k].ndim and len(D[k])==n0]; T,U=D['tri'],D['uv']
