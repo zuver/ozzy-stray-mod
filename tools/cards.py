@@ -335,9 +335,17 @@ cards(gt,fr.uniform(.16,.30,m_),fr.choice([8,9,9,10,11],m_),7,.35,nmix=.9,drape=
 # the fur under his belly hangs in uneven locks from the elbow back: the coat grows backward and leaves the skin behind his foreleg bare without them (6273)
 fr_face=fr; fr=np.random.default_rng(612)      # numbers of its own, so changing his belly never changes the hairs of his face
 bm_=(tc[:,1]>-7)&(tc[:,1]<4.5)&(tc[:,2]>12)&(tc[:,2]<19.5)&(np.abs(tc[:,0])>.3)&(tn[:,2]<.35); lc_,_=evenly(bm_,95); m_=3400; gp,gn=scatter(bm_,m_); ow_=cKDTree(lc_).query(gp)[1]; nl_=len(lc_); print('belly locks',nl_)
-zt_=np.interp(lc_[:,1],[-6,-2,4],[7.2,7.7,8.6])+fr.normal(0,.6,nl_); gl=(gp[:,2]-zt_[ow_]).clip(2.,9.5)*np.where(fr.random(m_)<.3,fr.uniform(.45,.8,m_),fr.uniform(.85,1.05,m_)); ln_l=np.stack([fr.normal(0,.35,nl_),fr.uniform(.2,1.3,nl_)],1)[ow_]; wv_l=fr.uniform(.05,.28,nl_)[ow_][:,None]*np.sin(fr.uniform(2.5,5.,nl_)[ow_][:,None]*tw_+fr.uniform(0,6.28,nl_)[ow_][:,None])*tw_**1.2
-gt=gp[:,None]+np.stack([(gn[:,:1]*.9)*np.sin(tw_*2.)+((lc_[ow_]-gp)[:,:1]*.75+ln_l[:,:1])*tw_**1.3+fr.normal(0,.12,m_)[:,None]*tw_,(gn[:,1:2]*.5)*np.sin(tw_*2.)+((lc_[ow_]-gp)[:,1:2]*.75+ln_l[:,1:])*tw_**1.3+wv_l+fr.normal(0,.12,m_)[:,None]*tw_,-gl[:,None]*tw_**1.08],2)
-cards(gt,fr.uniform(.09,.19,m_),fr.choice([0,1,2,3,4],m_),6,.30,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1]); stats['belly']=m_; fr=fr_face
+zt_=np.interp(lc_[:,1],[-6,-2,4],[7.2,7.7,8.6])+fr.normal(0,.6,nl_); gl=(gp[:,2]-zt_[ow_]).clip(2.,9.5)*fr.beta(4.,1.6,m_)*1.08; ln_l=np.stack([fr.normal(0,.35,nl_),fr.uniform(.2,1.3,nl_)],1)[ow_]; wv_l=fr.uniform(.05,.28,nl_)[ow_][:,None]*np.sin(fr.uniform(2.5,5.,nl_)[ow_][:,None]*tw_+fr.uniform(0,6.28,nl_)[ow_][:,None])*tw_**1.2
+gt=gp[:,None]+np.stack([(gn[:,:1]*.9)*np.sin(tw_*2.)+((lc_[ow_]-gp)[:,:1]*.55+ln_l[:,:1])*tw_**1.3+fr.normal(0,.12,m_)[:,None]*tw_,(gn[:,1:2]*.5)*np.sin(tw_*2.)+((lc_[ow_]-gp)[:,1:2]*.55+ln_l[:,1:])*tw_**1.3+wv_l+fr.normal(0,.12,m_)[:,None]*tw_,-gl[:,None]*tw_**1.08],2)
+cards(gt,fr.uniform(.09,.19,m_),fr.choice([0,1,2,3,4],m_),6,.30,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1]); stats['belly']=m_
+# the longest hair of his coat lies over his ribs in broad soft locks that follow the grain, then sweep back and down in one bend (4951, 6273)
+fm_=(tc[:,1]>-8)&(tc[:,1]<7)&(tc[:,2]>16)&(tc[:,2]<23)&(np.abs(tc[:,0])>2.4); fc_,fcn=evenly(fm_,120); m_=4200; gp,gn=scatter(fm_,m_); nl_=len(fc_); ow_=cKDTree(fc_).query(gp)[1]; print('flank locks',nl_)
+bk_f=np.nonzero(okh&~head&~leg&~tail)[0]; nn_=bk_f[cKDTree(q[bk_f]).query(fc_,k=8,workers=-1)[1]]; dl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); dl_-=(dl_*fcn).sum(1,keepdims=True)*fcn; dl_/=np.maximum(np.linalg.norm(dl_,axis=1,keepdims=True),1e-6)
+Ll=fr.uniform(4.6,7.4,nl_)*np.interp(fc_[:,2],[16,19,23],[1.,1.,.75]); hl_=Ll[ow_]*fr.beta(4.5,1.6,m_)*1.1; T_=np.linspace(0,1,10); dn_=np.array([0,.25,-1.])/np.hypot(1,.25); c=np.repeat(gp[:,None],10,1); sd_l=np.cross(dl_,fcn); am_l=fr.uniform(.05,.16,nl_)*fr.choice([-1,1],nl_); pf_l=fr.uniform(0,6.28,nl_); df_=fr.normal(0,.07,(m_,3))
+for k in range(1,10):
+    u=T_[k]; g_dn=.15+.75*u**1.2; d=dl_[ow_]*(1-g_dn)+dn_*g_dn+gn*(.42*(1-u)-.10*u)+sd_l[ow_]*(am_l[ow_]*4.2*np.cos(4.2*u+pf_l[ow_]))[:,None]*.6+df_; d/=np.linalg.norm(d,axis=1,keepdims=True); c[:,k]=c[:,k-1]+d*(hl_/9)[:,None]
+c+=((fc_[ow_]-gp)-((fc_[ow_]-gp)*gn).sum(1,keepdims=True)*gn)[:,None]*(.62*T_**1.3)[None,:,None]
+cards(c,fr.uniform(.08,.17,m_),fr.choice([0,1,1,2,3,4],m_),7,.25,nmix=.88,lay=.9,flow=np.ones(m_,bool)); stats['flank locks']=m_; fr=fr_face
 # short dense fur right up to the lids, lying away from the eye
 lm_=(LG[tr_].min(1)>np.where(np.abs(tc[:,0])<RGc[0]-.35,-.06,.0))&(LG[tr_].max(1)<.75)&(tc[:,1]<-22.3)
 lp,ln2=scatter(lm_,2100); nn_=hr_[cKDTree(q[hr_]).query(lp,k=4,workers=-1)[1]]; fw2=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fw2/=np.maximum(np.linalg.norm(fw2,axis=1,keepdims=True),1e-6); rd=np.stack([(np.abs(lp[:,0])-RGc[0])*np.sign(lp[:,0]),0*lp[:,0],lp[:,2]-RGc[1]],1); rd/=np.maximum(np.linalg.norm(rd,axis=1,keepdims=True),1e-6)
