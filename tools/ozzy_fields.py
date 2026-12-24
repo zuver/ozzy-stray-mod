@@ -40,21 +40,27 @@ def white(p):
     # right hind: tall sock past the hock; left hind: white toes
     w=np.maximum(w,(y>1)*(x<-.8)*ss(.5,-.5,z-(8.2+.7*n)))
     w=np.maximum(w,(y>1)*(x>.8)*ss(.35,-.35,z-(1.9+.3*n+.25*(9.5-y))))
-    # bib: starts under the black chin, broad at the throat, narrows between the forelegs
-    t=np.clip((z-11.5)/10.5,0,1); half=1.0+2.5*np.sin(np.clip(t,0,1)*np.pi*.62)**1.2
-    bib=ss(.55,-.55,np.abs(x-.15)-(half+.55*n))*ss(-9.6,-11.0,y+.25*n)*ss(21.9,20.8,z+.5*n)*ss(10.8,12.0,z)
-    bib*=1-ss(-22.3,-23.0,y)                       # chin stays black
-    w=np.maximum(w,bib)
+    w=np.maximum(w,bib(p))
     # white runs from the bib down inside the left foreleg, and in patches along the belly
-    arm=ss(.8,-.2,np.abs(x-1.9)-(1.0+.4*n))*ss(-12.6,-11.4,y)*ss(-7.0,-8.2,y)*ss(8.0,9.5,z)*ss(15.5,13.5,z); w=np.maximum(w,arm)
+    arm=ss(.8,-.2,np.abs(x-1.9)-(1.0+.4*n))*ss(-12.6,-11.4,y)*ss(-7.0,-8.2,y)*ss(8.0,9.5,z)*ss(13.0,11.6,z); w=np.maximum(w,arm)
     bel=ss(14.2,13.0,z)*ss(.5,-.4,np.abs(x+.3)-(1.9+.8*n))*body*ss(-7,-5,y)*ss(12,10,y)*(noise(p,.55)>-.25); w=np.maximum(w,bel)
     return np.clip(w,0,1)
+def bib(p):
+    """how white his throat and chest are: a point just under the chin that widens to about 6 cm, then narrows and ends above the forelegs, leaning to his right"""
+    x,y,z=p.T; n=noise(p,1.1)*.5+noise(p,2.6)*.35
+    c=np.interp(z,[11,14,17,19,20.6],[-.55,-.55,-.45,.12,.25]); h=np.interp(z,[10.8,12,13.5,15,16.5,17.5,18.5,19.5,20.3,20.8],[.2,.55,1.0,1.6,2.35,2.7,1.95,.95,.35,0])
+    return ss(.35,-.35,np.abs(x-c)-(h+.6*n*np.minimum(h,1)))*ss(.05,.3,h)*ss(-9.0,-10.5,y)
+def chest(p): x,y,z=p.T; return (y<-9)&(y>-23.3)&(z>11.3)&(z<21.4)
+def throat(p): x,y,z=p.T; return (y<-9)&(y>-24.4)&(z>11.3)&(z<np.where(y<-20,22.4,21.6))
+def arm(p):
+    """the white streak down the inside of his left foreleg"""
+    x,y,z=p.T; return ss(1.0,.5,np.abs(x-1.75))*(y<-7.2)*ss(6.8,8.2,z)*ss(12.6,11.6,z)
 def blaze(p):
     """chance that a hair on the face is white. Positions read off his photos:
     a salt-and-pepper wisp just above the eye line that thins out up the forehead, a greying bridge, and the patch under the nose"""
     x,y,z=p.T; ax=np.abs(x); f=(y<-19)&(ax<1.4)
     c=.08-.14*np.clip((z-25.8)/1.6,0,1); hw=.29+.05*ss(25.6,26.4,z)
-    b=.80*np.exp(-(np.abs(x-c)/hw)**1.35)*ss(25.30,26.3,z)*ss(27.7,26.5,z)*(1+.6*noise(p,2.4))
+    b=.80*np.exp(-(np.abs(x-c)/hw)**1.35)*ss(25.60,26.4,z)*ss(27.7,26.5,z)*(1+.6*noise(p,2.4))
     b=np.maximum(b,.13*np.exp(-((x+.10)/.24)**2)*ss(29.6,27.6,z)*ss(26.5,27,z))
     b=np.maximum(b,.042*ss(.60,.20,ax)*ss(23.95,24.1,z)*ss(25.3,24.5,z)*(y<-23))
     lip=.90*np.exp(-np.abs((x-.13)/.30)**3-np.abs((z-23.27)/.35)**3)*(y<-24.2)*(1+.5*noise(p,3.0)); b=np.maximum(b,lip)

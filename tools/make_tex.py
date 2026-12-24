@@ -44,9 +44,11 @@ import nosepad; from scipy.spatial import cKDTree as KT; kt_=KT(pc[:,[0,2]][pc[:
 def base_(x,z): _,k=kt_.query(np.stack([x.ravel(),z.ravel()],1),k=12); return fl[k].mean(1).reshape(*x.shape,3)
 print('wisp texels',int((k_>.5).sum())); fur=nosepad.paint(fur,base_)
 # inside of the ears: thin brownish-pink skin, about a seventh as bright as his white fur (measured in a photo)
-import headwarp as HWe; eo_=at(HWe.earopen(HWe.warp(D['co']),tri)[:,None])[:,0]; em_=up2(fld(np.clip(np.maximum(ino*F.ss(28.4,29.2,pc[:,2]),eo_),0,1)),3); lr=fur.mean(2,keepdims=True); lr=np.clip(lr/max(np.median(lr[em_>.6]) if (em_>.6).any() else 1,.02),.75,1.25); print('inner ear texels',int((em_>.6).sum())); fur=fur+(np.array([.450,.362,.335])*lr**.5-fur)*em_*.9
+import headwarp as HWe; eo_=at(HWe.earopen(HWe.warp(D['co']),tri)[:,None])[:,0]; em_=up2(fld(np.clip(np.maximum(ino*F.ss(28.4,29.2,pc[:,2]),eo_),0,1)),3); lr=fur.mean(2,keepdims=True); lr=np.clip(lr/max(np.median(lr[em_>.6]) if (em_>.6).any() else 1,.02),.75,1.25); print('inner ear texels',int((em_>.6).sum())); fur=fur+(np.array([.375,.268,.236])*lr**.5-fur)*em_*.9
 # bare skin at the corners of his eyes, measured in photos: grey-pink tear corner, darker outer sliver
 import headwarp as HW_, eyeshape as ES_; w3=at(HW_.warp(D['co'])); eu,ev=np.abs(w3[:,0])-ES_.EYE[0],w3[:,2]-ES_.EYE[2]; ef=(w3[:,1]<-22.3)
+# skin of his throat and chest: white only where the white hair grows
+cw_=up2(fld(F.throat(w3)*1.),2)[...,0]; bw_=up2(fld(F.bib(w3+np.array([0,0,.6]))),3); lu_=fur.mean(2); in_=cw_>.9; wh_=np.median(fur[in_&(lu_>.45)],0); bk_=np.median(fur[in_&(lu_<.15)],0); tg_=bk_+(wh_-bk_)*bw_; kk_=np.clip(np.abs(tg_.mean(2)-lu_)/.12-.5,0,1)*cw_; print('chest skin recoloured',int((kk_>.5).sum()),'white',wh_.round(2),'black',bk_.round(2)); fur=fur+(tg_-fur)*kk_[...,None]
 lipm=up2(fld(((np.abs(w3[:,0])<1.7)&(w3[:,1]<-23.4)&(w3[:,2]>20.9)&(w3[:,2]<22.55)).astype(float)),1.0); print('dark lip and chin texels',int((lipm>.5).sum())); fur=fur+(np.array([.030,.021,.017])-fur)*np.clip(lipm*1.3,0,1)      # lips and chin skin are dark: nothing pale shows between the hairs
 for poly_,c_ in ((ES_.TEAR,(.33,.303,.296)),(ES_.OUTER,(.29,.267,.26))):
     k3=up2(fld((ES_.inpoly(eu,ev,poly_,.02)&ef).astype(float)),1.2); print('eye corner texels',int((k3>.5).sum())); fur=fur+(np.array(c_)-fur)*np.clip(k3,0,1)*.92
