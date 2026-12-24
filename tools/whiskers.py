@@ -1,4 +1,4 @@
-"""Ozzy's muzzle whiskers, traced one by one from his photos (2975 and 7943). cm outward from the middle of his face, and up. his two sides differ"""
+"""Ozzy's whiskers, traced one by one from his photos (2975 and 7943). cm outward from the middle of his face, and up. his two sides differ"""
 import numpy as np; from scipy.interpolate import CubicSpline
 LEFT=[[(1.75,23.39),(3.06,23.43),(4.23,23.28),(4.79,23)],
  [(1.75,23.33),(3.45,23.04),(5.25,22.24),(7.01,21.13),(8.02,19.7)],
@@ -34,11 +34,30 @@ RIGHT=[[(1.99,23.59),(4.06,23.67),(5,23.7),(5.87,23.93)],
  [(2.1,22.76),(3.09,22.2),(3.94,21.55)],
  [(1.58,23.07),(2.97,22.93),(4.03,22.77)],
  [(2.41,23.07),(4.46,22.76),(5.93,22.24),(6.7,21.44)]]
+# over the eyes: they all leave from one small spot above the inner half of the eye
+LEFT_BROW=[[(1.52,27.5),(1.74,27.8),(2.06,28.13),(2.42,28.35),(2.81,28.46),(3.08,28.51),(3.36,28.48),(3.67,28.36),(3.96,28.15),(4.17,27.95),(4.43,27.73),(4.54,27.63)],
+ [(1.58,27.33),(1.85,27.75),(2.17,28.08),(2.53,28.32),(2.89,28.42),(3.25,28.45),(3.53,28.39),(3.84,28.22),(4.04,28.05),(4.22,27.78),(4.48,27.45),(4.63,27.28)],
+ [(1.67,27.33),(1.91,27.73),(2.26,28.07),(2.65,28.33),(2.95,28.42),(3.31,28.44),(3.59,28.37)],
+ [(1.55,27.27),(1.76,27.72),(1.94,28.09),(2.07,28.23),(2.13,28.45),(2.08,28.61),(1.99,28.7)],
+ [(1.59,26.95),(1.78,27.15),(2.06,27.25),(2.37,27.28),(2.68,27.23),(3.05,27.08),(3.42,26.95),(3.81,26.86),(3.98,26.82)],
+ [(1.53,26.8),(1.76,26.95),(1.9,26.96),(1.99,26.86),(2.13,26.64)]]
+RIGHT_BROW=[[(1.34,27.51),(1.67,28.56),(2.02,29.43),(2.13,30.38),(2.01,31.32),(1.66,31.87)],
+ [(1.42,27.69),(1.64,28.08),(1.95,28.46),(2.34,28.77),(2.73,29.01)],
+ [(1.39,27.36),(1.64,27.79),(1.92,28.11),(2.2,28.34),(2.56,28.51),(3.2,28.61),(3.64,28.71),(4.05,28.9)],
+ [(1.46,27.45),(1.77,27.88),(2.13,28.25),(2.41,28.45),(2.74,28.56),(3.08,28.6)],
+ [(1.53,27.16),(1.76,27.52),(2.12,27.92),(2.48,28.17),(2.92,28.36),(3.36,28.47),(4,28.52),(4.46,28.56),(4.99,28.57)],
+ [(1.52,27.1),(1.84,27.43),(2.12,27.59),(2.62,27.74),(3.18,27.85),(3.57,27.99),(3.81,28.16),(3.93,28.31),(3.8,28.45),(3.54,28.54),(3.25,28.59)],
+ [(1.4,26.88),(1.57,27.01),(1.74,27.03),(1.9,26.94),(2.1,26.79)]]
+def trace(t,n):
+    """n points along a traced whisker, closer together where it bends. returns the points and how far along each one is"""
+    t=np.array(t,float); a=np.r_[0,np.cumsum(np.linalg.norm(np.diff(t,axis=0),axis=1))]; l=np.linspace(0,a[-1],200); p=CubicSpline(a,t,bc_type='natural')(l); h=np.unwrap(np.arctan2(*np.gradient(p,axis=0).T)); c=np.r_[0,np.cumsum(np.diff(l)+1.3*np.abs(np.diff(h)))]; k=np.interp(np.linspace(0,c[-1],n),c,l)
+    return np.stack([np.interp(k,l,p[:,i]) for i in (0,1)],1),k
 def make(skin,n=10):
-    """skin: points of his head (his left +x, forward -y, up z). returns the whiskers as strands of n points, and how thick each is"""
-    f=skin[skin[:,1]<-22.5]; g=[]; w=[]
-    for s,side in ((1,LEFT),(-1,RIGHT)):
+    """skin: points of his head (his left +x, forward -y, up z). returns the whiskers as strands of n points, how thick each is, and which stand over the eyes"""
+    g=[]; w=[]; b=[]
+    for s,side,brow in ((1,LEFT,0),(-1,RIGHT,0),(1,LEFT_BROW,1),(-1,RIGHT_BROW,1)):
+        f=skin[(skin[:,1]<-19)&(skin[:,2]>24)] if brow else skin[skin[:,1]<-22.5]
         for t in side:
-            t=np.array(t); a=np.r_[0,np.cumsum(np.linalg.norm(np.diff(t,axis=0),axis=1))]; l=np.linspace(0,a[-1],n); p=CubicSpline(a,t,bc_type='natural')(l); d=np.hypot(f[:,0]-s*p[0,0],f[:,2]-p[0,1]); y0=f[np.argsort(d)[:6],1].min()
-            g.append(np.stack([s*p[:,0],y0-.26*l,p[:,1]],1)); w.append(np.interp(a[-1],[2,8],[.75,1.15]))
-    return np.array(g),np.array(w)
+            p,l=trace(t,n); d=np.hypot(f[:,0]-s*p[0,0],f[:,2]-p[0,1]); y0=f[np.argsort(d)[:6],1].min(); out=.95*(1-np.exp(-l/2.6)) if brow else .26*l
+            g.append(np.stack([s*p[:,0],y0-out,p[:,1]],1)); w.append(np.interp(l[-1],[2,8],[.75,1.15])); b.append(brow)
+    return np.array(g),np.array(w),np.array(b,bool)

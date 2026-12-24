@@ -205,7 +205,7 @@ g_=np.concatenate(g_); stats['blaze']=len(g_)
 cards(GF,.24*rg.uniform(.8,1.2,len(GF)),np.full(len(GF),14),3,.06,nmix=.96,keepface=True,lay=.62); stats['filled']=len(GF)
 E_=HW.warp(Z['EG'].astype(float)); ear=E_[:,0,2]>26
 ch_=E_[~ear][::2]; ch_=ch_[:,:1]+(ch_-ch_[:,:1])*.42; cards(ch_,np.full(len(ch_),.10),np.full(len(ch_),14),5,.4)
-kw=np.r_[0:23,26:49]; wp=HW.whisk(HW.strands(Z['WP'][kw].astype(float))); import whiskers; bw_=wp[:,0,2]>25.9; mg_,mw_=whiskers.make(D['co']); wt_=Z['WWD'][kw,0]*2.0+.004; print('whiskers',int(bw_.sum()),'over the eyes',len(mg_),'on the muzzle, were',int((~bw_).sum()),'thickness',wt_[~bw_].mean().round(4)); wt_=np.r_[wt_[bw_]*1.25,wt_[~bw_].mean()*1.25*mw_]; wp=np.concatenate([wp[bw_],mg_]); cards(wp,wt_,np.full(len(wp),13),14,.0,nmix=.9); stats['ear/chin']=len(E_); stats['whiskers']=len(wp)
+import whiskers; wp,mw_,bw_=whiskers.make(D['co']); wt_=np.where(bw_,.037,.0494)*mw_; print('whiskers',int(bw_.sum()),'over the eyes',int((~bw_).sum()),'on the muzzle'); cards(wp,wt_,np.full(len(wp),13),14,.0,nmix=.9); stats['ear/chin']=len(E_); stats['whiskers']=len(wp)
 # fine single hairs over the head, and velvet on the ears: they feather every outline
 fr=np.random.default_rng(71); hv=D['co']; tr_=tri; nS=np.zeros_like(hv); nf_=np.cross(hv[tr_[:,1]]-hv[tr_[:,0]],hv[tr_[:,2]]-hv[tr_[:,0]]); [np.add.at(nS,tr_[:,a_],nf_) for a_ in range(3)]; nS/=np.maximum(np.linalg.norm(nS,axis=1,keepdims=True),1e-9)
 eh_,_=HW.earh(hv)
