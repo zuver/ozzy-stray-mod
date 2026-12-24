@@ -316,6 +316,11 @@ lr_=np.nonzero(okh&leg)[0]; wp_,wn_=evenly((tc[:,2]<5.4)&(tc[:,2]>.3)&~(tn[:,2]<
 wh_=white[nn_].mean(1)>.5; g_=tuft(wp_,wn_,fl_,fr.uniform(.50,.95,len(wp_)),fr.uniform(.08,.22,len(wp_)),.25,.10)
 for w_,c_ in ((True,[9,9,10,8]),(False,[0,1,14,14,4])): k_=int((wh_==w_).sum()); cards(g_[wh_==w_],fr.uniform(.08,.14,k_),fr.choice(c_,k_),3,.12,nmix=.95,drape=False,over=.12); w_ and lit([0,0,.45],1.)
 stats['wrists']=len(g_)
+# the thick plush of his legs: short hairs that stand well off the skin, so a leg is almost as wide as its paw (7989, 7997, 8264)
+lp_,ln_p=evenly((tc[:,2]<10.8)&(tc[:,2]>1.5)&(paws.zone(tc)<.6)&(np.abs(tc[:,1])<30),9500); nn_=lr_[cKDTree(q[lr_]).query(lp_,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fl_/=np.maximum(np.linalg.norm(fl_,axis=1,keepdims=True),1e-6); hz_=np.interp(lp_[:,2],[1.5,2.6,9.,10.8],[.75,1.,1.,.8]); wh_=white[nn_].mean(1)>.5
+g_=tuft(lp_,ln_p,fl_,fr.uniform(.80,1.35,len(lp_))*hz_,fr.uniform(.85,1.50,len(lp_)),.42,.18)
+for w_,c_ in ((True,[9,9,10,10,8]),(False,[0,1,14,14,4])): k_=int((wh_==w_).sum()); cards(g_[wh_==w_],fr.uniform(.07,.13,k_),fr.choice(c_,k_),4,.25,nmix=.93,drape=False,over=.10); w_ and lit([0,0,.45],1.)
+stats['leg plush']=len(g_)
 # the outline of his crown fades out in soft fuzz
 cz=hm&(tc[:,2]>27.3)&(np.abs(tc[:,0])<3.1)&(tn[:,2]>.25); cp,cn_=scatter(cz,1500); nn_=hr_[cKDTree(q[hr_]).query(cp,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fl_/=np.maximum(np.linalg.norm(fl_,axis=1,keepdims=True),1e-6)
 cu=tuft(cp,cn_,fl_,fr.uniform(.30,1.0,len(cp)),fr.uniform(.35,1.15,len(cp)),.55,.32); cards(cu,fr.uniform(.030,.040,len(cp)),np.full(len(cp),15),6,.5,nmix=.9,drape=False,taper=([0,.5,1],[1,.8,.35]),tone=fr.uniform(.0032,.0055,len(cp)),face=np.tile([0.,-1.,.25],(len(cp),1))); stats['crown fuzz']=len(cp)
