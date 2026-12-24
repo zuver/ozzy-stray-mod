@@ -53,12 +53,13 @@ def ineye(c):       # c in the finished cat's space; the opening plus the bare s
 def inopening(c):
     u=np.abs(c[...,1])-RGc[0]; v=c[...,2]-hs[2]-RGc[1]; return (np.hypot(u,v)<np.interp(np.arctan2(v,u),RGa,RGr,period=2*np.pi))&(c[...,0]-hs[0]>22.9)
 crg=np.random.default_rng(57)
-POS=np.argsort([0,1,2,3,4,5,7,14, 6,12,8,9,10,11,15,13])      # where atlas.py puts each kind of lock
+USED=np.zeros(16,int)      # how many cards use each kind of lock
+POS=np.argsort([0,1,2,3,4,15,7,14, 6,12,8,9,10,11,5,13])      # where atlas.py puts each kind of lock
 CHK=([19.5,20.25,21,21.75,22.5,23.25,24,24.75,25.5,26.25,27],[.4,.3,.2,.1,.1,.3,.80,.85,1.15,1.35,.3],[6.8,6.7,6.5,6.35,6.25,6.2,6.2,6.2,6.15,6.1,5.95])      # height, how far the fur moves out, how far out it may reach (cm)
 EH0=np.nan_to_num(HW.earh(D['co'])[0],nan=0.)
 def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,flow=None,skip_tail=False,drape=True,ride=None):
     global cnv
-    cell=np.array(cell); r0_=g[:,0]; ch_b=np.isin(cell,(14,7,1,0))&(np.abs(r0_[:,0])<1.8)&(r0_[:,1]<-22.4)&(r0_[:,2]>20.6)&(r0_[:,2]<22.30-.17*np.minimum(np.abs(r0_[:,0]),1.3)); cell[ch_b&(crg.random(len(cell))<.62)]=5      # his chin is a browner black
+    cell=np.array(cell); r0_=g[:,0]; ch_b=np.isin(cell,(14,7,1,0))&(np.abs(r0_[:,0])<1.8)&(r0_[:,1]<-22.4)&(r0_[:,2]>20.6)&(r0_[:,2]<22.30-.17*np.minimum(np.abs(r0_[:,0]),1.3)); cell[ch_b&(crg.random(len(cell))<.62)]=4      # his chin is a browner black
     h,k=place(g); m=len(h); t=np.linspace(0,9,seg+1); i0=np.minimum(t.astype(int),8); f=(t-i0)[None,:,None]; c=h[:,i0]*(1-f)+h[:,i0+1]*f
     if cap is not None:          # under the backpack: short and lying down
         lowb=ss(15.5,13,D['co'][k][:,2]); L_=np.linalg.norm(np.diff(c,axis=1),axis=2).sum(1); s=np.where(harn[k]&~cap,np.minimum(1,(3.8+1.6*lowb)/L_),1)[:,None,None]; c=c[:,:1]+(c-c[:,:1])*s; hgt=((c-c[:,:1])*PN[k][:,None]).sum(2,keepdims=True); c=c-np.where((harn[k]&~cap)[:,None,None],np.maximum(hgt-(.42+2.2*lowb)[:,None,None],0),0)*PN[k][:,None]
@@ -88,7 +89,7 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
     a=(rg.normal(size=m)*roll)[:,None,None]; sd,up=sd*np.cos(a)+up*np.sin(a),up*np.cos(a)-sd*np.sin(a); w=np.asarray(wid)[:,None,None]*.5*np.interp(np.linspace(0,1,seg+1),[0,.25,1],[.75,1,.9])[None,:,None]
     c=c+lift*PN[k][:,None]; DBG.append(c); lft,rgt=c-sd*w,c+sd*w; v=np.stack([lft,rgt],2).reshape(-1,3); nn=n0*nmix+up*(1-nmix); nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-9); nn=np.repeat(nn,2,1).reshape(-1,3)
     b=(np.arange(m)*(2*seg+2))[:,None]+2*np.arange(seg)[None]; b=b.reshape(-1); f1=np.stack([b,b+1,b+3],1); f2=np.stack([b,b+3,b+2],1); F_=np.concatenate([f1,f2]); fn=np.cross(v[F_[:,1]]-v[F_[:,0]],v[F_[:,2]]-v[F_[:,0]]); fl=(fn*nn[F_[:,0]]).sum(1)<0; F_[fl]=F_[fl][:,::-1]
-    ce=POS[np.asarray(cell)]; mir=rg.random(m)<.5; u0,u1=(ce%8+.02)/8,(ce%8+.98)/8; u0,u1=np.where(mir,u1,u0),np.where(mir,u0,u1); vv=(ce//8)[:,None]*.5+.5*(.022+.956*np.linspace(0,1,seg+1))[None]; uvv=np.stack([np.stack([np.repeat(u0[:,None],seg+1,1),1-vv],2),np.stack([np.repeat(u1[:,None],seg+1,1),1-vv],2)],2).reshape(-1,2)
+    USED[:]+=np.bincount(np.asarray(cell).ravel(),minlength=16); ce=POS[np.asarray(cell)]; mir=rg.random(m)<.5; u0,u1=(ce%8+.02)/8,(ce%8+.98)/8; u0,u1=np.where(mir,u1,u0),np.where(mir,u0,u1); vv=(ce//8)[:,None]*.5+.5*(.022+.956*np.linspace(0,1,seg+1))[None]; uvv=np.stack([np.stack([np.repeat(u0[:,None],seg+1,1),1-vv],2),np.stack([np.repeat(u1[:,None],seg+1,1),1-vv],2)],2).reshape(-1,2)
     CV.append(v); CF.append(F_+cnv); CU.append(uvv[F_]); wc=W[ride(np.stack([c[...,1]-hs[1],hs[0]-c[...,0],c[...,2]-hs[2]],2))].copy() if callable(ride) else np.repeat((W[k] if ride is None else W[ride])[:,None],seg+1,1)
     if flow is not None:      # long fur moves with the body it lies on, so locks do not spike when he curls up
         fk=np.nonzero(flow)[0]; near_=np.zeros_like(wc[fk])
@@ -162,12 +163,12 @@ def fine(g,n,jr,jd,k,w):
     j=HW._co; r[:,0,1]=D['co'][fc3_][kt3_.query(r[:,0][:,[0,2]])[1]][:,1]; return r+d*fm_.uniform(*k,(m,1,1))+fm_.normal(0,jd,(m,1,3))*L*t, fm_.uniform(*w,m)
 fc3_=np.nonzero((D['co'][:,1]<-20)&(D['co'][:,2]>21.5))[0]; kt3_=cKDTree(D['co'][fc3_][:,[0,2]])
 i=go(lambda s:blz[s]&(q[s,2]>=23.9)&(rl.random(len(s))<np.interp(q[s,2],[25.55,25.95,26.5,27.0,27.8],[0,.90,.95,.34,.05])),tag='blaze'); bl_=np.random.default_rng(97)
-def blade(g,ln,sp,cv):      # copies of his own forehead hairs, each a little different, drawing together as they run up
-    m=len(g); t=np.linspace(0,1,g.shape[1])[None,:,None]; e=bl_.normal(size=(m,1,3))*[1,.35,.35]; h=g[:,:1]+(g-g[:,:1])*bl_.uniform(*ln,m)[:,None,None]+e*sp*t**1.2; xt=g[:,0,0]*(1-cv)+.08*cv; h[...,0]=g[:,:1,0]+(xt-g[:,0,0])[:,None]*t[...,0]+e[...,0]*sp*t[...,0]**1.2; return h
-co_=i[(np.abs(q[i,0]-.04)<.36)&(q[i,2]<27.3)]; co_=bl_.choice(co_,min(58,len(co_)),replace=False); cards(blade(G0[co_],(.8,1.2),.10,.45),bl_.uniform(.045,.085,len(co_)),bl_.choice([12,6,15,15],len(co_)),4,.35,nmix=.95,keepface=True,lift=.05)      # the middle: cream, grey and black mixed
-xb=q[:,0]-.04; fz=okh&head&(q[:,1]<-19); sets=((fz&(np.abs(xb)<.32)&(q[:,2]>25.7)&(q[:,2]<27.0),30,(.8,1.25),(.020,.034),.5),(fz&(np.abs(xb)>.30)&(np.abs(xb)<.78)&(q[:,2]>25.6)&(q[:,2]<26.6),18,(.7,1.1),(.020,.030),.35),(fz&(np.abs(xb-.05)<.8)&(q[:,2]>26.8)&(q[:,2]<28.0),9,(1.0,1.5),(.020,.028),.1))      # and single bright hairs in it, beside it and running up from it (2975, 8722, 7943)
+def blade(g,ln,sp,cv):      # copies of his own forehead hairs, combed nearly parallel, drawing together as they run up
+    m=len(g); d_=g-g[:,:1]; l_=np.linalg.norm(d_[:,-1],axis=1)[:,None,None]; g=g[:,:1]+d_*.3+(d_/l_).mean(0)*l_*.7; t=np.linspace(0,1,g.shape[1])[None,:,None]; e=bl_.normal(size=(m,1,3))*[1,.35,.35]; h=g[:,:1]+(g-g[:,:1])*bl_.uniform(*ln,m)[:,None,None]+e*sp*t**1.2; xt=g[:,0,0]*(1-cv)+.08*cv; h[...,0]=g[:,:1,0]+(xt-g[:,0,0])[:,None]*t[...,0]+e[...,0]*sp*t[...,0]**1.2; return h
+co_=i[(np.abs(q[i,0]-.04)<.36)&(q[i,2]<27.3)]; w_=np.exp(-(q[co_,2]-25.6)/.75-((q[co_,0]-.05)/.20)**2); co_=bl_.choice(co_,min(70,len(co_)),replace=False,p=w_/w_.sum()); cards(blade(G0[co_],(.45,1.25),.075,.55),bl_.uniform(.030,.062,len(co_)),bl_.choice([5,5,5,12,6],len(co_)),4,.35,nmix=.95,keepface=True,lift=.05)      # the middle: cream, grey and black mixed
+xb=q[:,0]-.04; fz=okh&head&(q[:,1]<-19); sets=((fz&(np.abs(xb)<.32)&(q[:,2]>25.55)&(q[:,2]<26.5),42,(.5,1.35),(.014,.026),.5),(fz&(np.abs(xb)>.30)&(np.abs(xb)<.78)&(q[:,2]>25.6)&(q[:,2]<26.6),20,(.5,.9),(.016,.026),.35),(fz&(np.abs(xb-.05)<.8)&(q[:,2]>26.8)&(q[:,2]<28.0),10,(.8,1.3),(.014,.022),.1))      # and single grey-cream hairs in it, beside it and running up from it (2975, 8722, 7943)
 g_=[]
-for m_,n_,ln_,wd_,cv_ in sets: p_=np.nonzero(m_)[0]; p_=bl_.choice(p_,min(n_,len(p_)),replace=False); x_=blade(G0[p_],ln_,.10,cv_); g_.append(x_); cards(x_,bl_.uniform(*wd_,len(p_)),np.full(len(p_),13),5,.25,nmix=.95,keepface=True,lift=.08)
+for m_,n_,ln_,wd_,cv_ in sets: p_=np.nonzero(m_)[0]; p_=bl_.choice(p_,min(n_,len(p_)),replace=False); x_=blade(G0[p_],ln_,.055,cv_); g_.append(x_); cards(x_,bl_.uniform(*wd_,len(p_)),bl_.choice([5,5,12,6],len(p_)),5,.25,nmix=.95,keepface=True,lift=.08)
 g_=np.concatenate(g_); stats['blaze']=len(g_)
 cards(GF,.24*rg.uniform(.8,1.2,len(GF)),np.full(len(GF),14),3,.06,nmix=.96,keepface=True,lay=.62); stats['filled']=len(GF)
 E_=HW.warp(Z['EG'].astype(float)); ear=E_[:,0,2]>26
@@ -246,3 +247,4 @@ cards(et,.09*fr.uniform(.7,1.3,len(et)),fr.choice([7,14,14],len(et)),3,.5,nmix=.
 tp_,tn_=scatter(tear&~tin&(eh_[tr_].min(1)>.82),130); sd_=np.where(tp_[:,0]>0,1,-1); td_=np.stack([ax_[0]*sd_,np.full(len(tp_),ax_[1]),np.full(len(tp_),ax_[2])],1); cards(tuft(tp_,tn_,td_+fr.normal(0,.24,td_.shape),fr.uniform(.55,1.05,len(tp_)),fr.uniform(.05,.35,len(tp_)),.25),fr.uniform(.15,.24,len(tp_)),np.full(len(tp_),7),4,.6,nmix=.9,drape=False); stats['ear tip hairs']=len(tp_); print('ear skin triangles outside',int((tear&~tin).sum()),'inside',int((tear&tin).sum()))
 CV,CF,CU,CWt,CN=map(np.concatenate,(CV,CF,CU,CWt,CN)); print('cards',stats,'tris',len(CF))
 import os
+print('cards per kind of lock',dict(enumerate(USED.tolist())))
