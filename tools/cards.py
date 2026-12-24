@@ -83,7 +83,7 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
     if seg<9 and roll<.45:      # the outline of his cheeks: 6.1 cm to each side from the eyes down to the jaw, measured in front photos, then out into the ruff
         r_=c-HM; w_=ss(11.5,14.0,r_[...,0])*ss(23.4,21.2,r_[...,0])*ss(2.4,5.2,np.abs(r_[...,1])); c=c.copy(); c[...,1]+=np.sign(r_[...,1])*w_*np.interp(r_[...,2],CHK[0],CHK[1])
         l_=np.abs(c[...,1]-HM[1]); l0_=l_[:,:1]; m_=np.interp(r_[...,2],CHK[0],CHK[2])-.12+rg.normal(0,.20,len(c))[:,None]; on_=(l_>m_)&(r_[...,0]>13.5)&(r_[...,2]>19)&(r_[...,2]<27.2); s_=np.where(on_,(m_-l0_)/np.maximum(l_-l0_,1e-3),1).min(1).clip(.12,1); c[...,1]=c[:,:1,1]+(c[...,1]-c[:,:1,1])*s_[:,None]      # a hair that would reach too far flares less, whole
-    if seg<9: top_=(c[:,0]-HM)[:,2]>28.0; wid=np.broadcast_to(np.asarray(wid,float),(len(c),)).copy(); wid[top_]=np.minimum(wid[top_],.085)      # fine fur along the top of his head
+    if seg<9: top_=((c[:,0]-HM)[:,2]>28.0)&(cell!=7); wid=np.broadcast_to(np.asarray(wid,float),(len(c),)).copy(); wid[top_]=np.minimum(wid[top_],.085)      # fine fur along the top of his head
     n0=PN[k][:,None]; tg=np.gradient(c,axis=1); tg/=np.maximum(np.linalg.norm(tg,axis=2,keepdims=True),1e-9); sd=np.cross(tg,n0*np.ones_like(tg)); bad=np.linalg.norm(sd,axis=2,keepdims=True)<.12; ref=np.cross(tg[:,:1]*1.,np.array([[[.3,1.,.2]]])); sd=np.where(bad,ref,sd); sd/=np.maximum(np.linalg.norm(sd,axis=2,keepdims=True),1e-9); up=np.cross(sd,tg)
     a=(rg.normal(size=m)*roll)[:,None,None]; sd,up=sd*np.cos(a)+up*np.sin(a),up*np.cos(a)-sd*np.sin(a); w=np.asarray(wid)[:,None,None]*.5*np.interp(np.linspace(0,1,seg+1),[0,.25,1],[.75,1,.9])[None,:,None]
     c=c+lift*PN[k][:,None]; DBG.append(c); lft,rgt=c-sd*w,c+sd*w; v=np.stack([lft,rgt],2).reshape(-1,3); nn=n0*nmix+up*(1-nmix); nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-9); nn=np.repeat(nn,2,1).reshape(-1,3)
@@ -204,6 +204,9 @@ def tuft(p,n,flow,L,up,curve):
 hm=(tc[:,1]<-17)&(tc[:,2]>22.4)&~tin&~tear&~((np.abs(tc[:,0])<1.15)&(tc[:,1]<-24.6)&(tc[:,2]<24.9))&(LG[tr_].min(1)>.10)
 fp,fn=scatter(hm,2600); hr_=np.nonzero(okh&head&~stk)[0]; nn_=hr_[cKDTree(q[hr_]).query(fp,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); ln_=np.linalg.norm(fl_,axis=1); crn=ss(27.6,29.2,fp[:,2]); ft=tuft(fp,fn,fl_,np.clip(ln_*fr.uniform(.8,1.5,len(fp)),.28,1.5)*(1+.25*crn),fr.uniform(.25,.75,len(fp))+.35*crn,.35)
 cards(ft,.13*fr.uniform(.7,1.3,len(ft)),np.full(len(ft),7),4,.8,nmix=.9,keepface=True); stats['fuzz']=len(ft)
+# the outline of his crown fades out in soft fuzz
+cz=hm&(tc[:,2]>27.3)&(np.abs(tc[:,0])<3.1)&(tn[:,2]>.25); cp,cn_=scatter(cz,2100); nn_=hr_[cKDTree(q[hr_]).query(cp,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fl_/=np.maximum(np.linalg.norm(fl_,axis=1,keepdims=True),1e-6)
+cu=tuft(cp,cn_,fl_,fr.uniform(.30,.78,len(cp)),fr.uniform(.45,1.25,len(cp)),.30); cards(cu,fr.uniform(.13,.22,len(cp)),np.full(len(cp),7),3,.9,nmix=.9,drape=False); stats['crown fuzz']=len(cp)
 qp,qn=scatter((np.abs(tc[:,0])>2.8)&(tc[:,1]>-22.2)&(tc[:,1]<-15)&(tc[:,2]>21)&(tc[:,2]<27.2)&~tin,900); qf=np.stack([.75*np.sign(qp[:,0]),np.full(len(qp),.55),np.full(len(qp),-.45)],1)+fr.normal(0,.18,(len(qp),3)); cards(tuft(qp,qn,qf,fr.uniform(.9,1.9,len(qp)),fr.uniform(.25,.75,len(qp)),.35),fr.uniform(.05,.11,len(qp)),np.full(len(qp),7),5,.8,nmix=.9,drape=False); stats['cheek wisps']=len(qp)      # loose fine hairs that soften his cheeks
 # the long loose white tuft down the inside of his left foreleg
 lg_=(tc[:,0]>.5)&(tc[:,0]<2.3)&(tc[:,1]<-7.4)&(tc[:,1]>-13.5)&(tc[:,2]>10.6)&(tc[:,2]<14.2)&(tn[:,0]<-.05)&(tn[:,2]<.4); print('foreleg tuft skin',int(lg_.sum()))
