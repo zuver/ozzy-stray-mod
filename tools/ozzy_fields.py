@@ -1,0 +1,119 @@
+"""Ozzy's coat, described as functions of rest-pose position (cm, facing -Y, +Z up, his right = -X).
+Everything here is measured from Reference/Ozzy: markings, coat length, flow."""
+import numpy as np
+EYE=np.array([1.98,-22.6,25.91])
+def ss(a,b,x):
+    t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
+def nrm(v): return v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
+_r=np.random.default_rng(7); _g=nrm(_r.normal(size=(24,3))); _p=_r.uniform(0,6.28,24)
+# eye opening seen from the front, in cm, measured from photos (eye spacing 3.95 cm)
+HW,HU,HL,TILT=.80,.28,.57,np.radians(18)
+def aperture(th):
+    """radius of the opening in direction th (already un-tilted, +u to the outer corner); the upper lid hangs low over the inner half"""
+    r=np.linspace(.02,1.2,240)[:,None]; u,v=r*np.cos(th)[None],r*np.sin(th)[None]; k=np.clip(1-(np.abs(u)/HW)**2.1,0,None); inside=(v<HU*k**.68*(1+.30*u/HW))&(v>-HL*k**.62*(1-.10*u/HW)); return .02+(1.18/239)*np.maximum(inside.sum(0)-1,0)
+def lid_gap(p):
+    """cm of skin between p and the edge of the eyelids"""
+    ax=np.abs(p[:,0]); u,v=ax-EYE[0],p[:,2]-EYE[2]; g=np.full(len(p),9.); m=(np.hypot(u,v)<2)&(p[:,1]<EYE[1]+.9); g[m]=np.hypot(u,v)[m]-aperture(np.arctan2(v,u)[m]-TILT); return g
+def noise(p,f):
+    """cheap smooth 3D noise in about [-1,1]"""
+    q=p@_g.T*f*(1+.35*np.arange(24)%1.7)[None]+_p; return np.sin(q).sum(1)/5.0
+def regions(p):
+    x,y,z=p.T; ax=np.abs(x); r={}
+    tail=ss(16.5,18.5,y)*(z>22); r['tail']=tail
+    head=np.maximum(ss(-15.2,-18.0,y)*ss(20.2,21.6,z),(y<-20.5)*1.); r['head']=head
+    r['face']=ss(-20.3,-22.6,y)*head
+    r['ear']=head*ss(29.6,31.0,z)*ss(1.4,2.2,ax)
+    r['fleg']=ss(12.8,9.5,z)*(y<1)*(1-head); r['hleg']=ss(13.5,9.5,z)*(y>1)*(1-tail)
+    r['paw']=ss(3.0,1.6,z)
+    r['tailt']=np.clip((y-15)/17.7,0,1)*tail
+    r['neck']=ss(-8.5,-12.5,y)*(1-head)*(z>12)
+    r['under']=ss(17.5,13.5,z)*(1-np.maximum(r['fleg'],r['hleg']))*(1-tail)
+    return r
+# ---------------------------------------------------------------- markings
+def white(p):
+    """1 where the coat is white"""
+    x,y,z=p.T; n=noise(p,1.1)*.5+noise(p,2.6)*.35; w=np.zeros(len(p)); R=regions(p); body=1-R['head']
+    # right foreleg: tall sleeve, slightly higher at the back
+    w=np.maximum(w,(y<0)*(x<-.8)*ss(.5,-.5,z-(9.6+.7*n+.12*(y+8))))
+    # left foreleg: black, white mitten only
+    w=np.maximum(w,(y<0)*(x>.8)*ss(.35,-.35,z-(2.5+.35*n-.10*(y+9))))
+    # right hind: tall sock past the hock; left hind: white toes
+    w=np.maximum(w,(y>1)*(x<-.8)*ss(.5,-.5,z-(8.2+.7*n)))
+    w=np.maximum(w,(y>1)*(x>.8)*ss(.35,-.35,z-(1.9+.3*n+.25*(9.5-y))))
+    # bib: starts under the black chin, broad at the throat, narrows between the forelegs
+    t=np.clip((z-11.5)/10.5,0,1); half=1.0+2.5*np.sin(np.clip(t,0,1)*np.pi*.62)**1.2
+    bib=ss(.55,-.55,np.abs(x-.15)-(half+.55*n))*ss(-9.6,-11.0,y+.25*n)*ss(21.9,20.8,z+.5*n)*ss(10.8,12.0,z)
+    bib*=1-ss(-22.3,-23.0,y)                       # chin stays black
+    w=np.maximum(w,bib)
+    # white runs from the bib down inside the left foreleg, and in patches along the belly
+    arm=ss(.8,-.2,np.abs(x-1.9)-(1.0+.4*n))*ss(-12.6,-11.4,y)*ss(-7.0,-8.2,y)*ss(8.0,9.5,z)*ss(15.5,13.5,z); w=np.maximum(w,arm)
+    bel=ss(14.2,13.0,z)*ss(.5,-.4,np.abs(x+.3)-(1.9+.8*n))*body*ss(-7,-5,y)*ss(12,10,y)*(noise(p,.55)>-.25); w=np.maximum(w,bel)
+    return np.clip(w,0,1)
+def blaze(p):
+    """chance that a hair on the face is white. Positions read off his photos:
+    a salt-and-pepper wisp just above the eye line that thins out up the forehead, a greying bridge, and the patch under the nose"""
+    x,y,z=p.T; ax=np.abs(x); f=(y<-19)&(ax<1.4)
+    c=.08-.14*np.clip((z-25.8)/1.6,0,1); hw=.29+.05*ss(25.6,26.4,z)
+    b=.80*np.exp(-(np.abs(x-c)/hw)**1.35)*ss(25.30,26.3,z)*ss(27.7,26.5,z)*(1+.6*noise(p,2.4))
+    b=np.maximum(b,.13*np.exp(-((x+.10)/.24)**2)*ss(29.6,27.6,z)*ss(26.5,27,z))
+    b=np.maximum(b,.042*ss(.60,.20,ax)*ss(23.95,24.1,z)*ss(25.3,24.5,z)*(y<-23))
+    lip=.90*np.exp(-np.abs((x-.13)/.30)**3-np.abs((z-23.27)/.35)**3)*(y<-24.2)*(1+.5*noise(p,3.0)); b=np.maximum(b,lip)
+    return np.clip(b*f,0,.96)
+# ---------------------------------------------------------------- coat shape
+def length(p):
+    x,y,z=p.T; ax=np.abs(x); R=regions(p); H=R['head']
+    L=np.full(len(p),5.0)
+    L+=1.6*ss(23,17,z)*ss(-12,-6,y)                                # flanks
+    L+=1.3*R['under']                                              # belly skirt
+    L=L*(1-R['neck'])+R['neck']*(4.6+2.4*ss(23,17,z)*ss(-9.5,-12,y))    # nape shorter, chest long
+    L=L*(1-.50*R['neck']*ss(1.3,2.6,ax)*ss(17.5,20.0,z)*ss(-9.5,-11.5,y))     # sides of the throat: short, or it fans out when he tucks his chin
+    L=np.where((y>1),L+2.0*ss(10.5,15.5,y)*ss(8.5,12,z)*(1-R['tail']),L)     # britches
+    t=R['tailt']; T=4.6+3.8*np.sin(np.clip(t*1.12,0,1)*np.pi*.72); L=L*(1-R['tail'])+T*R['tail']
+    back=np.where(y<1,ss(-9.2,-7.0,y),ss(11.5,15.5,y))
+    leg=np.maximum(R['fleg'],R['hleg']); lk=1.15+.17*np.clip(z,0,12)+back*.20*np.clip(z-2.0,0,9); L=L*(1-leg)+lk*leg
+    L=L*(1-R['paw'])+(.85)*R['paw']
+    # head: velvet on the muzzle, a shaggy brow, long cheeks that hide the real width of his skull, and the ruff
+    d=np.linalg.norm(p-np.array([0,-25.6,23.9]),axis=1); h=.34+.36*ss(1.0,2.4,d)+.85*ss(2.3,5.2,d)+.35*ss(27.0,29.0,z)*(ax<3)
+    side=ss(3.0,5.4,ax)*ss(29.3,27.6,z); h=h+1.7*side
+    ruff=ss(-22.4,-18.4,y)*ss(28.0,24.0,z)*ss(1.5,4.2,ax+np.clip(23-z,0,3)); h=h+4.4*ruff
+    h=np.where(z<22.4,h+2.2*ss(-24.9,-21.5,y),h)
+    h=h*(.22+.78*ss(.10,.95,lid_gap(p)))
+    h=h*(1-R['ear'])+.42*R['ear']; h=h+1.6*ss(-20.0,-17.0,y)*(1-R['ear'])
+    return L*(1-H)+h*H
+def lift(p):
+    R=regions(p); x,y,z=p.T; a=.46+.10*R['under']
+    a=a*(1-R['tail'])+.72*R['tail']; leg=np.maximum(R['fleg'],R['hleg']); a=a*(1-leg)+.40*leg
+    ax=np.abs(x); a=a*(1-R['head'])+(.27+(.22*ss(2.2,5.0,ax)+.50*ss(-22.4,-18.6,y))*(1-R['ear']))*R['head']; return a
+def flow(p,n):
+    """unit growth direction in the skin's tangent plane"""
+    x,y,z=p.T; ax=np.abs(x); sg=np.sign(x); R=regions(p); o=np.zeros_like(x)
+    side=ss(27.0,20.0,z)
+    f=np.stack([sg*.38*ss(0,2.5,ax)*(1-side),o+1.0-.25*side,-.12-.75*side],1)                      # trunk: back and down
+    ch=(ss(-8.0,-11.5,y)*ss(24.5,21,z))[:,None]; f=f*(1-ch)+ch*np.stack([sg*.18,o-.10,o-1.0],1)      # chest: straight down
+    br=(ss(11,15,y)*ss(24,20,z))[:,None]; f=f*(1-br)+br*np.stack([sg*.1,o+.35,o-1.0],1)
+    leg=np.maximum(R['fleg'],R['hleg'])[:,None]; f=f*(1-leg)+leg*np.stack([o,o+.22,o-1.0],1)
+    pw=R['paw'][:,None]; f=f*(1-pw)+pw*np.stack([o,o-.85,o-.5],1)
+    tx=np.array([0,.58,.81]); tl=R['tail'][:,None]; f=f*(1-tl)+tl*tx[None]
+    # head: radiates from the nose leather, up the bridge, out over the cheeks
+    c=np.stack([o,o-26.0,o+24.1],1); h=nrm(p-c); h[:,0]*=.85-.65*ss(24.6,25.8,z)*ss(2.2,.6,ax); h[:,1]+=.35
+    ck=(ss(26.5,23.0,z)*ss(-23.5,-20,y))[:,None]; h=h*(1-ck)+ck*np.stack([sg*.35,o+.75,o-.75],1)
+    e=R['ear'][:,None]; h=h*(1-e)+e*np.stack([sg*.15,o+.12,o+1.0],1)
+    H=R['head'][:,None]; f=f*(1-H)+nrm(h)*H
+    f=f-(f*n).sum(1,keepdims=True)*n; return nrm(f)
+def bare(p,n):
+    """1 = no fur: nose leather, eye rims, pads, inside of the mouth"""
+    x,y,z=p.T; ax=np.abs(x); q=p*np.array([1,1,1]); q=np.stack([ax,y,z],1); d=np.linalg.norm(q-EYE,axis=1)
+    b=((d<1.29)|(lid_gap(p)<.12+.12*ss(2.1,1.3,ax)))*1.; b=np.maximum(b,nose(p))
+    b=np.maximum(b,(z<.55)*(n[:,2]<-.55)); 
+    b=np.maximum(b,(y<-21.0)*(np.abs(z-mouth_line(ax))<.08)*(ax<2.4))
+    return b
+def mouth_line(ax):
+    """height of the gap between the lips"""
+    return np.interp(ax,[0,.5,1.0,1.5,2.0,2.4,3.0],[22.46,22.35,22.23,22.45,22.80,22.98,23.10])
+def nose(p):
+    x,y,z=p.T; ax=np.abs(x); return (y<-25.2)*(z>23.34)*(z<24.10)*(ax<.09+.43*ss(23.36,23.82,z)-.12*ss(23.97,24.1,z))*1.
+def nostril(p):
+    """0..1 in the comma-shaped nostrils, low on the leather"""
+    x,y,z=p.T; u=np.abs(x)-.31; v=z-23.70+.35*u; return np.exp(-(u/.155)**2-(v/.085)**2)*(y<-25)
+def inner_ear(p,n):
+    x,y,z=p.T; ax=np.abs(x); return regions(p)['ear']*(n[:,1]<-.15)
