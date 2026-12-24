@@ -3,7 +3,7 @@ down over the edge of the chin, a thin link follows, then a second piece further
 Works in the reshaped head's frame (cm)"""
 import numpy as np
 #      from                  to                    half width      strength
-PATH=[((1.12,-24.60,22.08),(1.26,-24.25,21.72),.20,.29,.9),
+PATH=[((1.18,-24.50,21.96),(1.27,-24.23,21.70),.17,.27,.75),
       ((1.26,-24.25,21.72),(1.42,-23.60,21.20),.29,.25,1.),
       ((1.46,-23.50,21.15),(1.75,-22.95,21.05),.16,.15,.8),
       ((1.80,-22.85,21.02),(1.84,-22.10,20.85),.20,.23,1.)]
