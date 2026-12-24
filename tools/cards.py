@@ -151,8 +151,8 @@ def curls(j,ln,am):
 cards(curls(lb_,(1.05,1.40),(.15,.55)),lc.uniform(.10,.19,len(lb_)),lc.choice([11,11,8,9,12],len(lb_)),8,.35,nmix=.9); cards(curls(ds_,(1.0,1.3),(.1,.4)),lc.uniform(.09,.16,len(ds_)),lc.choice([12,11,12],len(ds_)),8,.35,nmix=.9); stats['bib curls']=len(lb_)+len(ds_)
 i=go(lambda s:leg[s],tag='legs'); paw=q[i,2]<4.2
 for m_,wd_,ly_,rl_ in ((~paw,.44,.75,.18),(paw,.32,.42,.08)): j_=i[m_]; cards(G0[j_],wd_*rg.uniform(.75,1.25,len(j_)),np.where(white[j_],rg.integers(8,11,len(j_)),rg.choice([0,1,1,14,4],len(j_))),3,rl_,lay=ly_)
-i=go(lambda s:head[s]&~face[s]&~blz[s]&(ck_[s]>.3),tag='cheeks'); cards(G0[i],.34*rg.uniform(.7,1.3,len(i)),rg.choice([14,14,0,1,1,2,4],len(i)),5,.20,nmix=.88,keepface=True,lay=.85)
-i=go(lambda s:head[s]&~face[s]&~blz[s]&(ck_[s]<=.3),tag='head'); cards(G0[i],.30*rg.uniform(.7,1.3,len(i)),rg.choice([14,14,14,0,1,1,2,4,7],len(i)),5,.12,nmix=.88,keepface=True,lay=.58)
+i=go(lambda s:head[s]&~face[s]&~blz[s]&(ck_[s]>.3),tag='cheeks'); cards(G0[i],.34*rg.uniform(.7,1.3,len(i)),rg.choice([14,14,2,1,2,2,4],len(i)),5,.20,nmix=.88,keepface=True,lay=.85)
+i=go(lambda s:head[s]&~face[s]&~blz[s]&(ck_[s]<=.3),tag='head'); cards(G0[i],.30*rg.uniform(.7,1.3,len(i)),rg.choice([14,14,14,14,14,1,2,4,7],len(i)),5,.12,nmix=.88,keepface=True,lay=.58)
 i=go(lambda s:face[s]&~blz[s],tag='face'); br_=(np.abs(q[i,0])<.62)&(q[i,1]<-24.9)&(q[i,2]>24.3)&(q[i,2]<25.5)&(rg.random(len(i))<.10); print('brow roots',int(((q[i,2]>26.2)&(q[i,2]<27.6)&(np.abs(q[i,0])<2)).sum())); cards(G0[i],np.where(br_,.05,.21)*rg.uniform(.75,1.25,len(i)),np.where(br_,6,rg.choice([14]*9+[1],len(i))),3,.06,nmix=.96,keepface=True,lay=.62)
 # white face marks: soft tufts wide enough to survive at game distance (about 29 pixels per cm); narrower or gappier cards vanish there
 fm_=np.random.default_rng(91)
@@ -175,6 +175,7 @@ ch_=E_[~ear][::2]; ch_=ch_[:,:1]+(ch_-ch_[:,:1])*.42; cards(ch_,np.full(len(ch_)
 kw=np.r_[0:23,26:49]; wp=HW.whisk(HW.strands(Z['WP'][kw].astype(float))); cards(wp,(Z['WWD'][kw,0]*2.0+.004)*np.where(wp[:,0,2]>25.9,1.25,1),np.full(len(wp),13),14,.0,nmix=.9); stats['ear/chin']=len(E_); stats['whiskers']=len(wp)
 # fine single hairs over the head, and velvet on the ears: they feather every outline
 fr=np.random.default_rng(71); hv=D['co']; tr_=tri; nS=np.zeros_like(hv); nf_=np.cross(hv[tr_[:,1]]-hv[tr_[:,0]],hv[tr_[:,2]]-hv[tr_[:,0]]); [np.add.at(nS,tr_[:,a_],nf_) for a_ in range(3)]; nS/=np.maximum(np.linalg.norm(nS,axis=1,keepdims=True),1e-9)
+eh_,_=HW.earh(hv)
 def earhair(n,sd,seed,full):
     """hair inside one ear, in the ear's own frame: h runs from the inner corner to the tip, w to the outer corner, h+w=1 is the outer edge. Starts and directions traced from 2975 and 7997"""
     r=np.random.default_rng(seed+int(sd)); T_,a_,b_=HW.eT; nr=HW._nr(HW.eT)*1.; nr=nr*(1 if nr[1]<0 else -1); m_=[1,1,1] if sd>0 else [-1,1,1]; at_=lambda h,w:a_+(T_-a_)*h[:,None]+(b_-a_)*w[:,None]
@@ -182,7 +183,6 @@ def earhair(n,sd,seed,full):
     sl=np.interp(h,[-.3,0,.3,.6],[.42,.45,.28,.06])+r.normal(0,.13,n); go=(r.uniform(.88,1.36,n) if full else np.minimum(h+w+r.uniform(.16,.40,n),1.04))-h-w; dh=go.clip(.12)/(1+sl); h1,w1=h+dh,w+dh*sl
     t=np.linspace(0,1,10)[None,:,None]; r0=at_(h,w)+nr*(ss(.12,-.10,h)*.16)[:,None]; p1=at_(h1,w1)+nr*r.uniform(.0,.24 if full else .10,n)[:,None]; q_=(r0+p1)/2+nr*r.uniform(.02,.26 if full else .10,n)[:,None]+(T_-b_)/np.linalg.norm(T_-b_)*(r.normal(.05,.10,n))[:,None]
     g_=((1-t)**2)*r0[:,None]+2*t*(1-t)*q_[:,None]+t*t*p1[:,None]
-eh_,_=HW.earh(hv)
     # the fold along the inner edge stands up to 6 mm proud: ride above whatever skin each hair crosses
     e1=(T_-a_)/np.linalg.norm(T_-a_); e2_=np.cross(nr,e1); fl=lambda q:np.stack([(q-a_)@e1,(q-a_)@e2_],-1); w_=hv*m_; k_=(w_[:,0]>1.4)&(w_[:,2]>27.4)&(w_[:,1]<-17)&(nS[:]*m_@nr>.1); s2,sd2=fl(w_[k_]),(w_[k_]-a_)@nr
     dd,ix=cKDTree(s2).query(fl(g_).reshape(-1,2),k=6,distance_upper_bound=.30); top=np.where(np.isfinite(dd),np.r_[sd2,-9.][np.minimum(ix,len(sd2))],-9.).max(1).reshape(g_.shape[:2]); hf=(g_-a_)@nr; need=(top+(.07 if full else .03)-hf).clip(0,1.2)
