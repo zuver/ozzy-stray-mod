@@ -21,6 +21,7 @@ def paint(img,base):
     def mask(polys,b): i=Image.new('L',(n*Q,n*Q)); d=ImageDraw.Draw(i); [d.polygon(p,fill=255) for p in polys]; return gf(np.asarray(i.resize((n,n),Image.BOX),float)/255,b*n/(X1-X0))[...,None]
     zz,xx=np.mgrid[0:n,0:n]; x=X0+(xx+.5)/n*(X1-X0); z=Z1-(zz+.5)/n*(Z1-Z0); ss=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
     lea=mask([P(LEA,1),P(LEA,-1)],.014); wide=mask([P(LEA,1),P(LEA,-1)],.055); nos=mask([P(NOS,1),P(NOS,-1)],.016); c=base(x,z)
+    sk=np.array([.090,.080,.076]); c=np.where((z>24.3)[...,None],sk,np.maximum(c,sk))      # as black as the fur over it, not blacker, and nothing pale on the bridge but the flecks below
     c=c*(1-.7*np.clip(wide*1.3,0,1)*(1-lea)*(z<24.25)[...,None])                       # shadow where leather meets fur
     up=ss(23.55,24.12,z)[...,None]; crest=np.exp(-((z-np.interp(np.abs(x),[0,.3,.6,.85],[24.12,24.10,24.05,23.95]))/.06)**2)[...,None]; peb=gf(r.normal(size=(n,n)),1.6); peb=(peb/peb.std())[...,None]
     col=np.array([.265,.256,.252])*(1-up)+np.array([.315,.304,.299])*up+crest*np.array([.045,.043,.042]); col=col*(1+.035*peb)
