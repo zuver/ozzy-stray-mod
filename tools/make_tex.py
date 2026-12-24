@@ -50,6 +50,8 @@ import headwarp as HWe; eo_=at(HWe.earopen(HWe.warp(D['co']),tri)[:,None])[:,0];
 import eyeshape as ES_; eu,ev=np.abs(w3[:,0])-ES_.EYE[0],w3[:,2]-ES_.EYE[2]; ef=(w3[:,1]<-22.3)
 # skin of his throat and chest: white only where the white hair grows
 cw_=up2(fld(F.throat(w3)*1.),2)[...,0]; bw_=up2(fld(F.bib(w3+np.array([0,0,.6]))),3); lu_=fur.mean(2); in_=cw_>.9; wh_=np.median(fur[in_&(lu_>.45)],0); bk_=np.median(fur[in_&(lu_<.15)],0); tg_=bk_+(wh_-bk_)*bw_; kk_=np.clip(np.abs(tg_.mean(2)-lu_)/.12-.5,0,1)*cw_; print('chest skin recoloured',int((kk_>.5).sum()),'white',wh_.round(2),'black',bk_.round(2)); fur=fur+(tg_-fur)*kk_[...,None]
+# skin of his legs: white exactly as high as each sock goes
+lz_=up2(fld(((w3[:,2]>1.3)&(w3[:,2]<np.where(w3[:,0]>.7,6.,11.))&(w3[:,1]>-14)&(w3[:,1]<19)).astype(float)),1); sw_=up2(fld(F.socks(w3)),1); tg_=bk_+(wh_-bk_)*sw_; kk_=np.clip(np.abs(tg_.mean(2)-fur.mean(2))/.12-.5,0,1)*lz_[...,0]; print('leg skin recoloured',int((kk_>.5).sum())); fur=fur+(tg_-fur)*kk_[...,None]
 # the skin of his head is as black as the fur on it, not blacker: any darker and the gaps between hairs show as specks
 hd_=up2(fld(((w3[:,1]<-16.5)&(w3[:,2]>20.3)).astype(float)),2); lo_=np.array([.090,.080,.076]); fur=np.where((fur.max(2,keepdims=True)<.30),fur+np.maximum(lo_-fur,0)*hd_,fur)
 br_=up2(fld(((np.abs(w3[:,0])<1.2)&(w3[:,1]<-22)&(w3[:,2]>24.3)&(w3[:,2]<25.6)).astype(float)),1); fur=fur+(lo_-fur)*np.clip(br_*1.5,0,1)      # nothing pale on the bridge of his nose

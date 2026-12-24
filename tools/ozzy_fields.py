@@ -30,16 +30,17 @@ def regions(p):
     r['under']=ss(17.5,13.5,z)*(1-np.maximum(r['fleg'],r['hleg']))*(1-tail)
     return r
 # ---------------------------------------------------------------- markings
+def socks(p):
+    """his four socks, no two alike (5696, 6273, 7989, and the floor-level video RingVideo_20261003): right fore white to just under the elbow, higher behind; left fore a mitten;
+    left hind the toes, lower at the heel; right hind white all round to 4 cm or so, then only up the front to the hock, with black running down behind it"""
+    x,y,z=p.T; n=noise(p,1.1)*.5+noise(p,2.6)*.35; fore=y<0; hind=y>1; r=x<-.8; l=x>.8
+    zs=np.arange(1,10); f=np.interp(z,zs,[7.6,8.1,11.5,12.3,13.,13.4,12.9,12.1,10.9]); b=(y-f)/(np.interp(z,zs,[12.9,14.,15.1,16.1,17.1,17.7,17.7,17.1,16.6])-f)+.30*n      # 0 at the front of the hind leg, 1 at its back
+    hr=7.5-ss(.30,.80,b)*(1.5+2.9*ss(-5.0,-6.4,x))
+    return np.maximum.reduce([fore*r*ss(.35,-.35,z-(7.8+.35*n+.30*(y+8.2))),fore*l*ss(.3,-.3,z-(2.1+.30*n-.10*(y+9))),hind*r*ss(.45,-.45,z-(hr+.5*n)),hind*l*ss(.3,-.3,z-(3.2-1.4*ss(9.5,13.,y)+.25*n))])
 def white(p):
     """1 where the coat is white"""
     x,y,z=p.T; n=noise(p,1.1)*.5+noise(p,2.6)*.35; w=np.zeros(len(p)); R=regions(p); body=1-R['head']
-    # right foreleg: tall sleeve, slightly higher at the back
-    w=np.maximum(w,(y<0)*(x<-.8)*ss(.5,-.5,z-(9.6+.7*n+.12*(y+8))))
-    # left foreleg: black, white mitten only
-    w=np.maximum(w,(y<0)*(x>.8)*ss(.35,-.35,z-(2.5+.35*n-.10*(y+9))))
-    # right hind: tall sock past the hock; left hind: white toes
-    w=np.maximum(w,(y>1)*(x<-.8)*ss(.5,-.5,z-(8.2+.7*n)))
-    w=np.maximum(w,(y>1)*(x>.8)*ss(.35,-.35,z-(1.9+.3*n+.25*(9.5-y))))
+    w=np.maximum(w,socks(p))
     w=np.maximum(w,bib(p))
     # white runs from the bib down inside the left foreleg, and in patches along the belly
     arm=ss(.8,-.2,np.abs(x-1.9)-(1.0+.4*n))*ss(-12.6,-11.4,y)*ss(-7.0,-8.2,y)*ss(8.0,9.5,z)*ss(13.0,11.6,z); w=np.maximum(w,arm)
