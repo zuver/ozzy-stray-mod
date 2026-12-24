@@ -21,3 +21,7 @@ def streak(p): return _near(p).max(0)
 def flow(p):
     """the way the hair lies: down the chin at the front, back along the jaw underneath"""
     return np.array([(-.35,.10,-.85),(-.10,.45,-.80),(.15,.90,-.25),(.0,.95,-.25)])[_near(p).argmax(0)]
+def spot(p):      # the white under his nose: two lobes as high as each other, the brighter on his left, joined below, with a dark seam between (2975, 7943, 7997)
+    x,y,z=p.T; e=lambda a,b,u,v,k:k*np.exp(-(((x-a)/u)**2+((z-b)/v)**2)**1.5); return np.maximum.reduce([e(.29,23.19,.21,.27,1.),e(-.12,23.20,.19,.27,.80),e(.10,22.99,.27,.22,.85)])*(1-.75*np.exp(-((x-.05)/.045)**2)*np.clip((z-22.98)/.22,0,1))*(y<-24.2)
+def spottone(p,r):      # his left lobe is white; the middle and his right one are greyer, and all of it greys toward the edge
+    x=p[:,0]; return ((.032+.13*np.clip((x-.02)/.20,0,1)+.05*spot(p))*np.exp(5*r)).clip(.018,.40)

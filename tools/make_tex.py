@@ -58,5 +58,6 @@ for poly_,c_ in ((ES_.TEAR,(.235,.185,.158)),(ES_.OUTER,(.285,.228,.195))):
     k3=up2(fld((ES_.inpoly(eu,ev,poly_,.0)&ef).astype(float)),2.4); print('eye corner texels',int((k3>.5).sum())); fur=fur+(np.array(c_)-fur)*np.clip(k3,0,1)*.92
 # skin under black fur is as bright as the fur over it, or every tiny gap shows as a black fleck; his eye rims stay dark
 rim_=up2(fld(((eu/.86)**2+(ev/.65)**2<1)&ef),1.5); lk_=np.clip((.16-fur.max(2,keepdims=True))/.05,0,1)*(1-rim_); fur=fur+(np.array([.178,.158,.147])-fur)*lk_; print('skin under black fur lifted, texels',int((lk_>.5).sum()))
+import lipstreak as LS_; sp_=up2(fld(LS_.spot(w3)*(w3[:,2]<23.6)),2); fur=fur+(np.array([.44,.335,.318])-fur)*np.clip(sp_*1.6-.35,0,.85)      # pink skin shows through the thin white fur under his nose
 fur[py_:py_+pn_,px_:px_+pn_]=pad_      # a scrap of chest skin shares this corner of the texture: the nose goes on top
 save('T_OzzyFur',fur); save('T_OzzyHead',fur)
