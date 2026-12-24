@@ -67,7 +67,7 @@ def strips(slot):
 STR={k:strips(k) for k in (5,15)}
 urg=np.random.default_rng(92)      # each face hair shows its own slice of the texture, so neighbours never repeat
 _lg=np.nonzero((P-HM)[:,2]<13.5)[0]; LGP,LGN=P[_lg],PN[_lg]; LGT=cKDTree(LGP)      # the skin of his legs and feet
-def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,flow=None,skip_tail=False,tailm=None,tone=None,drape=True,ride=None,face=None,over=None):
+def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,flow=None,skip_tail=False,tailm=None,tone=None,drape=True,ride=None,face=None,over=None,taper=None):
     global cnv
     cell=np.array(cell); r0_=g[:,0]; ch_b=np.isin(cell,(14,7,1,0))&(np.abs(r0_[:,0])<1.8)&(r0_[:,1]<-22.4)&(r0_[:,2]>20.6)&(r0_[:,2]<22.30-.17*np.minimum(np.abs(r0_[:,0]),1.3)); cell[ch_b&(crg.random(len(cell))<.62)]=4      # his chin is a browner black
     h,k=place(g); m=len(h); t=np.linspace(0,9,seg+1); i0=np.minimum(t.astype(int),8); f=(t-i0)[None,:,None]; c=h[:,i0]*(1-f)+h[:,i0+1]*f
@@ -101,6 +101,7 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
     n0=(PN[k] if face is None else np.stack([-face[:,1],face[:,0],face[:,2]],1))[:,None]; tg=np.gradient(c,axis=1);      # face: which way flat hairs look, for those that stand clear of the skin
     tg/=np.maximum(np.linalg.norm(tg,axis=2,keepdims=True),1e-9); sd=np.cross(tg,n0*np.ones_like(tg)); bad=np.linalg.norm(sd,axis=2,keepdims=True)<.12; ref=np.cross(tg[:,:1]*1.,np.array([[[.3,1.,.2]]])); sd=np.where(bad,ref,sd); sd/=np.maximum(np.linalg.norm(sd,axis=2,keepdims=True),1e-9); up=np.cross(sd,tg)
     a=(rg.normal(size=m)*roll)[:,None,None]; sd,up=sd*np.cos(a)+up*np.sin(a),up*np.cos(a)-sd*np.sin(a); w=np.asarray(wid)[:,None,None]*.5*np.interp(np.linspace(0,1,seg+1),[0,.25,1],[.75,1,.9])[None,:,None]
+    if taper is not None: w=w*np.interp(np.linspace(0,1,seg+1),*taper)[None,:,None]
     if face is not None: w=w*np.interp(np.linspace(0,1,seg+1),[0,.55,1],[1,.95,.38])[None,:,None]      # single hairs that stand clear run to a point
     if seg<9:      # last, with every hair where it ends up: none may cross into his eyes. it is cut short where it would, or folded away if nothing is left
         i_=np.nonzero((c[:,0,0]-hs[0]>21.5)&(np.hypot(np.abs(c[:,0,1])-ES.EYE[0],c[:,0,2]-hs[2]-ES.EYE[2])<2.4))[0]
@@ -243,7 +244,7 @@ g_=np.concatenate(g_); stats['blaze']=len(g_)
 cards(GF,.24*rg.uniform(.8,1.2,len(GF)),np.full(len(GF),14),3,.06,nmix=.96,keepface=True,lay=.62); stats['filled']=len(GF)
 E_=HW.warp(Z['EG'].astype(float)); ear=E_[:,0,2]>26
 ch_=E_[~ear][::2]; ch_=ch_[:,:1]+(ch_-ch_[:,:1])*.42; cards(ch_,np.full(len(ch_),.10),np.full(len(ch_),14),5,.4)
-import whiskers; wp,mw_,bw_=whiskers.make(D['co']); wt_=np.where(bw_,.037,.0494)*mw_; print('whiskers',int(bw_.sum()),'over the eyes',int((~bw_).sum()),'on the muzzle'); cards(wp,wt_,np.full(len(wp),13),14,.0,nmix=.9); stats['ear/chin']=len(E_); stats['whiskers']=len(wp)
+import whiskers; wp,mw_,bw_=whiskers.make(D['co']); wt_=np.where(bw_,.034,.043)*mw_; print('whiskers',int(bw_.sum()),'over the eyes',int((~bw_).sum()),'on the muzzle'); cards(wp,wt_,np.full(len(wp),13),14,.0,nmix=.9,taper=([0,.12,.5,1],[.22,1,.85,.4])); stats['ear/chin']=len(E_); stats['whiskers']=len(wp)
 # fine single hairs over the head, and velvet on the ears: they feather every outline
 fr=np.random.default_rng(71); hv=D['co']; tr_=tri; nS=np.zeros_like(hv); nf_=np.cross(hv[tr_[:,1]]-hv[tr_[:,0]],hv[tr_[:,2]]-hv[tr_[:,0]]); [np.add.at(nS,tr_[:,a_],nf_) for a_ in range(3)]; nS/=np.maximum(np.linalg.norm(nS,axis=1,keepdims=True),1e-9)
 eh_,_=HW.earh(hv)

@@ -46,7 +46,7 @@ RIGHT_BROW=[[(1.34,27.51),(1.67,28.56),(2.02,29.43),(2.13,30.38),(2.01,31.32),(1
  [(1.39,27.36),(1.64,27.79),(1.92,28.11),(2.2,28.34),(2.56,28.51),(3.2,28.61),(3.64,28.71),(4.05,28.9)],
  [(1.46,27.45),(1.77,27.88),(2.13,28.25),(2.41,28.45),(2.74,28.56),(3.08,28.6)],
  [(1.53,27.16),(1.76,27.52),(2.12,27.92),(2.48,28.17),(2.92,28.36),(3.36,28.47),(4,28.52),(4.46,28.56),(4.99,28.57)],
- [(1.52,27.1),(1.84,27.43),(2.12,27.59),(2.62,27.74),(3.18,27.85),(3.57,27.99),(3.81,28.16),(3.93,28.31),(3.8,28.45),(3.54,28.54),(3.25,28.59)],
+ [(1.52,27.1),(1.84,27.43),(2.12,27.59),(2.62,27.74),(3.18,27.85),(3.57,27.99),(3.90,28.17),(4.22,28.42),(4.50,28.72)],
  [(1.4,26.88),(1.57,27.01),(1.74,27.03),(1.9,26.94),(2.1,26.79)]]
 def trace(t,n):
     """n points along a traced whisker, closer together where it bends. returns the points and how far along each one is"""
@@ -58,6 +58,7 @@ def make(skin,n=10):
     for s,side,brow in ((1,LEFT,0),(-1,RIGHT,0),(1,LEFT_BROW,1),(-1,RIGHT_BROW,1)):
         f=skin[(skin[:,1]<-19)&(skin[:,2]>24)] if brow else skin[skin[:,1]<-22.5]
         for t in side:
+            if not brow: r=np.array(t[0],float); e=np.array(t[1],float)-r; t=[tuple(r-.35*e/np.linalg.norm(e))]+list(t)      # the first few millimetres are hidden in his fur
             p,l=trace(t,n); d=np.hypot(f[:,0]-s*p[0,0],f[:,2]-p[0,1]); y0=f[np.argsort(d)[:6],1].min(); out=.95*(1-np.exp(-l/2.6)) if brow else .26*l
-            g.append(np.stack([s*p[:,0],y0-out,p[:,1]],1)); w.append(np.interp(l[-1],[2,8],[.75,1.15])); b.append(brow)
+            g.append(np.stack([s*p[:,0],y0+(0 if brow else .10)-out,p[:,1]],1)); w.append(np.interp(l[-1],[2,8],[.75,1.15])); b.append(brow)
     return np.array(g),np.array(w),np.array(b,bool)
