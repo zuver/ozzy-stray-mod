@@ -336,7 +336,9 @@ qp,qn=scatter((np.abs(tc[:,0])>2.8)&(tc[:,1]>-22.2)&(tc[:,1]<-15)&(tc[:,2]>21)&(
 # the long loose white tuft down the inside of his left foreleg
 lg_=(tc[:,0]>.5)&(tc[:,0]<2.3)&(tc[:,1]<-7.4)&(tc[:,1]>-13.5)&(tc[:,2]>10.6)&(tc[:,2]<14.2)&(tn[:,0]<-.05)&(tn[:,2]<.4); print('foreleg tuft skin',int(lg_.sum()))
 m_=190; gp,gn=scatter(lg_,m_); tw_=np.linspace(0,1,10)[None]; gl=fr.uniform(5.0,9.4,m_)*ss(9.8,13.,gp[:,2]).clip(.45,1); gt=gp[:,None]+np.stack([-(.18+fr.uniform(0,.55,m_))[:,None]*tw_**.6-fr.uniform(-.1,.35,m_)[:,None]*tw_**2+fr.uniform(.05,.30,m_)[:,None]*tw_**1.3*np.sin(fr.uniform(3,6,m_)[:,None]*tw_+fr.uniform(0,6.28,m_)[:,None]),-(.10+fr.uniform(0,.5,m_))[:,None]*tw_**.7+.12*np.sin(5*tw_+gp[:,:1]*3)*tw_,-gl[:,None]*tw_**1.08],2)
-cards(gt,fr.uniform(.16,.30,m_),fr.choice([8,9,9,10,11],m_),7,.35,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1]); lit([.80,0,.35],.35); stats['foreleg tuft']=m_
+wt_=fr.uniform(.16,.30,m_); fr.choice(5,m_); r_=np.random.default_rng(615); j_=np.repeat(np.arange(m_),3); n_=len(j_)      # each wide lock as three fine hairs of mixed length and shade, so it ends softly and is no brighter than his bib (7997, 8190)
+tl_=np.linspace(0,1,gt.shape[1])[None]; g_=gt[j_]; g_=g_[:,:1]+(g_-g_[:,:1])*(r_.beta(3.2,1.6,n_)*1.12)[:,None,None]; g_[...,0]+=r_.normal(0,.16,n_)[:,None]*tl_; g_[...,1]+=r_.normal(0,.22,n_)[:,None]*tl_; lt_f=cKDTree(gp[r_.choice(m_,16,replace=False)]).query(gp)[1][j_]
+cards(g_,wt_[j_]*.42,r_.choice([8,8,9,10,12],n_),7,.20,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1][j_]); lit([.80,0,.35],.35); rounded(lt_f,1.6,.8); stats['foreleg tuft']=n_
 # the fur under his belly hangs in uneven locks from the elbow back: the coat grows backward and leaves the skin behind his foreleg bare without them (6273)
 fr_face=fr; fr=np.random.default_rng(612)      # numbers of its own, so changing his belly never changes the hairs of his face
 bm_=(tc[:,1]>-7)&(tc[:,1]<4.5)&(tc[:,2]>12)&(tc[:,2]<19.5)&(np.abs(tc[:,0])>.3)&(tn[:,2]<.35); lc_,_=evenly(bm_,95); m_=3400; gp,gn=scatter(bm_,m_); ow_=cKDTree(lc_).query(gp)[1]; nl_=len(lc_); print('belly locks',nl_)
