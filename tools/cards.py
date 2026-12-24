@@ -251,7 +251,14 @@ lp3,ln3=scatter(sm_,2600); lp3k=LS.streak(lp3)>fr.uniform(.15,.75,len(lp3)); lp3
 ls_=tuft(lp3,ln3,LS.flow(lp3)+fr.normal(0,.10,(len(lp3),3)),fr.uniform(.20,.42,len(lp3)),fr.uniform(.05,.20,len(lp3)),.12)
 jv_=np.nonzero(W[:,six['jaw_JNT']]>.85)[0]; print('jaw vertices',len(jv_)); fj_=lp3[:,1]<-22.85      # its front piece rides on the lower jaw, so it stays whole when his mouth opens; the rest lies on the skin below
 for k_ in (fj_,~fj_): n_=int(k_.sum()); cards(ls_[k_],fr.uniform(.011,.021,n_),fr.choice([13,12],n_),3,.15,nmix=.93,lay=.7,lift=.10,drape=False,ride=jv_[cKDTree(D['co'][jv_]).query(lp3[k_])[1]] if k_ is fj_ else None)
-stats['lip strip']=len(ls_); ch3,cn3=scatter((tc[:,1]<-23.6)&(tc[:,2]<21.75)&(tc[:,2]>20.7)&(np.abs(tc[:,0])<1.7)&~tin&(tn[:,1]<.2),80); gh_=tuft(ch3,cn3,np.stack([.55*ch3[:,0],np.full(len(ch3),-.25),np.full(len(ch3),-.9)],1)+fr.normal(0,.22,(len(ch3),3)),fr.uniform(.35,.80,len(ch3)),fr.uniform(.25,.60,len(ch3)),.35); gh_[...,2]-=.22*np.linspace(0,1,10)[None]**2; cards(gh_,fr.uniform(.05,.08,len(gh_)),np.full(len(gh_),6),5,.4,drape=False,ride=jv_[cKDTree(D['co'][jv_]).query(ch3)[1]]); stats['chin wisps']=len(gh_)      # soft curling hairs off the chin
+stats['lip strip']=len(ls_);
+# his chin: a soft brown fringe that hides its lower edge, and fine pale hairs that curl every way (7997, 7943)
+def chinfur(n,L,up,amp,flow):
+    p,nm=scatter((tc[:,1]<-22.6)&(tc[:,2]<22.0)&(tc[:,2]>20.6)&(np.abs(tc[:,0])<1.9)&~tin&(tn[:,1]<.35),n); fl=np.stack([flow*p[:,0],np.full(n,-.12),np.full(n,-.95)],1)+fr.normal(0,.20,(n,3)); g=tuft(p,nm,fl,fr.uniform(*L,n),fr.uniform(*up,n),.30)
+    t=np.linspace(0,1,10)[None]; sd=np.cross(fl,nm); sd/=np.maximum(np.linalg.norm(sd,axis=1,keepdims=True),1e-6); w=fr.uniform(*amp,n)[:,None]*t*np.sin(fr.uniform(3,7.5,n)[:,None]*t+fr.uniform(0,6.28,n)[:,None]); g=g+w[...,None]*sd[:,None]; g[...,2]-=.12*t**2
+    ok=LS.streak(g.reshape(-1,3)).reshape(n,10).max(1)<.05; return g[ok],jv_[cKDTree(D['co'][jv_]).query(p[ok])[1]]      # none may cross the white strip
+gh_,rd_=chinfur(520,(.32,.72),(.20,.55),(.02,.09),.30); cards(gh_,fr.uniform(.07,.13,len(gh_)),fr.choice([4,4,4,14,7],len(gh_)),4,.5,nmix=.85,drape=False,ride=rd_); stats['chin fringe']=len(gh_)
+gh_,rd_=chinfur(130,(.45,1.0),(.25,.80),(.10,.30),.45); cards(gh_,fr.uniform(.018,.027,len(gh_)),np.full(len(gh_),5),9,.3,nmix=.9,drape=False,ride=rd_,tone=fr.uniform(.025,.085,len(gh_))); stats['chin curls']=len(gh_)
 print('lip strip roots',lp3.mean(0).round(2),lp3.min(0).round(2),lp3.max(0).round(2))
 on_=HW._nr(HW.eT)*1.; on_=on_*(1 if on_[1]<0 else -1); fo=(tn*(on_[None]*np.stack([np.where(tc[:,0]>0,1,-1),np.ones(len(tc)),np.ones(len(tc))],1))).sum(1); # his ruff starts right behind the ears and stands well off the neck, then falls back over the shoulders
 rm_=(tc[:,1]>-19.3)&(tc[:,1]<-8.5)&(tc[:,2]>19.5)&~tin&~tear&~((np.abs(tc[:,0])<2.8)&(tc[:,1]<-12)&(tc[:,2]<22.5))
