@@ -17,4 +17,4 @@ f=blur(.007)+.45*blur(.028); g=g*(1-ss(1.55,2.7,f)[...,None]*c(.42,.48,.52))    
 for x,y,s in zip(r.uniform(-.55,.55,9),r.uniform(-.55,.05,9),r.uniform(.012,.026,9)): w=np.exp(-(((o-x)/s)**2+((h-y)/(s*1.3))**2)*(1+.5*blur(.02).clip(-1,1))); g=mix(g,c(.20,.085,.035),.7*np.clip(w,0,1))
 g=g*c(.73,.79,1.07)      # as bright and as yellow beside his white fur as in 2975 and 7997
 top=ss(-.25,.35,np.sin(np.arctan2(h,o))); g=g*(1-(.80*top+.12*(1-top))*np.exp(-rim/(.045+.150*top)))[...,None]*(1-.45*ss(.030,.0,rim)*(1-top))[...,None]      # shade of the upper lid, fine dark edge below
-g=mix(g,c(.012,.010,.009),ss(.90,1.02,np.hypot(o,h))); e=np.where(g<=.0031308,g*12.92,1.055*np.maximum(g,1e-6)**(1/2.4)-.055); Image.fromarray((np.clip(e,0,1)*255+.5).astype('u1')).save(R+'/build/tex/Cat_Eye_iris.png'); print('iris drawn')
+g=mix(g,c(.012,.010,.009),ss(.90,1.02,np.hypot(o,h))); e=np.where(g<=.0031308,g*12.92,1.055*np.maximum(g,1e-6)**(1/2.4)-.055); Image.fromarray((np.clip(e,0,1)*255+.5).astype('u1')).save(R+'/build/tex/T_OzzyIris.png'); print('iris drawn')

@@ -4,6 +4,7 @@ import sys,os,struct,shutil; sys.path.insert(0,os.path.dirname(os.path.abspath(_
 import numpy as np
 from exports import parse
 R=OZ; CK=R+'/Hk_project/Saved/Cooked/WindowsNoEditor/Hk_project/Content/'; X=sys.argv[1]; OUT=R+'/build/patched/'; w8=np.array([0,7,1,2,3,4,5,6])/7
+shutil.rmtree(OUT,ignore_errors=True)
 def put(rel,ua,ue,ext='.uasset'):
     os.makedirs(os.path.dirname(OUT+rel),exist_ok=True); open(OUT+rel+ext,'wb').write(ua); open(OUT+rel+'.uexp','wb').write(ue); print('wrote',rel,len(ua),len(ue))
 def mips(u,n):
@@ -24,31 +25,39 @@ def enc(b,A):
     b[:,0],b[:,1]=hi,lo
     for k in range(6): b[:,2+k]=((bits>>np.uint64(8*k))&np.uint64(255)).astype(np.uint8)
     return b
-T='Character/Cat/Texture/Moustache_D'; ua=open(CK+T+'.uasset','rb').read(); u=bytearray(open(CK+T+'.uexp','rb').read())
+T='Character/Cat/Ozzy/T_OzzyHair'; ua=open(CK+T+'.uasset','rb').read(); u=bytearray(open(CK+T+'.uexp','rb').read())
 for n,o,sz in mips(bytes(u),2048):
     b=np.frombuffer(bytes(u[o:o+sz]),np.uint8).reshape(-1,16).copy(); A=dec(b); lo,hi={2048:(0,1),1024:(.08,.85)}.get(n,(.08,.70)); B=np.clip((A-lo)/(hi-lo),0,1); c=enc(b.copy(),B); q=dec(c); q=q[q>.05]; print(f'  mip {n}: median {np.median(A[A>.05]):.2f} -> {np.median(q):.2f}, cover {(A>.33).mean():.2f} -> {(dec(c)>.33).mean():.2f}'); u[o:o+sz]=c.tobytes()
 put(T,ua,bytes(u))
+# ---- Stray's own cat under a second name. Every other cat keeps it, and none of Stray's textures or materials are replaced
+from addref import addref
 def rename(b,prs):
     for a,c in prs:
         assert len(a)==len(c); n=b.count(a); b=b.replace(a,c); assert n,a
     return b
-C='Character/Cat/'; M=X+'/'+C
-rd=lambda p,e:open(p+e,'rb').read()
-ren=[(b'SKM_Cat\0',b'SKM_Ca0\0'),(b'M_Moustache_Inst\0',b'M_Moustache_Ins0\0')]
-put(C+'Mesh/SKM_Ca0',rename(rd(M+'Mesh/SKM_Cat','.uasset'),ren),rd(M+'Mesh/SKM_Cat','.uexp'))
-put(C+'Mesh/Cat_Furmes0',rename(rd(M+'Mesh/Cat_Furmesh','.uasset'),[(b'Cat_Furmesh\0',b'Cat_Furmes0\0')]),rd(M+'Mesh/Cat_Furmesh','.uexp'))
-put(C+'Material/M_Moustache_Ins0',rename(rd(M+'Material/M_Moustache_Inst','.uasset'),[(b'M_Moustache_Inst\0',b'M_Moustache_Ins0\0'),(b'M_Moustache\0',b'M_Moustach0\0'),(b'Moustache_D\0',b'Moustache_0\0')]),rd(M+'Material/M_Moustache_Inst','.uexp'))
-put(C+'Texture/Moustache_0',rename(rd(M+'Texture/Moustache_D','.uasset'),[(b'Moustache_D\0',b'Moustache_0\0')]),rd(M+'Texture/Moustache_D','.uexp'))
-for e in ('ubulk','uptnl'):
-    if os.path.exists(M+'Texture/Moustache_D.'+e): shutil.copyfile(M+'Texture/Moustache_D.'+e,OUT+C+'Texture/Moustache_0.'+e); print('copied',e)
-put(C+'Material/MI_Moustache_BlackCat',rename(rd(M+'Material/MI_Moustache_BlackCat','.uasset'),[(b'M_Moustache\0',b'M_Moustach0\0'),(b'Moustache_D\0',b'Moustache_0\0')]),rd(M+'Material/MI_Moustache_BlackCat','.uexp'))
-for k_ in ('0',):      # the hair texture is wired into the parent, so each group of cats needs its own parent
-    put(C+'Material/M_Moustach'+k_,rename(rd(M+'Material/M_Moustache','.uasset'),[(b'M_Moustache\0',b'M_Moustach'+k_.encode()+b'\0'),(b'Moustache_D\0',b'Moustache_'+k_.encode()+b'\0')]),rd(M+'Material/M_Moustache','.uexp'))
-for f in ('black','cow'):
-    q='Map/_MainGame/01_InsideTheWall/CatCine/Bp_Cat_Cinematic_'+f; put(q,rename(rd(X+'/'+q,'.uasset'),[(b'SKM_Cat\0',b'SKM_Ca0\0'),(b'Cat_Furmesh\0',b'Cat_Furmes0\0')]),rd(X+'/'+q,'.uexp'))
-# ---- the three companion cats: their shared blueprint template gets Stray's own cat mesh and fur mesh back
-from addref import addref
-q='Sequences/InsideTheWall/Cat_Follow/BP_CatFollow'; G='/Game/Character/Cat/Mesh/'; h,v=addref(X+'/'+q,{51:[('SkeletalMesh','/Script/Engine','SkeletalMesh',G+'SKM_Ca0')],38:[('SkeletalGrowMesh','/Script/Engine','SkeletalMesh',G+'Cat_Furmes0')]}); put(q,h,v)
+C='Character/Cat/'; G='/Game/'+C; rd=lambda p,e:open(X+'/'+p+e,'rb').read(); sh=lambda p:p.split('/')[-1]
+for o,n in (('SKM_Cat','SKM_Ca0'),('Cat_Furmesh','Cat_Furmes0')): put(C+'Mesh/'+n,rename(rd(C+'Mesh/'+o,'.uasset'),[(o.encode()+b'\0',n.encode()+b'\0')]),rd(C+'Mesh/'+o,'.uexp'))
+def edit(q,to=None,ren={},ext='.uasset',**k):
+    """ren: {asset path: new path}, for every name the package has for that asset"""
+    have=set(parse(X+'/'+q+ext)[1]); names={o:n for a,c in ren.items() for o,n in ((a,c),(a+'.'+sh(a),c+'.'+sh(c)),(sh(a),sh(c)),(sh(a)+'_C',sh(c)+'_C'),(f'Default__{sh(a)}_C',f'Default__{sh(c)}_C')) if o in have}
+    assert all(a in names for a in ren),q; h,v=addref(X+'/'+q,names=names,ext=ext,**k); put(to or q,h,v,ext)
+HIS={G+'Mesh/SKM_Cat':(G+'Mesh/SKM_Ca0','SkeletalMesh'),G+'Mesh/Cat_Furmesh':(G+'Mesh/Cat_Furmes0','SkeletalMesh')}; W='Map/_MainGame/01_InsideTheWall/'; CC=C+'BP/Bp_Cat_Cinematic'; C0=C+'BP/Bp_Cat_Cinemati0'
+def changed(b,nid):
+    """the game only copies the settings a cooked list names from this template: name the fur mesh too"""
+    T=lambda n,t:struct.pack('<4i',nid(n),0,nid(t),0); e0=b.index(T('PropertyName','NameProperty')+struct.pack('<2ibi',8,0,0,nid('LayerCount'))); e1=b.index(T('PropertyName','NameProperty'),e0+1); new=bytearray(b[e0:e1]); struct.pack_into('<i',new,25,nid('SkeletalGrowMesh')); b=bytearray(b)
+    for n in ('Records','CookedComponentInstancingData','ChangedPropertyList'):
+        q=0 if n=='Records' else b.rindex(T(n,'StructProperty' if n[0:2]=='Co' else 'ArrayProperty'),0,e0); s=[q+16]
+        if n!='CookedComponentInstancingData': assert b[q:q+16]==T(n,'ArrayProperty')==b[q+37:q+45]+T(n,'ArrayProperty')[8:]; s.append(q+53)
+        for o in s: struct.pack_into('<i',b,o,struct.unpack_from('<i',b,o)[0]+len(new))
+    struct.pack_into('<i',b,q+33,struct.unpack_from('<i',b,q+33)[0]+1); return bytes(b[:e0]+new+b[e0:])
+q='Sequences/InsideTheWall/Cat_Follow/BP_CatFollow'; h,v=addref(X+'/'+q,{51:[('SkeletalMesh','/Script/Engine','SkeletalMesh',G+'Mesh/SKM_Ca0')],38:[('SkeletalGrowMesh','/Script/Engine','SkeletalMesh',G+'Mesh/Cat_Furmes0')]},data={39:changed}); put(q,h,v)      # the three companions
+for f in ('black','cow'): edit(W+'CatCine/Bp_Cat_Cinematic_'+f,swap=HIS)
+edit(CC,C0,ren={'/Game/'+CC:'/Game/'+C0},swap=HIS)      # in the cutscenes all cats share one blueprint: this second one is for the others
+OZ_={G+'Texture/export/MI_CAT_Body':G+'Material/MI_OzzyBody',G+'Texture/export/M_Cat_Head':G+'Material/MI_OzzyHead'}
+edit(W+'SEQ_Intro',ren=OZ_,clone={'/Game/'+CC:'/Game/'+C0},use=(4,5)); edit('Map/_Cinamtics/InsideTheWall_Falling/Sequence/shots/shot150/shot150',clone={'/Game/'+CC:'/Game/'+C0},use=(1,2,3))
+# ---- Ozzy's own fur and eyes wherever Stray names the player's by hand
+for f in ('Off','ON','ON_HDScreenshots'): edit(C+'Fur/M_Fur_2sidedshading_backpack'+f,ren={G+'Texture/export/Cat_furmesh_CO':G+'Ozzy/T_OzzyFur',G+'Texture/export/Cat_furmesh_FurGrowth':G+'Ozzy/T_OzzyFurGrowth'})
+EYE={G+'Material/MI_eye_cinematic':G+'Material/MI_OzzyEye'}; edit(CC,ren=EYE); edit('GUI/GameMenus/Gamemenu_anim',ren=EYE); edit('Map/_MainGame/HK_Project_MainStart',ren={G+'Material/MI_eye':G+'Material/MI_OzzyEye'},ext='.umap')
 # ---- the shared skeleton: let the trunk bones follow each mesh's own proportions (exactly 1x for Stray's own cats)
 import shorten; q='Character/Cat/Mesh/SKL_Cat'; MODE='EBoneTranslationRetargetingMode'; h,v=addref(X+'/'+q,{},more=[MODE+'::AnimationScaled']); _,N,_,_=parse(X+'/'+q+'.uasset'); N=list(N); v=bytearray(v)
 r_=v.find(struct.pack('<2ii',N.index('root'),0,-1)); nb=struct.unpack_from('<i',v,r_-4)[0]; bn=[(lambda a,z:N[a]+(f'_{z-1}' if z else ''))(*struct.unpack_from('<2i',v,r_+12*i)) for i in range(nb)]

@@ -9,9 +9,7 @@ def save(n,a,srgb=False):
     a=np.clip(a,0,1); h,w=a.shape[:2]; im=bpy.data.images.new(n,w,h); im.colorspace_settings.name='Non-Color'; im.pixels.foreach_set(np.concatenate([a,np.ones((h,w,1))],2)[::-1].astype('f4').ravel()); im.filepath_raw=f'{R}/build/tex/{n}.png'; im.file_format='PNG'; im.save(); print('wrote',n,a.shape)
 im=bpy.data.images.load(R+'/ozzy_src/T_Ozzy_Skin_BC.png'); im.colorspace_settings.name='Non-Color'; w,h=im.size; a=np.empty(w*h*4,'f4'); im.pixels.foreach_get(a); a=a.reshape(h,w,4)[::-1,:,:3].copy()
 print('patch areas empty:',a[30:170,1130:1270].max(),a[30:170,1280:1420].max()); a[30:170,1130:1270]=(.86,.82,.72); a[30:170,1280:1420]=(.70,.38,.38)
-for n in ('CAT_Body_D','CAT_Head_D','Cat_furmesh_CO'): save(n,a)
-for n in ('CAT_Body_LP','CAT_Head_LP'): save(n,np.broadcast_to(np.array([0,.95,.95]),(256,256,3)))
-for n in ('CAT_Body_NM','CAT_Head_NM'): save(n,np.broadcast_to(np.array([.5,.5,1.]),(256,256,3)))
+save('T_OzzyBody',a); save('T_OzzyFlat',np.broadcast_to(np.array([.5,.5,1.]),(256,256,3)))
 # ---- fur growth map
 o=bpy.data.objects['SKM_Cat']; D=np.load(R+'/ozzy_src/surf.npz'); nb=len(D['co']); P=np.empty(len(o.data.vertices)*3); o.data.vertices.foreach_get('co',P); P=P.reshape(-1,3)[:nb]; tri,uv,cn=D['tri'],D['uv'],D['canon']; inner=D['inner'].astype(float)
 N=1024; tex=np.full((N,N),-1,int); bc=np.zeros((N,N,3)); T=uv.copy(); T[...,1]=1-T[...,1]; T=T*N-.5
@@ -37,7 +35,7 @@ harness=np.where(smp[:,1]>.5,np.clip(smp[:,2]/np.maximum(smp[:,1],.01),0,1),1); 
 out=np.zeros((N,N,3)); out[m]=np.stack([smp[:,0],ok,ok*harness],1); M=m.astype(float); print('harness share of coat',round(1-harness.mean(),3))
 for _ in range(8):
     s=sum(np.roll(out*M[...,None],d,(0,1)) for d in ((0,1),(0,-1),(1,0),(-1,0))); c=sum(np.roll(M,d,(0,1)) for d in ((0,1),(0,-1),(1,0),(-1,0))); e=(M<.5)&(c>0); out[e]=s[e]/c[e][:,None]; M[e]=1
-save('Cat_furmesh_FurGrowth',out)
+save('T_OzzyFurGrowth',out)
 # white wisp between the eyes and the spot under his nose, broken up into hairs
 bz=np.zeros((N,N)); bz[m]=F.blaze(pc)*(pc[:,2]>22.15)*(1-((pc[:,2]<23.9)&(np.abs(pc[:,0]-.08)>.55))); fur=a.copy(); bz=np.kron(bz,np.ones((2,2))); g_=np.random.default_rng(5).random((2048,2048)); g_=(g_+np.roll(g_,1,0)+np.roll(g_,2,0)+np.roll(g_,3,0))/4; k_=np.clip((np.where(bz>.10,bz,0)*.95-(g_-.28)*1.5)*4,0,1)[...,None]*(bz>.10)[...,None]; hi_=np.zeros((N,N)); hi_[m]=pc[:,2]>24.6; hi_=np.kron(hi_,np.ones((2,2)))[...,None]; fur=fur+(np.array([.80,.78,.75])*(1-hi_)+np.array([.40,.365,.33])*hi_-fur)*k_*(1-.35*hi_); dk=(fur.max(2)<.30)[...,None]; fur=np.where(dk,fur*.72,fur); up2=lambda v,b=0:(lambda o:(gf(o,b) if b else o)[...,None])(np.kron(v,np.ones((2,2)))); fld=lambda v:(lambda o:(o.__setitem__(m,v),o)[1])(np.zeros((N,N))); from scipy.ndimage import gaussian_filter as gf
 import nosepad; from scipy.spatial import cKDTree as KT; kt_=KT(pc[:,[0,2]][pc[:,1]<-24]); fl=fur[::2,::2][m][pc[:,1]<-24]
@@ -61,4 +59,4 @@ for poly_,c_ in ((ES_.TEAR,(.235,.185,.158)),(ES_.OUTER,(.285,.228,.195))):
 # skin under black fur is as bright as the fur over it, or every tiny gap shows as a black fleck; his eye rims stay dark
 rim_=up2(fld(((eu/.86)**2+(ev/.65)**2<1)&ef),1.5); lk_=np.clip((.16-fur.max(2,keepdims=True))/.05,0,1)*(1-rim_); fur=fur+(np.array([.178,.158,.147])-fur)*lk_; print('skin under black fur lifted, texels',int((lk_>.5).sum()))
 fur[py_:py_+pn_,px_:px_+pn_]=pad_      # a scrap of chest skin shares this corner of the texture: the nose goes on top
-save('Cat_furmesh_CO',fur); save('CAT_Head_D',fur)
+save('T_OzzyFur',fur); save('T_OzzyHead',fur)

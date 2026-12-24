@@ -3,7 +3,7 @@ import os; OZ=os.environ['OZZY_HOME']      # folders come from env.sh and local.
 from scipy.spatial import cKDTree
 from PIL import Image
 Z=np.load(R+'/ozzy_src/ozzy_groom.bin.npz'); rg=np.random.default_rng(11); G0=HW.strands(Z['G'].astype(float)); okh=Z['good']; cl=Z['col4']; kt=cKDTree(D['co'])
-vuv=np.zeros((len(P),2)); vuv[tri.ravel()]=D['uv'].reshape(-1,2); gf_=R+'/build/tex/Cat_furmesh_FurGrowth.png'; gm=np.asarray(Image.open(gf_).convert('RGB'),float)/255 if os.path.exists(gf_) else np.zeros((1024,1024,3)); gp=gm[np.clip(((1-vuv[:,1])*1024).astype(int),0,1023),np.clip((vuv[:,0]*1024).astype(int),0,1023)]; harn=(gp[:,1]>.5)&(gp[:,2]<.5)
+vuv=np.zeros((len(P),2)); vuv[tri.ravel()]=D['uv'].reshape(-1,2); gf_=R+'/build/tex/T_OzzyFurGrowth.png'; gm=np.asarray(Image.open(gf_).convert('RGB'),float)/255 if os.path.exists(gf_) else np.zeros((1024,1024,3)); gp=gm[np.clip(((1-vuv[:,1])*1024).astype(int),0,1023),np.clip((vuv[:,0]*1024).astype(int),0,1023)]; harn=(gp[:,1]>.5)&(gp[:,2]<.5)
 AM=np.stack([A[n][0] for n in ON]); AT=np.stack([A[n][1] for n in ON])
 nf=np.cross(P[tri[:,1]]-P[tri[:,0]],P[tri[:,2]]-P[tri[:,0]]); PN=np.zeros_like(P); [np.add.at(PN,tri[:,i],nf) for i in range(3)]; PN/=np.maximum(np.linalg.norm(PN,axis=1,keepdims=True),1e-9)
 TRK=np.nonzero((ow['fl']+ow['fr']+ow['hl']+ow['hr']+ow['tail']<.35)&(D['co'][:,2]>9))[0]; TRT=cKDTree(P[TRK])      # trunk, neck and head skin only: never the moving legs
@@ -59,7 +59,7 @@ CHK=([19.5,20.25,21,21.75,22.5,23.25,24,24.75,25.5,26.25,27],[.4,.3,.2,.1,.1,.3,
 EH0=np.nan_to_num(HW.earh(D['co'])[0],nan=0.)
 EAK=np.nonzero((P-HM)[:,2]>24.5)[0]; EAT=cKDTree(P[EAK])      # the skin of his crown and ears
 # single hairs can ask for a tone: each then shows the narrow strip of its texture closest to it (slot 5 runs from cream to black, slot 15 from tan to black)
-_ta=np.asarray(Image.open(R+'/build/tex/Moustache_D.png').convert('RGBA'),float)/255; _h,_w=_ta.shape[0]//2,_ta.shape[1]//8; TW_=int(.11*_w)
+_ta=np.asarray(Image.open(R+'/build/tex/T_OzzyHair.png').convert('RGBA'),float)/255; _h,_w=_ta.shape[0]//2,_ta.shape[1]//8; TW_=int(.11*_w)
 def strips(slot):
     """the strips of one slot that are well covered with hair: where each starts, and how bright it is"""
     a=_ta[POS[slot]//8*_h:(POS[slot]//8+1)*_h,POS[slot]%8*_w:(POS[slot]%8+1)*_w][int(.25*_h):int(.85*_h)]; c,o=a[...,:3],a[...,3]; l=np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)@np.array([.2126,.7152,.0722]); x=np.arange(int(.10*_w),int(.90*_w)-TW_)

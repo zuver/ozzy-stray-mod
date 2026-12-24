@@ -8,5 +8,5 @@ timeout 1500 "$UBIN/UE4Editor-Cmd.exe" "$P/Hk_project.uproject" -run=pythonscrip
 grep -qE 'OZZY FAIL|Traceback' logs/imp.log && { echo 'IMPORT FAILED: see logs/imp.log'; exit 1; }
 fi
 timeout 1500 "$UBIN/UE4Editor-Cmd.exe" "$P/Hk_project.uproject" -run=cook -targetplatform=WindowsNoEditor -unversioned -cookdir="$P/Content/Character" -unattended -nullrhi -stdout > logs/cook.log 2>&1; grep -E 'Error:|Success' logs/cook.log | tail -2 | cut -c30-
-"$BP" tools/patch_cooked.py "$OZZY_STRAY_FILES/x/Hk_project/Content" > logs/patch.log 2>&1; grep -E 'Error|Moustache_N|BlackCat|MainWall' logs/patch.log
+"$BP" tools/patch_cooked.py "$OZZY_STRAY_FILES/x/Hk_project/Content" > logs/patch.log 2>&1; grep -E 'Error|skeleton' logs/patch.log
 "$BP" tools/verify.py | grep -E 'same|max rot|winding ozzy'
