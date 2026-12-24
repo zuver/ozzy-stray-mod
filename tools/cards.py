@@ -67,7 +67,7 @@ def strips(slot):
 STR={k:strips(k) for k in (5,15)}
 urg=np.random.default_rng(92)      # each face hair shows its own slice of the texture, so neighbours never repeat
 _lg=np.nonzero((P-HM)[:,2]<13.5)[0]; LGP,LGN=P[_lg],PN[_lg]; LGT=cKDTree(LGP)      # the skin of his legs and feet
-def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,flow=None,skip_tail=False,tailm=None,tone=None,drape=True,ride=None,face=None,over=None,taper=None):
+def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,flow=None,skip_tail=False,tailm=None,tone=None,drape=True,ride=None,face=None,over=None,taper=None,v0=0.):
     global cnv
     cell=np.array(cell); r0_=g[:,0]; ch_b=np.isin(cell,(14,7,1,0))&(np.abs(r0_[:,0])<1.8)&(r0_[:,1]<-22.4)&(r0_[:,2]>20.6)&(r0_[:,2]<22.30-.17*np.minimum(np.abs(r0_[:,0]),1.3)); cell[ch_b&(crg.random(len(cell))<.62)]=4      # his chin is a browner black
     h,k=place(g); m=len(h); t=np.linspace(0,9,seg+1); i0=np.minimum(t.astype(int),8); f=(t-i0)[None,:,None]; c=h[:,i0]*(1-f)+h[:,i0+1]*f
@@ -117,7 +117,8 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
     b=(np.arange(m)*(2*seg+2))[:,None]+2*np.arange(seg)[None]; b=b.reshape(-1); f1=np.stack([b,b+1,b+3],1); f2=np.stack([b,b+3,b+2],1); F_=np.concatenate([f1,f2]); fn=np.cross(v[F_[:,1]]-v[F_[:,0]],v[F_[:,2]]-v[F_[:,0]]); fl=(fn*nn[F_[:,0]]).sum(1)<0; F_[fl]=F_[fl][:,::-1]
     USED[:]+=np.bincount(np.asarray(cell).ravel(),minlength=16); ce=POS[np.asarray(cell)]; mir=rg.random(m)<.5; fs_=np.asarray(cell)==14; sw_=np.where(fs_,urg.uniform(.70,.96,m),.96); so_=.02+urg.random(m)*(.96-sw_); u0,u1=(ce%8+so_)/8,(ce%8+so_+sw_)/8
     if tone is not None: sx_,sl_=STR[int(np.ravel(cell)[0])]; xt_=sx_[np.argsort(np.abs(np.log(np.asarray(tone))[:,None]-np.log(sl_)[None]),1)[np.arange(m),urg.integers(0,5,m)]]; u0,u1=(ce%8+xt_)/8,(ce%8+xt_+TW_/_w)/8
-    u0,u1=np.where(mir,u1,u0),np.where(mir,u0,u1); vv=(ce//8)[:,None]*.5+.5*(.022+.956*np.linspace(0,1,seg+1))[None]; uvv=np.stack([np.stack([np.repeat(u0[:,None],seg+1,1),1-vv],2),np.stack([np.repeat(u1[:,None],seg+1,1),1-vv],2)],2).reshape(-1,2)
+    u0,u1=np.where(mir,u1,u0),np.where(mir,u0,u1); v0_=np.broadcast_to(np.asarray(v0,float),(m,))[:,None]; vv=(ce//8)[:,None]*.5+.5*(.022+.956*(v0_+(1-v0_)*np.linspace(0,1,seg+1)[None]));      # v0: how much of the dark root is left out, for fur that lies flat
+    uvv=np.stack([np.stack([np.repeat(u0[:,None],seg+1,1),1-vv],2),np.stack([np.repeat(u1[:,None],seg+1,1),1-vv],2)],2).reshape(-1,2)
     CV.append(v); CF.append(F_+cnv); CU.append(uvv[F_]); wc=W[ride(np.stack([c[...,1]-hs[1],hs[0]-c[...,0],c[...,2]-hs[2]],2))].copy() if callable(ride) else np.repeat((W[k] if ride is None else W[ride])[:,None],seg+1,1)
     fk=np.nonzero((r0e_[:,2]>25.5)&(np.abs(r0e_[:,1])>.8)&(r0e_[:,0]<24.5))[0] if seg<9 and flow is None and ride is None else []
     if len(fk):      # near his ears every hair moves with the skin it lies over, so none is left standing when he turns or folds them
@@ -164,6 +165,17 @@ def full(g,wh):
     sh_b=(~wh)*ss(-17.5,-19.5,y)*ss(18.5,20,z)*ss(3.8,2.8,ax); g=g[:,:1]+(g-g[:,:1])*(1-.6*sh_b)[:,None,None]      # short fur under the chin, no black beard
     # locks end around elbow height, unevenly, so the legs stay clear
     lo=np.where(y>4,8.6,np.where((ax<3.2)&(y<-9),9.7,8.9))+np.random.default_rng(21).normal(0,1,len(g))*np.where(wh&(y<-9),1.5,.7); r0,tz=g[:,0,2],g[...,2].min(1); f=np.where(tz<lo,np.clip((r0-lo)/np.maximum(r0-tz,.1),.25,1),1); f=np.where(r0-lo<1,np.minimum(1,np.maximum(f,1.6/np.maximum(L,.1))),f); return g[:,:1]+(g-g[:,:1])*f[:,None,None]
+# which way the fur of his side lies, in degrees below level toward his tail, measured in IMG_6273: steep behind the elbow, almost level over his back, and down again round his haunches
+LAY=((-9,-3.5,2.2,7.8,13.5,17),(12.5,16.4,20.3,24.1),((88,90,82,50,68,78),(58,56,56,34,52,68),(40,40,46,2,16,50),(10,4,3,0,2,15)))
+def lay(q,add=0):
+    from scipy.interpolate import RegularGridInterpolator as R
+    a=np.radians(R(LAY[1::-1],np.array(LAY[2],float))(np.stack([np.clip(q[:,2],12.5,24.1),np.clip(q[:,1],-9,17)],1))+add); return np.stack([0*a,np.cos(a),-np.sin(a)],1)
+def laid(g,w):
+    """comb his sides: turn every hair on the skin so the fur lies the way it does in IMG_6273"""
+    r=g[:,0]; n=nS0[OUTV[OUTT.query(r,k=12,workers=-1)[1]]].mean(1); n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9); y,z=r[:,1],r[:,2]; r_=np.random.default_rng(616); to=lay(r); to-=(to*n).sum(1,keepdims=True)*n
+    c=g[:,-1]-r; c-=(c*n).sum(1,keepdims=True)*n; c/=np.maximum(np.linalg.norm(c,axis=1,keepdims=True),1e-9); c=c[cKDTree(r).query(r,k=16,workers=-1)[1]].mean(1); a=np.arctan2((np.cross(c,to)*n).sum(1),(c*to).sum(1))*w; print('sides combed, turned by',np.degrees(np.percentile(a[w>.5],[5,50,95])).round())
+    v=g-r[:,None]; k=n[:,None]; v=v-k*(v*k).sum(2,keepdims=True)*(.5*w*ss(16.5,20,z))[:,None,None]; v=v*(1+w*(np.exp(r_.normal(-.06,.24,len(g))).clip(.5,1.4)*(1-np.maximum(.40*ss(9,14,y)*ss(24,21,z),.50*ss(6,10,y)*ss(18,14.5,z)))-1))[:,None,None]      # sleek over his back, shorter on his haunches, no two hairs of one length so no lock ends blunt
+    ca,sa=np.cos(a)[:,None,None],np.sin(a)[:,None,None]; return r[:,None]+v*ca+np.cross(np.broadcast_to(k,v.shape),v)*sa+k*(v*k).sum(2,keepdims=True)*(1-ca)
 nS0=np.zeros_like(D['co']); nq_=np.cross(D['co'][tri[:,1]]-D['co'][tri[:,0]],D['co'][tri[:,2]]-D['co'][tri[:,0]]); [np.add.at(nS0,tri[:,a_],nq_) for a_ in range(3)]; nS0/=np.maximum(np.linalg.norm(nS0,axis=1,keepdims=True),1e-9); OUTV=np.nonzero(~inner)[0]; OUTT=cKDTree(D['co'][OUTV])
 _ie=np.nonzero(eopen>.5)[0]; IEP=np.stack([hs[0]-D['co'][_ie][:,1],D['co'][_ie][:,0]+hs[1],D['co'][_ie][:,2]+hs[2]],1); IEN=np.stack([-nS0[_ie][:,1],nS0[_ie][:,0],nS0[_ie][:,2]],1); IET=cKDTree(IEP); print('skin points inside his ears',len(_ie))
 def field(p,scale,k):      # a value from about -2 to 2 that changes slowly over the coat, so locks side by side bend the same way
@@ -186,9 +198,10 @@ bd_=hl_*(.09*field(q[hb_],1.1,4)+np.random.default_rng(91).normal(0,.09,len(hb_)
 lm_=np.where(head&~white&~stk,1+.65*np.maximum(ss(25.6,26.6,qz)*ss(29.3,27.8,qz)*ss(0,.8,np.interp(qz,[26.6,28],[3.2,2.0])-np.abs(qx)),ss(1.7,2.6,np.abs(qx))*ss(27.5,26.5,qz)*ss(22.3,23.2,qz)*(qy<-20))*ss(.30,.03,ck_)*ss(3.5,2.9,np.abs(qx)),1.); G0=G0[:,:1]+(G0-G0[:,:1])*lm_[:,None,None]
 for nm_,mk_ in (('forehead',(qz>25.8)&(np.abs(qx)<2)),('cheek',(np.abs(qx)>2.2)&(qz<26)&(qz>22.5)),('muzzle',(qy<-23)&(qz<24.5))): mk_=mk_&head&~white; print('hair length on his',nm_,np.percentile(np.linalg.norm(np.diff(G0[mk_],axis=1),axis=2).sum(1),[10,50,90]).round(2))
 i=go(lambda s:~head[s]&~leg[s],tag='body'); tx_=(P-HM)[kt.query(q[i])[1],0]; dt_=np.where(tail[i],tx_-tx_[tail[i]].min(),99.)      # how far each hair of his tail is from its tip, along the tail
-gB,own,nl=locks(full(G0[i],white[i]),white[i],1.05,np.where(tail[i],np.interp(dt_,[0,9],[.08,.26]),np.where(bibz[i]&white[i],.50,.72)),4)
+gB=full(G0[i],white[i]); gB=laid(gB,ss(-10,-5,qy[i])*ss(19,17,qy[i])*~tail[i]*~(bibz[i]&white[i]))
+gB,own,nl=locks(gB,white[i],1.05,np.where(tail[i],np.interp(dt_,[0,9],[.08,.26]),np.where(bibz[i]&white[i],.50,.72)),4)
 wb=bibz[i]&(np.abs(q[i,0])<4); rw=np.random.default_rng(41); ph,fr,am=1.6*field(q[i],.40,2)+rw.normal(0,1.0,nl)[own],(7+1.3*field(q[i],.35,3)).clip(4.6,9.4)+rw.normal(0,.8,nl)[own],rw.uniform(.10,.44,nl)[own]; tw=np.linspace(0,1,gB.shape[1])[None]; amp=(am*wb)[:,None]*tw**.8; wv=np.sin(fr[:,None]*tw+ph[:,None])-np.sin(ph)[:,None]*(1-tw); gB=gB.copy(); gB[...,0]+=amp*wv; WV_=amp*wv      # his bib hangs in loose waves
-rl=np.random.default_rng(8); tone=.62*rl.random(nl)[own]+.19+rl.normal(0,.21,len(i)); brl=(rl.random(nl)<.08)[own]; ce=np.where(white[i],np.where(bibz[i],np.where(rl.random(len(i))<.90,np.array([8,9,10,11,9,10])[rl.integers(0,6,nl)[own]],rg.choice([8,9,10,11,9],len(i))),rg.choice([9,9,10,10,8],len(i))),np.where((brown[i]|brl)&(rg.random(len(i))<.55),np.minimum(rg.integers(4,6,len(i)),4),np.where(rg.random(len(i))>.95,7,np.digitize(tone,[.34,.66,.90])))); print('locks',nl); bz_=(np.abs(q[i,1])<7)&(q[i,2]<17); print('belly roots',int(bz_.sum()),'root z',q[i][bz_][:,2].min().round(1),'tips z pct',np.percentile(gB[bz_][:,-1,2],[5,25,50]).round(1))
+rl=np.random.default_rng(8); tone=.52*rl.random(nl)[own]+.22+rl.normal(0,.12,len(i)); brl=(rl.random(nl)<.08)[own]; ce=np.where(white[i],np.where(bibz[i],np.where(rl.random(len(i))<.90,np.array([8,9,10,11,9,10])[rl.integers(0,6,nl)[own]],rg.choice([8,9,10,11,9],len(i))),rg.choice([9,9,10,10,8],len(i))),np.where((brown[i]|brl)&(rg.random(len(i))<.55),np.minimum(rg.integers(4,6,len(i)),4),np.where(rg.random(len(i))>.95,7,np.digitize(tone,[.34,.66,.90])))); print('locks',nl); bz_=(np.abs(q[i,1])<7)&(q[i,2]<17); print('belly roots',int(bz_.sum()),'root z',q[i][bz_][:,2].min().round(1),'tips z pct',np.percentile(gB[bz_][:,-1,2],[5,25,50]).round(1))
 gB=hang(gB,q[i],white[i],own)
 def plume(g,dt,seed):
     """a soft round brush: hairs that reach far from the tail bend back along it, none past its own limit (4645, 8319)"""
@@ -202,13 +215,14 @@ bk_=bibz[i]&~white[i]&(q[i,1]<-12)&(q[i,2]>12.5); wt_b=cKDTree(q[i][bibz[i]&whit
 # the long coat of his body and tail: every wide lock becomes three thinner ones of uneven length, spread toward the hairs beside it, each with a slight wave of its own (1251, 6273)
 bd_=np.random.default_rng(171); a_=np.nonzero(~bibz[i])[0]; nb_=np.zeros((len(a_),6),int)
 for t_ in (False,True): k_=np.nonzero(tail[i][a_]==t_)[0]; nb_[k_]=a_[k_][cKDTree(q[i][a_[k_]]).query(q[i][a_[k_]],k=7,workers=-1)[1][:,1:]]
+sl_=np.maximum(ss(-10,-5,q[i][:,1]),.75*ss(-17,-12,q[i][:,1]))*ss(14,17,q[i][:,2])*~tail[i]      # where his coat lies sleek: his shoulders, his back and the upper half of his sides
 def strands(j,ln,am,sp=.20,top=1.6,wave=None):      # j: places in a_. copies of his own hairs, partly toward a neighbour, longer or shorter, gently waved
     n=len(j); u=bd_.uniform(0,.62,n)[:,None,None]; g=gB[a_[j]]*(1-u)+gB[nb_[j,bd_.integers(0,6,n)]]*u; g=g[:,:1]+(g-g[:,:1])*np.exp(bd_.normal(ln,sp,n)).clip(.5,top)[:,None,None]
     d=g[:,-1]-g[:,0]; L=np.linalg.norm(d,axis=1); sd=np.cross(d/np.maximum(L,1e-6)[:,None],nS0[OUTV[OUTT.query(g[:,0])[1]]]); t=np.linspace(0,1,g.shape[1])[None]; w=bd_.uniform(*am,n)[:,None]*np.minimum(L,4)[:,None]*t**1.3*np.sin(bd_.uniform(2.5,6.5,n)[:,None]*t+bd_.uniform(0,6.28,n)[:,None]); 
     if wave is not None: r0=g[:,0]; w=w+(wave*np.minimum(L,5)*(.65+.35*field(r0,.8,7)).clip(0,1.4))[:,None]*t**1.2*np.sin(4.6*t+(1.5*field(r0,.45,8)+np.random.default_rng(613).normal(0,.25,n))[:,None])      # neighbours bend together, so his long coat waves and does not frizz (4951, 6273)
     return g+w[...,None]*sd[:,None]
 for t_,n_,sg_,wd_,wv_ in ((False,4,5,.35,(.004,.030)),(True,6,7,.36,(.010,.050))):      # his tail gets more and thinner ones than his body
-    j_=np.repeat(np.nonzero(tail[i][a_]==t_)[0],n_); k_=a_[j_]; g_=strands(j_,-.04,wv_,top=1.18,wave=None if t_ else .075*ss(26.5,21,q[i][k_][:,2])*ss(-19,-15,q[i][k_][:,1])); g_=plume(g_,dt_[k_],73) if t_ else g_; cards(g_,wB[k_]*wd_,ce[k_] if t_ else ce[nb_[j_,np.random.default_rng(614).integers(0,6,len(j_))]],sg_,.20,nmix=.90,cap=np.full(len(j_),t_),lay=.88,flow=fB[k_],tailm=tail[i][k_]); rounded(own[k_],.45 if t_ else 1.0); stats['tail' if t_ else 'long coat']=len(j_)
+    j_=np.repeat(np.nonzero(tail[i][a_]==t_)[0],n_); k_=a_[j_]; g_=strands(j_,-.04,wv_,top=1.18,wave=None if t_ else .075*ss(26.5,21,q[i][k_][:,2])*ss(-19,-15,q[i][k_][:,1])); g_=plume(g_,dt_[k_],73) if t_ else g_; cards(g_,wB[k_]*wd_,ce[k_] if t_ else ce[nb_[j_,np.random.default_rng(614).integers(0,6,len(j_))]],sg_,.20,nmix=.90,cap=np.full(len(j_),t_),lay=.88,flow=fB[k_],tailm=tail[i][k_],v0=.34*sl_[k_]); rounded(own[k_],.45 if t_ else (1-.45*sl_[k_])[:,None,None]); stats['tail' if t_ else 'long coat']=len(j_)
 bd_=np.random.default_rng(172)
 # his bib the same way, finer still and wavier, so it thins out over the black instead of ending in points (7943, 7997)
 a_=np.nonzero(bibz[i])[0]; nb_=np.zeros((len(a_),6),int)
@@ -342,17 +356,17 @@ cards(g_,wt_[j_]*.42,r_.choice([8,8,9,10,12],n_),7,.20,nmix=.9,drape=False,ride=
 # the fur under his belly hangs in uneven locks from the elbow back: the coat grows backward and leaves the skin behind his foreleg bare without them (6273)
 fr_face=fr; fr=np.random.default_rng(612)      # numbers of its own, so changing his belly never changes the hairs of his face
 bm_=(tc[:,1]>-7)&(tc[:,1]<4.5)&(tc[:,2]>12)&(tc[:,2]<19.5)&(np.abs(tc[:,0])>.3)&(tn[:,2]<.35); lc_,_=evenly(bm_,95); m_=3400; gp,gn=scatter(bm_,m_); ow_=cKDTree(lc_).query(gp)[1]; nl_=len(lc_); print('belly locks',nl_)
-zt_=np.interp(lc_[:,1],[-6,-2,4],[7.2,7.7,8.6])+fr.normal(0,.6,nl_); gl=(gp[:,2]-zt_[ow_]).clip(2.,9.5)*fr.beta(4.,1.6,m_)*1.08; ln_l=np.stack([fr.normal(0,.35,nl_),fr.uniform(.2,1.3,nl_)],1)[ow_]; wv_l=fr.uniform(.05,.28,nl_)[ow_][:,None]*np.sin(fr.uniform(2.5,5.,nl_)[ow_][:,None]*tw_+fr.uniform(0,6.28,nl_)[ow_][:,None])*tw_**1.2
+zt_=np.interp(lc_[:,1],[-6,-2,4],[7.2,7.7,8.6])+fr.normal(0,.6,nl_); gl=(gp[:,2]-zt_[ow_]).clip(2.,9.5)*fr.beta(4.,1.6,m_)*1.08; ln_l=np.stack([fr.normal(0,.35,nl_),fr.uniform(.2,1.3,nl_)],1)[ow_]; lb_=lay(gp); ln_l[:,1]=ln_l[:,1]*.5+gl*(lb_[:,1]/np.maximum(-lb_[:,2],.35)).clip(0,1.1)*.8; wv_l=fr.uniform(.12,.42,nl_)[ow_][:,None]*np.sin(fr.uniform(2.5,5.,nl_)[ow_][:,None]*tw_+fr.uniform(0,6.28,nl_)[ow_][:,None])*tw_**1.2
 gt=gp[:,None]+np.stack([(gn[:,:1]*.9)*np.sin(tw_*2.)+((lc_[ow_]-gp)[:,:1]*.55+ln_l[:,:1])*tw_**1.3+fr.normal(0,.12,m_)[:,None]*tw_,(gn[:,1:2]*.5)*np.sin(tw_*2.)+((lc_[ow_]-gp)[:,1:2]*.55+ln_l[:,1:])*tw_**1.3+wv_l+fr.normal(0,.12,m_)[:,None]*tw_,-gl[:,None]*tw_**1.08],2)
-cards(gt,fr.uniform(.09,.19,m_),fr.choice([0,1,2,3,4],m_),6,.30,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1]); rounded(ow_,.9); stats['belly']=m_
+cards(gt,fr.uniform(.07,.15,m_),np.where(fr.random(m_)<.7,fr.choice([0,1,1,2,2,3],nl_)[ow_],fr.choice([1,2,4],m_)),6,.30,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1]); rounded(ow_,.9); stats['belly']=m_
 # the longest hair of his coat lies over his ribs in broad soft locks that follow the grain, then sweep back and down in one bend (4951, 6273)
-fm_=(tc[:,1]>-8)&(tc[:,1]<7)&(tc[:,2]>16)&(tc[:,2]<23)&(np.abs(tc[:,0])>2.4); fc_,fcn=evenly(fm_,120); m_=4200; gp,gn=scatter(fm_,m_); nl_=len(fc_); ow_=cKDTree(fc_).query(gp)[1]; print('flank locks',nl_)
-bk_f=np.nonzero(okh&~head&~leg&~tail)[0]; nn_=bk_f[cKDTree(q[bk_f]).query(fc_,k=8,workers=-1)[1]]; dl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); dl_-=(dl_*fcn).sum(1,keepdims=True)*fcn; dl_/=np.maximum(np.linalg.norm(dl_,axis=1,keepdims=True),1e-6)
-Ll=fr.uniform(4.6,7.4,nl_)*np.interp(fc_[:,2],[16,19,23],[1.,1.,.75]); hl_=Ll[ow_]*fr.beta(4.5,1.6,m_)*1.1; T_=np.linspace(0,1,10); dn_=np.array([0,.25,-1.])/np.hypot(1,.25); c=np.repeat(gp[:,None],10,1); sd_l=np.cross(dl_,fcn); am_l=fr.uniform(.05,.16,nl_)*fr.choice([-1,1],nl_); pf_l=fr.uniform(0,6.28,nl_); df_=fr.normal(0,.07,(m_,3))
+fm_=(tc[:,1]>-8)&(tc[:,1]<8.5)&(tc[:,2]>np.interp(tc[:,1],[4,10],[15.5,14.5]))&(tc[:,2]<np.interp(tc[:,1],[-8,0,10],[23,19.5,17.5]))&(np.abs(tc[:,0])>2.4); fc_,fcn=evenly(fm_,120); m_=4200; gp,gn=scatter(fm_,m_); nl_=len(fc_); ow_=cKDTree(fc_).query(gp)[1]; print('flank locks',nl_)
+flat_=lambda d:(d-(d*fcn).sum(1,keepdims=True)*fcn)/np.maximum(np.linalg.norm(d-(d*fcn).sum(1,keepdims=True)*fcn,axis=1,keepdims=True),1e-6); dl_=flat_(lay(fc_,-14)); dn_=lay(fc_,np.interp(fc_[:,1],[-4,6],[30,12]))
+Ll=fr.uniform(4.6,7.4,nl_)*np.interp(fc_[:,2],[16,19,23],[1.,1.,.75])*np.interp(fc_[:,1],[2,8.5],[1.05,.55]); hl_=Ll[ow_]*fr.beta(4.5,1.6,m_)*1.1; T_=np.linspace(0,1,10); c=np.repeat(gp[:,None],10,1); sd_l=np.cross(dl_,fcn); am_l=fr.uniform(.09,.23,nl_)*fr.choice([-1,1],nl_); pf_l=fr.uniform(0,6.28,nl_); df_=fr.normal(0,.07,(m_,3))
 for k in range(1,10):
-    u=T_[k]; g_dn=.15+.75*u**1.2; d=dl_[ow_]*(1-g_dn)+dn_*g_dn+gn*(.42*(1-u)-.10*u)+sd_l[ow_]*(am_l[ow_]*4.2*np.cos(4.2*u+pf_l[ow_]))[:,None]*.6+df_; d/=np.linalg.norm(d,axis=1,keepdims=True); c[:,k]=c[:,k-1]+d*(hl_/9)[:,None]
+    u=T_[k]; g_dn=u**1.2; d=dl_[ow_]*(1-g_dn)+dn_[ow_]*g_dn+gn*(.42*(1-u)-.10*u)+sd_l[ow_]*(am_l[ow_]*4.2*np.cos(4.2*u+pf_l[ow_]))[:,None]*.6+df_; d/=np.linalg.norm(d,axis=1,keepdims=True); c[:,k]=c[:,k-1]+d*(hl_/9)[:,None]
 c+=((fc_[ow_]-gp)-((fc_[ow_]-gp)*gn).sum(1,keepdims=True)*gn)[:,None]*(.62*T_**1.3)[None,:,None]
-cards(c,fr.uniform(.08,.17,m_),fr.choice([0,1,1,2,3,4],m_),7,.25,nmix=.88,lay=.9,flow=np.ones(m_,bool)); rounded(ow_,1.15); stats['flank locks']=m_; fr=fr_face
+cards(c,fr.uniform(.07,.14,m_),np.where(fr.random(m_)<.7,fr.choice([0,1,1,2,2,3],nl_)[ow_],fr.choice([1,2,4],m_)),7,.25,nmix=.88,lay=.9,flow=np.ones(m_,bool),v0=.25); rounded(ow_,.8); stats['flank locks']=m_; fr=fr_face
 # short dense fur right up to the lids, lying away from the eye
 lm_=(LG[tr_].min(1)>np.where(np.abs(tc[:,0])<RGc[0]-.35,-.06,.0))&(LG[tr_].max(1)<.75)&(tc[:,1]<-22.3)
 lp,ln2=scatter(lm_,2100); nn_=hr_[cKDTree(q[hr_]).query(lp,k=4,workers=-1)[1]]; fw2=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fw2/=np.maximum(np.linalg.norm(fw2,axis=1,keepdims=True),1e-6); rd=np.stack([(np.abs(lp[:,0])-RGc[0])*np.sign(lp[:,0]),0*lp[:,0],lp[:,2]-RGc[1]],1); rd/=np.maximum(np.linalg.norm(rd,axis=1,keepdims=True),1e-6)
