@@ -198,6 +198,10 @@ a_=np.nonzero(bibz[i])[0]; nb_=np.zeros((len(a_),6),int)
 for t_ in (False,True): k_=np.nonzero(white[i][a_]==t_)[0]; nb_[k_]=a_[k_][cKDTree(q[i][a_[k_]]).query(q[i][a_[k_]],k=7,workers=-1)[1][:,1:]]
 for t_,n_,wd_,sg_ in ((False,2,.68,5),(True,3,.50,9)):
     j_=np.repeat(np.nonzero(white[i][a_]==t_)[0],n_); k_=a_[j_]; cards(strands(j_,-.10,(.012,.050),.26,1.12),np.maximum(wB[k_]*wd_,.036),ce[k_],sg_,.20,nmix=.90,cap=np.ones(len(j_),bool),lay=.88,flow=fB[k_],tailm=tail[i][k_]); stats['white bib' if t_ else 'black bib']=len(j_)
+w_=white[i][a_]; db_=np.empty(len(a_))      # along its sides single hairs of every grey mix, about a centimetre deep (7943, 7997)
+for t_ in (False,True): db_[w_==t_]=cKDTree(q[i][a_[w_!=t_]]).query(q[i][a_[w_==t_]])[0]
+e_=np.nonzero((db_<1.5)&(q[i][a_][:,2]>10.5)&(q[i][a_][:,1]<-12))[0]; j_=bd_.choice(e_,min(560,len(e_)),replace=False,p=np.exp(-db_[e_]/.6)/np.exp(-db_[e_]/.6).sum()); k_=a_[j_]
+cards(strands(j_,-.05,(.015,.060),.26,1.12),bd_.uniform(.035,.048,len(j_)),np.full(len(j_),5),7,.30,nmix=.9,flow=fB[k_],tailm=tail[i][k_],tone=np.exp(bd_.uniform(np.log(.035),np.log(.20),len(j_)))); stats['grey hairs beside the bib']=len(j_)
 a_=np.nonzero(~bibz[i])[0]; nb_=np.zeros((len(a_),6),int)
 for t_ in (False,True): k_=np.nonzero(tail[i][a_]==t_)[0]; nb_[k_]=a_[k_][cKDTree(q[i][a_[k_]]).query(q[i][a_[k_]],k=7,workers=-1)[1][:,1:]]
 # loose single hairs that stand a little clear of it and soften his outline, and the few white ones of an old cat
