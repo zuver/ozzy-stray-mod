@@ -46,10 +46,15 @@ def white(p):
     bel=ss(14.2,13.0,z)*ss(.5,-.4,np.abs(x+.3)-(1.9+.8*n))*body*ss(-7,-5,y)*ss(12,10,y)*(noise(p,.55)>-.25); w=np.maximum(w,bel)
     return np.clip(w,0,1)
 def bib(p):
-    """how white his throat and chest are: a short point under the chin, about 5.5 cm wide just below it, then narrowing all the way down to loose points above the forelegs, leaning to his right"""
-    x,y,z=p.T; n=noise(p,1.1)*.5+noise(p,2.6)*.35
-    c=np.interp(z,[11,14,17,19,20.6],[-.55,-.55,-.40,.02,.22]); h=np.interp(z,[10.8,12,13.5,15,16.5,17.7,18.8,19.7,20.3,20.8],[.15,.40,.75,1.25,1.95,2.60,2.60,1.85,.85,0])
+    """how white his throat and chest are, traced from 7997 on a centimetre grid: a short point under the chin, about 5.5 cm wide just below it; on his left it stops halfway down, on his right it keeps its width almost to the forelegs"""
+    x,y,z=p.T; n=noise(p,1.1)*.5+noise(p,2.6)*.35; Z=[10.8,11.6,12.6,14.0,15.4,16.4,17.7,18.8,19.7,20.3,20.8]
+    a=np.interp(z,Z,[-1.2,-2.25,-2.65,-2.85,-2.9,-2.9,-2.85,-2.5,-1.70,-.64,.22]); b=np.interp(z,Z,[-1.0,-.50,-.25,.0,.45,1.75,2.80,2.65,1.95,1.02,.22]); c,h=(a+b)/2,(b-a)/2
     return ss(.60,-.60,np.abs(x-c)-(h+.8*n*np.minimum(h,1)))*ss(.05,.3,h)*ss(-9.0,-10.5,y)
+# where the locks at the lower edge of his bib end: how far to his left, how high (7997)
+POINTS=np.array([(-3.15,9.5),(-2.1,8.8),(-1.1,9.1),(-.15,8.7),(1.75,13.4),(2.9,13.8),(3.85,14.4)])
+def biblow(x):
+    """the height at which white hair ends: long at the middle of a lock, short between two"""
+    return (POINTS[:,1]+2.*(np.abs(np.asarray(x)[...,None]-POINTS[:,0])/.5)**2.2).min(-1).clip(None,15.9)
 def chest(p): x,y,z=p.T; return (y<-9)&(y>-23.3)&(z>11.3)&(z<21.4)
 def throat(p): x,y,z=p.T; return (y<-9)&(y>-24.4)&(z>11.3)&(z<np.where(y<-20,22.4,21.6))
 def arm(p):
