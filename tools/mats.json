@@ -23,12 +23,13 @@
   "Rough": 0.65
  },
  "eye": {
-  "DilateFrom": 0.0,
-  "DilateTo": 5.0,
-  "PupilW": 0.074,
-  "PupilWDark": 0.15,
+  "DilateFrom": -6.5,
+  "DilateTo": -0.5,
+  "PupilUp": 0.04,
+  "PupilW": 0.064,
+  "PupilWDark": 0.178,
   "PupilH": 0.165,
-  "PupilHDark": 0.21,
+  "PupilHDark": 0.2,
   "LidShade": 0.35,
   "Bright": 0.45,
   "Shine": 0.18,
