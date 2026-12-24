@@ -46,10 +46,10 @@ def white(p):
     bel=ss(14.2,13.0,z)*ss(.5,-.4,np.abs(x+.3)-(1.9+.8*n))*body*ss(-7,-5,y)*ss(12,10,y)*(noise(p,.55)>-.25); w=np.maximum(w,bel)
     return np.clip(w,0,1)
 def bib(p):
-    """how white his throat and chest are: a point just under the chin that widens to about 6 cm, then narrows and ends above the forelegs, leaning to his right"""
+    """how white his throat and chest are: a short point under the chin, about 5.5 cm wide just below it, then narrowing all the way down to loose points above the forelegs, leaning to his right"""
     x,y,z=p.T; n=noise(p,1.1)*.5+noise(p,2.6)*.35
-    c=np.interp(z,[11,14,17,19,20.6],[-.55,-.55,-.45,.12,.25]); h=np.interp(z,[10.8,12,13.5,15,16.5,17.5,18.5,19.5,20.3,20.8],[.2,.55,1.0,1.6,2.35,2.7,1.95,.95,.35,0])
-    return ss(.35,-.35,np.abs(x-c)-(h+.6*n*np.minimum(h,1)))*ss(.05,.3,h)*ss(-9.0,-10.5,y)
+    c=np.interp(z,[11,14,17,19,20.6],[-.55,-.55,-.40,.02,.22]); h=np.interp(z,[10.8,12,13.5,15,16.5,17.7,18.8,19.7,20.3,20.8],[.15,.40,.75,1.25,1.95,2.60,2.60,1.85,.85,0])
+    return ss(.60,-.60,np.abs(x-c)-(h+.8*n*np.minimum(h,1)))*ss(.05,.3,h)*ss(-9.0,-10.5,y)
 def chest(p): x,y,z=p.T; return (y<-9)&(y>-23.3)&(z>11.3)&(z<21.4)
 def throat(p): x,y,z=p.T; return (y<-9)&(y>-24.4)&(z>11.3)&(z<np.where(y<-20,22.4,21.6))
 def arm(p):
