@@ -47,7 +47,7 @@ kp0=cKDTree(P); kp=cKDTree(np.where((inner|((np.abs(hv[:,0])>1.9)&(hv[:,2]>29.6)
 import sys; sys.path.insert(0,OZ+'/tools'); import ozzy_fields as OF, eyeshape as ES
 assert len(HW._co)==len(D['co']); LG=OF.lid_gap(HW._co)
 th_=np.radians(np.arange(0,360,4)); r_e=OF.aperture(th_-OF.TILT)+.05-.02*np.clip(-np.cos(th_-OF.TILT),0,1)**2+.04*np.clip(-np.sin(th_-OF.TILT),0,1); e_=np.stack([OF.EYE[0]+r_e*np.cos(th_),np.zeros(len(th_)),OF.EYE[2]+r_e*np.sin(th_)],1); fv_=np.nonzero((HW._co[:,1]<-22.4)&(HW._co[:,0]>.2)&(LG<1))[0]; e_[:,1]=HW._co[fv_][cKDTree(HW._co[fv_][:,[0,2]]).query(e_[:,[0,2]])[1]][:,1]
-RG=HW.warp(e_); RGc=np.array([RG[:,0].min()+RG[:,0].max(),RG[:,2].min()+RG[:,2].max()])/2; a_=np.arctan2(RG[:,2]-RGc[1],RG[:,0]-RGc[0]); o_=np.argsort(a_); RGa,RGr=a_[o_],np.hypot(RG[:,0]-RGc[0],RG[:,2]-RGc[1])[o_]; print('eye outline centre',RGc.round(2),'half width',round((RG[:,0].max()-RG[:,0].min())/2,2),'half height',round((RG[:,2].max()-RG[:,2].min())/2,2))
+ts_=np.radians(np.arange(0,360,5)); rs_=ES.SEEN+.03; RG=np.stack([ES.EYE[0]+rs_*np.cos(ts_),0*ts_,ES.EYE[2]+rs_*np.sin(ts_)],1); RGc=np.array([RG[:,0].min()+RG[:,0].max(),RG[:,2].min()+RG[:,2].max()])/2; a_=np.arctan2(RG[:,2]-RGc[1],RG[:,0]-RGc[0]); o_=np.argsort(a_); RGa,RGr=a_[o_],np.hypot(RG[:,0]-RGc[0],RG[:,2]-RGc[1])[o_]; print('eye outline centre',RGc.round(2),'half width',round((RG[:,0].max()-RG[:,0].min())/2,2),'half height',round((RG[:,2].max()-RG[:,2].min())/2,2))
 def ineye(c):       # c in the finished cat's space; the opening plus the bare skin at both corners
     a_=np.abs(c[...,1])-ES.EYE[0]; b_=c[...,2]-hs[2]-ES.EYE[2]; f_=c[...,0]-hs[0]>22.4; return (inopening(c)|((ES.inpoly(a_,b_,ES.TEAR,-.03)|ES.inpoly(a_,b_,ES.OUTER,-.03))&f_))
 def inopening(c):
