@@ -25,7 +25,7 @@ def paint(img,base,final):
     import eyeshape as ES; w=final(x,z); tr=gf(ES.inpoly(np.abs(w[...,0])-ES.EYE[0],w[...,2]-ES.EYE[2],ES.TEAR,.06).astype(float),.03*n/(X1-X0))[...,None]; print('tear corner texels on the nose patch',int((tr>.5).sum())); c=c+(np.array([.185,.160,.155])-c)*tr      # the tear corners reach onto this patch
     c=c*(1-.7*np.clip(wide*1.3,0,1)*(1-lea)*(z<24.25)[...,None])                       # shadow where leather meets fur
     up=ss(23.55,24.12,z)[...,None]; crest=np.exp(-((z-np.interp(np.abs(x),[0,.3,.6,.85],[24.12,24.10,24.05,23.95]))/.06)**2)[...,None]; peb=gf(r.normal(size=(n,n)),1.6); peb=(peb/peb.std())[...,None]
-    col=np.array([.265,.256,.252])*(1-up)+np.array([.315,.304,.299])*up+crest*np.array([.045,.043,.042]); col=col*(1+.035*peb)
+    col=np.array([.300,.252,.216])*(1-up)+np.array([.355,.299,.257])*up+crest*np.array([.050,.042,.036]); col=col*(1+.035*peb)
     fade=ss(24.46,24.20,z)[...,None]; c=c+(col-c)*lea*(.35+.65*fade)
     c=c*(1-.95*nos); groove=(np.exp(-(x/.018)**2)*ss(23.96,23.80,z)*ss(23.22,23.30,z))[...,None]; c=c*(1-.75*groove*lea)
     i=Image.new('L',(n*Q,n*Q)); d=ImageDraw.Draw(i)                                      # white flecks on the bridge
