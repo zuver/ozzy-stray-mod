@@ -53,6 +53,7 @@ def inopening(c):
     u=np.abs(c[...,1])-RGc[0]; v=c[...,2]-hs[2]-RGc[1]; return (np.hypot(u,v)<np.interp(np.arctan2(v,u),RGa,RGr,period=2*np.pi))&(c[...,0]-hs[0]>22.9)
 crg=np.random.default_rng(57)
 POS=np.argsort([0,1,2,3,4,5,7,14, 6,12,8,9,10,11,15,13])      # where atlas.py puts each kind of lock
+EH0=np.nan_to_num(HW.earh(D['co'])[0],nan=0.)
 def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,flow=None,skip_tail=False,drape=True,ride=None):
     global cnv
     cell=np.array(cell); r0_=g[:,0]; ch_b=np.isin(cell,(14,7,1,0))&(np.abs(r0_[:,0])<1.8)&(r0_[:,1]<-22.4)&(r0_[:,2]>20.6)&(r0_[:,2]<22.30-.17*np.minimum(np.abs(r0_[:,0]),1.3)); cell[ch_b&(crg.random(len(cell))<.62)]=5      # his chin is a browner black
@@ -74,6 +75,9 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
         if st.any():
             ear_=np.abs(r_[st][:,1])>1.6; g_=np.where(ear_[:,None],np.array([-.35,0,1.]),np.array([-1.,0,-.1])); g_=g_-(g_*nk[st]).sum(1)[:,None]*nk[st]; g_/=np.maximum(np.linalg.norm(g_,axis=1),1e-6)[:,None]; g_=g_+.10*nk[st]+rg.normal(size=g_.shape)*.07; l_=np.minimum(el[st],np.where(ear_,.34,.8)); tt=np.linspace(0,1,seg+1)[None,:,None]; new_=c[st][:,:1]+.02*nk[st][:,None]+g_[:,None]*l_[:,None,None]*tt
             far_=kp0.query(new_[:,-1])[0]>.30; new_[far_]=new_[far_][:,:1]+(new_[far_]-new_[far_][:,:1])*.4; c[st]=new_; wid=np.asarray(wid).copy(); wid[st]=np.minimum(wid[st],np.where(ear_,.15,.26)); print('  laid along the ear',int(st.sum()))
+    rk_=EH0[k]; rj_=np.nonzero((rk_>.30)&np.isin(cell,(0,1,2,3,4,7,14)))[0] if seg<9 else []      # the fur on his ears is short, fine and dense, so the rim is a clean edge
+    if len(rj_):
+        l_=np.linalg.norm(np.diff(c[rj_],axis=1),axis=2).sum(1); f_=np.minimum(np.interp(rk_[rj_],[.30,.55,1.],[.50,.28,.15])/np.maximum(l_,1e-6),1); c=c.copy(); c[rj_]=c[rj_][:,:1]+(c[rj_]-c[rj_][:,:1])*f_[:,None,None]; wid=np.broadcast_to(np.asarray(wid,float),(len(c),)).copy(); wid[rj_]=np.minimum(wid[rj_],np.interp(rk_[rj_],[.30,.55,1.],[.16,.10,.06]))
     n0=PN[k][:,None]; tg=np.gradient(c,axis=1); tg/=np.maximum(np.linalg.norm(tg,axis=2,keepdims=True),1e-9); sd=np.cross(tg,n0*np.ones_like(tg)); bad=np.linalg.norm(sd,axis=2,keepdims=True)<.12; ref=np.cross(tg[:,:1]*1.,np.array([[[.3,1.,.2]]])); sd=np.where(bad,ref,sd); sd/=np.maximum(np.linalg.norm(sd,axis=2,keepdims=True),1e-9); up=np.cross(sd,tg)
     a=(rg.normal(size=m)*roll)[:,None,None]; sd,up=sd*np.cos(a)+up*np.sin(a),up*np.cos(a)-sd*np.sin(a); w=np.asarray(wid)[:,None,None]*.5*np.interp(np.linspace(0,1,seg+1),[0,.25,1],[.75,1,.9])[None,:,None]
     c=c+lift*PN[k][:,None]; DBG.append(c); lft,rgt=c-sd*w,c+sd*w; v=np.stack([lft,rgt],2).reshape(-1,3); nn=n0*nmix+up*(1-nmix); nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-9); nn=np.repeat(nn,2,1).reshape(-1,3)

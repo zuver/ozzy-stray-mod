@@ -50,9 +50,14 @@ def nose(q):
     return q
 def warp(p):
     s=np.shape(p); q=chest(nose(ES.reshape(np.asarray(p,float).reshape(-1,3)))); i=np.nonzero(q[:,1]<-14)[0]; e=q[i]; c=e.copy(); c[:,1]=np.minimum(c[:,1],-14); far=np.maximum(np.linalg.norm(c-[0,-22,26],axis=1)/8.5,1)[:,None]; c=(c-[0,-22,26])/far+[0,-22,26]; t=np.clip((-14-e[:,1])/3.5,0,1); q[i]=e+_f(c)*(t*t*(3-2*t))[:,None]; 
+    s_=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
     ax=eT[0]-(eT[1]+eT[2])/2; H=np.linalg.norm(ax); ax=ax/H; ac=eT[2]-eT[1]; ac=ac-ac@ax*ax; ac/=np.linalg.norm(ac)      # blunt, rounded ear tips
     for sg in (1,-1):
         o=q*[sg,1,1]-(eT[1]+eT[2])/2; h=o@ax/H; k=(h>.35)&(h<1.2)&(q[:,0]*sg>1.5)&(q[:,1]<-15); hh=h[k]; mid=np.interp(hh,[.35,1.],[0,0]); d=o[k]@ac-mid; g=.17*np.exp(-((hh-.88)/.13)**2); q[k]+=(d*g)[:,None]*ac*[sg,1,1]
+        # outline traced from front photos: the outer edge bows out at mid height, the inner edge runs in sooner, and the tip is round instead of a corner
+        o=q*[sg,1,1]-(eT[1]+eT[2])/2; h=o@ax/H; k=np.nonzero((h>.33)&(h<1.25)&(q[:,0]*sg>1.5)&(q[:,1]<-15))[0]; v=[.33,.45,.55,.65,.75,.85,.95,1.02]; hh=h[k]; u=o[k]@ac
+        lo,hi=np.interp(hh,v,[-1.2,-1.07,-.97,-.88,-.72,-.55,-.29,-.15]),np.interp(hh,v,[1.4,1.25,1.10,.90,.79,.70,.53,.48]); t=np.clip((u-lo)/(hi-lo),0,1)
+        q[k]+=((np.interp(hh,v,[0,.04,.11,.18,.16,.08,-.10,-.16])*(1-t)+np.interp(hh,v,[0,.07,.17,.26,.25,.17,.02,-.10])*t)[:,None]*ac-(.55*H*np.maximum(hh-.94,0)+.16*s_(.80,1.,hh)*(2*t-1)**2)[:,None]*ax)*[sg,1,1]
     return MO.mouth(q).reshape(s)
 def earh(q):
     """height up the ear, 0 at the base and 1 at the tip (nan elsewhere), and the side"""
