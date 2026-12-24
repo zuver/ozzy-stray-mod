@@ -244,7 +244,7 @@ def finer(i,n,pool=None,ln=(.62,1.18)):
     g=G0[i[j]]*(1-u)+G0[o]*u; finer.k=r.uniform(*ln,m); return g[:,:1]+(g-g[:,:1])*finer.k[:,None,None]
 i=go(lambda s:leg[s]&(paws.zone(q[s])<.35),tag='legs')
 for wh_ in (False,True):      # short smooth fur, fine enough that single hairs show (7943, 8332)
-    for lo_ in (False,True): j_=i[(white[i]==wh_)&((q[i,2]<4.2)==lo_)]; g_=finer(j_,2,okh&leg&(white==wh_)); cards(g_,(.15 if lo_ else .20)*rg.uniform(.7,1.3,len(g_)),rg.choice([9,9,10,10,8] if wh_ else [0,1,1,14,4],len(g_)),3,.08 if lo_ else .18,lay=.42 if lo_ else .75,over=.12 if lo_ else .22)
+    for lo_ in (False,True): j_=i[(white[i]==wh_)&((q[i,2]<4.2)==lo_)]; g_=finer(j_,2,okh&leg&(white==wh_)); cards(g_,(.15 if lo_ else .20)*rg.uniform(.7,1.3,len(g_)),rg.choice([9,9,10,10,8] if wh_ else [0,1,1,14,4],len(g_)),3,.08 if lo_ else .18,lay=.42 if lo_ else .75,over=.12 if lo_ else .22); wh_ and lit([0,0,.45],1.)      # the white stays white when a step swings his leg back and its front looks down
 i=go(lambda s:head[s]&~face[s]&~blz[s]&(ck_[s]>.3),tag='cheeks'); g_=finer(i,7); cards(g_,.058*rg.uniform(.65,1.35,len(g_)),rg.choice([14,14,14,14,7,1,4],len(g_)),5,.20,nmix=.88,keepface=True,lay=.85)
 i=go(lambda s:head[s]&~face[s]&~blz[s]&(ck_[s]<=.3),tag='head'); sd_=np.abs(q[i,0])>2.2; g_=finer(i[sd_],6); cards(g_,.070*rg.uniform(.65,1.35,len(g_)),rg.choice([14,14,14,14,7,1,4],len(g_)),5,.12,nmix=.88,keepface=True,lay=.58); i=i[~sd_]; cards(G0[i],.30*rg.uniform(.7,1.3,len(i)),rg.choice([14,14,14,14,14,1,2,4,7],len(i)),5,.12,nmix=.88,keepface=True,lay=.58)
 i=go(lambda s:face[s]&~blz[s],tag='face'); br_=(np.abs(q[i,0])<.62)&(q[i,1]<-24.9)&(q[i,2]>24.3)&(q[i,2]<25.5)&(rg.random(len(i))<.10); print('brow roots',int(((q[i,2]>26.2)&(q[i,2]<27.6)&(np.abs(q[i,0])<2)).sum())); o_=(np.abs(q[i,0])>2.3)&(q[i,2]<27.6); g_=finer(i[o_],4,okh&head&~blz,(.45,1.25)); cards(g_,.060*rg.uniform(.65,1.35,len(g_))*np.interp(finer.k,[.6,1.25],[1.1,.42]),rg.choice([14,14,14,14,7,4],len(g_)),4,.14,nmix=.92,keepface=True,lay=.66); stats['outer face']=len(g_); i,br_=i[~o_],br_[~o_]; cards(G0[i],np.where(br_,.05,.21)*rg.uniform(.75,1.25,len(i)),np.where(br_,6,rg.choice([14]*9+[1],len(i))),3,.06,nmix=.96,keepface=True,lay=.62)      # toward the outline his face ends in single hairs, not in clumps
@@ -309,7 +309,7 @@ cards(g_[~dk_],fr.uniform(.06,.11,int((~dk_).sum())),np.where(gv_[~dk_]>.35,10,f
 # a second layer over his wrists and ankles, where his own hairs are few (7943)
 lr_=np.nonzero(okh&leg)[0]; wp_,wn_=evenly((tc[:,2]<5.4)&(tc[:,2]>.3)&~(tn[:,2]<-.75)&(paws.zone(tc)<.5),5200); nn_=lr_[cKDTree(q[lr_]).query(wp_,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fl_/=np.maximum(np.linalg.norm(fl_,axis=1,keepdims=True),1e-6)
 wh_=white[nn_].mean(1)>.5; g_=tuft(wp_,wn_,fl_,fr.uniform(.50,.95,len(wp_)),fr.uniform(.08,.22,len(wp_)),.25,.10)
-for w_,c_ in ((True,[9,9,10,8]),(False,[0,1,14,14,4])): k_=int((wh_==w_).sum()); cards(g_[wh_==w_],fr.uniform(.08,.14,k_),fr.choice(c_,k_),3,.12,nmix=.95,drape=False,over=.12)
+for w_,c_ in ((True,[9,9,10,8]),(False,[0,1,14,14,4])): k_=int((wh_==w_).sum()); cards(g_[wh_==w_],fr.uniform(.08,.14,k_),fr.choice(c_,k_),3,.12,nmix=.95,drape=False,over=.12); w_ and lit([0,0,.45],1.)
 stats['wrists']=len(g_)
 # the outline of his crown fades out in soft fuzz
 cz=hm&(tc[:,2]>27.3)&(np.abs(tc[:,0])<3.1)&(tn[:,2]>.25); cp,cn_=scatter(cz,1500); nn_=hr_[cKDTree(q[hr_]).query(cp,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fl_/=np.maximum(np.linalg.norm(fl_,axis=1,keepdims=True),1e-6)
