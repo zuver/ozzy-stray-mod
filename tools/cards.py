@@ -206,12 +206,23 @@ for t_,n_,sg_,wd_,wv_ in ((False,3,5,.46,(.004,.030)),(True,6,7,.36,(.010,.050))
 # his bib the same way, finer still and wavier, so it thins out over the black instead of ending in points (7943, 7997)
 a_=np.nonzero(bibz[i])[0]; nb_=np.zeros((len(a_),6),int)
 for t_ in (False,True): k_=np.nonzero(white[i][a_]==t_)[0]; nb_[k_]=a_[k_][cKDTree(q[i][a_[k_]]).query(q[i][a_[k_]],k=7,workers=-1)[1][:,1:]]
+# it falls in locks about a centimetre wide: the hairs of one lock draw together toward its end, share one slow wave and one length, and dark fur shows between them lower down (7997)
+lk_=np.random.default_rng(211); wa_=a_[white[i][a_]&(q[i][a_][:,1]<-11)]; lp_=q[i][wa_]; lc_=[lp_[np.argmax(lp_[:,2])]]; dd_=np.linalg.norm(lp_-lc_[0],axis=1)
+while dd_.max()>1.20: c_=lp_[lk_.choice(np.nonzero(dd_>max(.95,dd_.max()*.55))[0])]; lc_.append(c_); dd_=np.minimum(dd_,np.linalg.norm(lp_-c_,axis=1))
+lc_=np.array(lc_); LT=cKDTree(lc_); m_=len(lc_); lg_=gB[wa_[cKDTree(lp_).query(lc_)[1]]]; LW=lk_.uniform(.16,.42,m_)*np.interp(lc_[:,2],[13,18],[1.25,.70]),lk_.uniform(3.2,6.2,m_),lk_.uniform(0,6.28,m_); LL=lk_.uniform(.80,1.16,m_); LCELL=lk_.choice([8,9,9,10,10,11],m_); print('locks in his bib',m_)
+def biblocks(g,k,pull):
+    d,l=LT.query(q[i][k]); n=len(g); t=np.linspace(0,1,g.shape[1])[None]; f=ss(2.2,.9,d)[:,None]*ss(21.6,19.6,q[i][k][:,2])[:,None]; g=g[:,:1]+(g-g[:,:1])*(1+(LL[l]-1)*f[:,0])[:,None,None]; o=lg_[l][:,np.linspace(0,lg_.shape[1]-1,g.shape[1]).round().astype(int)]; o=q[i][k][:,None]+(o-o[:,:1])*(np.linalg.norm(g[:,-1]-g[:,0],axis=1)/np.maximum(np.linalg.norm(o[:,-1]-o[:,0],axis=1),1e-3))[:,None,None]+(lc_[l]-q[i][k])[:,None]*(.80*t**.8)[...,None]
+    g=g+(o-g)*(pull*f*lk_.uniform(.45,1.,n)[:,None]*t**1.2)[...,None]; w=LW[0][l][:,None]*f*t**1.2*(np.sin(LW[1][l][:,None]*t+LW[2][l][:,None])-np.sin(LW[2][l])[:,None]*(1-t)); D_=g[:,-1]-g[:,0]; sd=np.cross(D_/np.maximum(np.linalg.norm(D_,axis=1),1e-6)[:,None],nS0[OUTV[OUTT.query(g[:,0])[1]]]); return g+w[...,None]*sd[:,None]
+def lockcell(k,c):      # the edges of a lock are darker than its middle, which is what sets it apart from the next one: from .60 in the middle to .33 at the edge
+    d,l=LT.query(q[i][k]); d=d*np.interp(q[i][k][:,2],[17,20],[1.,.75])+lk_.normal(0,.045,len(k)); return np.where(d<.34,np.where(LCELL[l]==8,10,LCELL[l]),np.where(d<.47,10,8))
 for t_,n_,wd_,sg_ in ((False,2,.68,5),(True,3,.50,9)):
-    j_=np.repeat(np.nonzero(white[i][a_]==t_)[0],n_); k_=a_[j_]; cards(strands(j_,-.10,(.012,.050),.26,1.12),np.maximum(wB[k_]*wd_,.036),ce[k_],sg_,.20,nmix=.90,cap=np.ones(len(j_),bool),lay=.88,flow=fB[k_],tailm=tail[i][k_]); stats['white bib' if t_ else 'black bib']=len(j_)
+    j_=np.repeat(np.nonzero(white[i][a_]==t_)[0],n_); k_=a_[j_]; g_=biblocks(strands(j_,-.10,(.012,.050),.26,1.12),k_,.78 if t_ else .30); w_=np.maximum(wB[k_]*wd_,.036); c_=lockcell(k_,ce[k_]) if t_ else ce[k_]
+    cards(g_,w_,c_,sg_,.20,nmix=.90,cap=np.ones(len(j_),bool),lay=.88,flow=fB[k_],tailm=tail[i][k_])
+    stats['white bib' if t_ else 'black bib']=len(j_)
 w_=white[i][a_]; db_=np.empty(len(a_))      # along its sides single hairs of every grey mix, most of them on his right, a centimetre or two deep (7943, 7997)
 for t_ in (False,True): db_[w_==t_]=cKDTree(q[i][a_[w_!=t_]]).query(q[i][a_[w_==t_]])[0]
 side_=np.where(q[i][a_][:,0]<-.4,1.,.45); e_=np.nonzero((db_<2.3*side_**.5)&(q[i][a_][:,2]>10.5)&(q[i][a_][:,1]<-12))[0]; j_=bd_.choice(e_,min(1100,len(e_)),replace=False,p=np.exp(-db_[e_]/.9)*side_[e_]/(np.exp(-db_[e_]/.9)*side_[e_]).sum()); k_=a_[j_]
-cards(strands(j_,-.05,(.015,.060),.26,1.12),bd_.uniform(.028,.044,len(j_)),np.full(len(j_),5),7,.30,nmix=.9,flow=fB[k_],tailm=tail[i][k_],tone=np.exp(bd_.uniform(np.log(.035),np.log(.20),len(j_)))); stats['grey hairs beside the bib']=len(j_)
+cards(biblocks(strands(j_,-.05,(.015,.060),.26,1.12),k_,.45),bd_.uniform(.028,.044,len(j_)),np.full(len(j_),5),7,.30,nmix=.9,flow=fB[k_],tailm=tail[i][k_],tone=np.exp(bd_.uniform(np.log(.035),np.log(.20),len(j_)))); stats['grey hairs beside the bib']=len(j_)
 a_=np.nonzero(~bibz[i])[0]; nb_=np.zeros((len(a_),6),int)
 for t_ in (False,True): k_=np.nonzero(tail[i][a_]==t_)[0]; nb_[k_]=a_[k_][cKDTree(q[i][a_[k_]]).query(q[i][a_[k_]],k=7,workers=-1)[1][:,1:]]
 # loose single hairs that stand a little clear of it and soften his outline, and the few white ones of an old cat
