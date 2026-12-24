@@ -158,13 +158,24 @@ def fine(g,n,jr,jd,k,w):
 fc3_=np.nonzero((D['co'][:,1]<-20)&(D['co'][:,2]>21.5))[0]; kt3_=cKDTree(D['co'][fc3_][:,[0,2]])
 i=go(lambda s:blz[s]&(q[s,2]>=23.9)&(rl.random(len(s))<np.interp(q[s,2],[25.55,25.95,26.5,27.0,27.8],[0,.90,.95,.34,.05])),tag='blaze'); g_,w_=fine(G0[i],3,np.where(fm_.random(3*len(i))<.18,.26,.06),.10,(.8,1.6),(.011,.022)); cards(g_,w_,fm_.choice([13,12,12],len(g_)),4,.35,nmix=.95,keepface=True,lift=.05); stats['blaze']=len(g_)
 cards(GF,.24*rg.uniform(.8,1.2,len(GF)),np.full(len(GF),14),3,.06,nmix=.96,keepface=True,lay=.62); stats['filled']=len(GF)
-E_=HW.warp(Z['EG'].astype(float)); ear=E_[:,0,2]>26; e2=np.repeat(E_[ear],2,0); e2=e2[rg.random(len(e2))<.95]; ne=len(e2); fine=rg.random(ne)<.04; tt=np.linspace(0,1,e2.shape[1])[None,:,None]      # long fine hairs that fan from the inner edge across the opening
-e2=e2[:,:1]+(e2-e2[:,:1])*rg.uniform(.75,1.15,(ne,1,1)); e2=e2+rg.normal(size=(ne,1,3))*.10+rg.normal(size=(ne,1,3))*.26*tt**1.3; e2[...,2]-=.16*tt[...,0]**2*rg.uniform(0,1.4,(ne,1))
-en=np.broadcast_to(HW._nr(HW.eT),(ne,3))*np.where(e2[:,:1,0]>0,1,-1)*[1,0,0]+np.broadcast_to(HW._nr(HW.eT),(ne,3))*[0,1,1]; rl_e=e2-e2[:,:1]; e2=e2[:,:1]+rl_e-.62*np.einsum('nij,nj->ni',rl_e,en)[...,None]*en[:,None]      # lie across the opening instead of sticking out
-cards(e2,np.where(fine,.026,.06)*rg.uniform(.8,1.25,ne),np.where(fine,13,6),5,.45); ch_=E_[~ear][::2]; ch_=ch_[:,:1]+(ch_-ch_[:,:1])*.42; cards(ch_,np.full(len(ch_),.10),np.full(len(ch_),14),5,.4)
+E_=HW.warp(Z['EG'].astype(float)); ear=E_[:,0,2]>26
+ch_=E_[~ear][::2]; ch_=ch_[:,:1]+(ch_-ch_[:,:1])*.42; cards(ch_,np.full(len(ch_),.10),np.full(len(ch_),14),5,.4)
 kw=np.r_[0:23,26:49]; wp=HW.whisk(HW.strands(Z['WP'][kw].astype(float))); cards(wp,(Z['WWD'][kw,0]*2.0+.004)*np.where(wp[:,0,2]>25.9,1.25,1),np.full(len(wp),13),14,.0,nmix=.9); stats['ear/chin']=len(E_); stats['whiskers']=len(wp)
 # fine single hairs over the head, and velvet on the ears: they feather every outline
 fr=np.random.default_rng(71); hv=D['co']; tr_=tri; nS=np.zeros_like(hv); nf_=np.cross(hv[tr_[:,1]]-hv[tr_[:,0]],hv[tr_[:,2]]-hv[tr_[:,0]]); [np.add.at(nS,tr_[:,a_],nf_) for a_ in range(3)]; nS/=np.maximum(np.linalg.norm(nS,axis=1,keepdims=True),1e-9)
+def earhair(n,sd,seed,full):
+    """hair inside one ear, in the ear's own frame: h runs from the inner corner to the tip, w to the outer corner, h+w=1 is the outer edge. Starts and directions traced from 2975 and 7997"""
+    r=np.random.default_rng(seed+int(sd)); T_,a_,b_=HW.eT; nr=HW._nr(HW.eT)*1.; nr=nr*(1 if nr[1]<0 else -1); m_=[1,1,1] if sd>0 else [-1,1,1]; at_=lambda h,w:a_+(T_-a_)*h[:,None]+(b_-a_)*w[:,None]
+    h=r.uniform(-.30,.60 if full else .74,n); w=r.uniform(.02,.42,n)*(1-.55*h.clip(0,1)) if full else r.uniform(.0,1.0,n)*(1.0-h); ok=h+w<(.66 if full else .93); h,w=h[ok],w[ok]; n=len(h)
+    sl=np.interp(h,[-.3,0,.3,.6],[.42,.45,.28,.06])+r.normal(0,.13,n); go=(r.uniform(.88,1.36,n) if full else np.minimum(h+w+r.uniform(.16,.40,n),1.04))-h-w; dh=go.clip(.12)/(1+sl); h1,w1=h+dh,w+dh*sl
+    t=np.linspace(0,1,10)[None,:,None]; r0=at_(h,w)+nr*(ss(.12,-.10,h)*.16)[:,None]; p1=at_(h1,w1)+nr*r.uniform(.0,.24 if full else .10,n)[:,None]; q_=(r0+p1)/2+nr*r.uniform(.02,.26 if full else .10,n)[:,None]+(T_-b_)/np.linalg.norm(T_-b_)*(r.normal(.05,.10,n))[:,None]
+    g_=((1-t)**2)*r0[:,None]+2*t*(1-t)*q_[:,None]+t*t*p1[:,None]
+    # the fold along the inner edge stands up to 6 mm proud: ride above whatever skin each hair crosses
+    e1=(T_-a_)/np.linalg.norm(T_-a_); e2_=np.cross(nr,e1); fl=lambda q:np.stack([(q-a_)@e1,(q-a_)@e2_],-1); w_=hv*m_; k_=(w_[:,0]>1.4)&(w_[:,2]>27.4)&(w_[:,1]<-17)&(nS[:]*m_@nr>.1); s2,sd2=fl(w_[k_]),(w_[k_]-a_)@nr
+    dd,ix=cKDTree(s2).query(fl(g_).reshape(-1,2),k=6,distance_upper_bound=.30); top=np.where(np.isfinite(dd),np.r_[sd2,-9.][np.minimum(ix,len(sd2))],-9.).max(1).reshape(g_.shape[:2]); hf=(g_-a_)@nr; need=(top+(.07 if full else .03)-hf).clip(0,1.2)
+    need=np.maximum(need,np.maximum(np.c_[need[:,1:],need[:,-1:]],np.c_[need[:,:1],need[:,:-1]])*.8); sink=np.where(top>-5,(hf-top-(.55 if full else .16)).clip(0),0)
+    mv=need-sink; pd=np.pad(mv,((0,0),(2,2)),'edge'); mv=np.maximum((pd[:,:-4]+2*pd[:,1:-3]+3*pd[:,2:-2]+2*pd[:,3:-1]+pd[:,4:])/9,need*.9); return (g_+mv[...,None]*nr)*m_
+for full,ne,wd_ in ((False,800,(.10,.17)),(True,140,(.07,.12))): e2=np.concatenate([earhair(ne,sd,91+7*full,full) for sd in (1,-1)]); cards(e2,rg.uniform(*wd_,len(e2)),rg.choice([6,6,6,15],len(e2)) if full else np.full(len(e2),15),6,.35,drape=False); stats['ear strands' if full else 'ear fuzz']=len(e2)
 eh_,_=HW.earh(hv); onear=~np.isnan(eh_)&(eh_>.06)&(eh_<1.05); ar=np.linalg.norm(nf_,axis=1)/2; tc=hv[tr_].mean(1); tn=nS[tr_].mean(1); tn/=np.maximum(np.linalg.norm(tn,axis=1,keepdims=True),1e-9); tin=inner[tr_].any(1); tear=onear[tr_].all(1)
 lstrip=[]
 def scatter(m,n):
@@ -192,7 +203,7 @@ print('strip path moved onto the skin by at most %.2f cm'%LS.snap(tc[~tin&(tc[:,
 def spot(p): x,y,z=p.T; e=lambda a,b,u,v,k:k*np.exp(-(((x-a)/u)**2+((z-b)/v)**2)**1.5); return np.maximum.reduce([e(.30,23.24,.22,.27,1.),e(-.09,23.16,.18,.21,.62),e(.13,22.98,.23,.22,.9)])*(1-.9*np.exp(-((x-.05)/.06)**2)*ss(23.0,23.25,z))*(y<-24.2)
 np_,nn2=scatter((spot(tc)>.05)&~tin,2600); k_=spot(np_)>fr.uniform(.12,.95,len(np_)); np_,nn2=np_[k_],nn2[k_]
 nw_=np.stack([(np_[:,0]-.05)*.75,np.full(len(np_),-.05),-(23.52-np_[:,2]).clip(.02)],1); nw_/=np.linalg.norm(nw_,axis=1,keepdims=True)
-cards(tuft(np_,nn2,nw_+fr.normal(0,.12,nw_.shape),fr.uniform(.17,.36,len(np_)),fr.uniform(.05,.30,len(np_)),.12),fr.uniform(.010,.019,len(np_)),fr.choice([13,12,12],len(np_)),3,.25,nmix=.95,keepface=True,lift=.03,drape=False); stats['nose spot']=len(np_)
+cards(tuft(np_,nn2,nw_+fr.normal(0,.12,nw_.shape),fr.uniform(.17,.36,len(np_)),fr.uniform(.05,.30,len(np_)),.12),fr.uniform(.010,.019,len(np_)),np.where((spot(np_)<.62)&(fr.random(len(np_))<.65),6,fr.choice([13,12,12],len(np_))),3,.25,nmix=.95,keepface=True,lift=.03,drape=False); stats['nose spot']=len(np_)
 lp3,ln3=scatter(sm_,2600); lp3k=LS.streak(lp3)>fr.uniform(.15,.75,len(lp3)); lp3,ln3=lp3[lp3k],ln3[lp3k]
 ls_=tuft(lp3,ln3,LS.flow(lp3)+fr.normal(0,.10,(len(lp3),3)),fr.uniform(.20,.42,len(lp3)),fr.uniform(.05,.20,len(lp3)),.12)
 jv_=np.nonzero(W[:,six['jaw_JNT']]>.85)[0]; print('jaw vertices',len(jv_)); fj_=lp3[:,1]<-22.85      # its front piece rides on the lower jaw, so it stays whole when his mouth opens; the rest lies on the skin below
@@ -205,6 +216,7 @@ rp,rn=scatter(rm_,2000); x_,y_,z_=rp.T; ax2=np.abs(x_); top=ss(1.0,3.5,z_-24+0*z
 Lr=fr.uniform(1.9,3.3,len(rp))*ss(-20.2,-18.2,y_)*(1-.35*ss(-12,-8.5,y_)); Lr=np.maximum(Lr,.7)*(1-.12*top); rt=tuft(rp,rn,bk,Lr,fr.uniform(.45,.85,len(rp))*(1-.45*top),.30); rt[...,2]-=(.10+.10*(1-top))[:,None]*Lr[:,None]*np.linspace(0,1,10)[None]**2
 rk=hr2_=np.nonzero(okh&~head&~leg&~tail)[0]; wh_r=white[rk[cKDTree(q[rk]).query(rp)[1]]]; rt=rt[~wh_r]; cards(rt,.42*fr.uniform(.7,1.3,len(rt)),fr.choice([0,0,1,1,2,3,4,4,7],len(rt)),5,.35,lay=.99,flow=np.ones(len(rt),bool),skip_tail=True); stats['ruff']=len(rt)
 ep,en=scatter(tear&~tin&(top_e<.35)&(fo<.25),7400); ax_=HW.eT[0]-(HW.eT[1]+HW.eT[2])/2; ax_=ax_/np.linalg.norm(ax_); sd_=np.where(ep[:,0]>0,1,-1); ea=np.stack([ax_[0]*sd_,np.full(len(ep),ax_[1]),np.full(len(ep),ax_[2])],1); eh2=HW.earh(ep)[0]; et=tuft(ep,en,ea+fr.normal(0,.15,ea.shape),fr.uniform(.16,.30,len(ep)),fr.uniform(.02,.14,len(ep)),.1)
-cards(et,.09*fr.uniform(.7,1.3,len(et)),fr.choice([7,14,14],len(et)),3,.5,nmix=.95); stats['ear velvet']=len(et); print('ear skin triangles outside',int((tear&~tin).sum()),'inside',int((tear&tin).sum()))
+cards(et,.09*fr.uniform(.7,1.3,len(et)),fr.choice([7,14,14],len(et)),3,.5,nmix=.95); stats['ear velvet']=len(et)
+tp_,tn_=scatter(tear&~tin&(eh_[tr_].min(1)>.82),130); sd_=np.where(tp_[:,0]>0,1,-1); td_=np.stack([ax_[0]*sd_,np.full(len(tp_),ax_[1]),np.full(len(tp_),ax_[2])],1); cards(tuft(tp_,tn_,td_+fr.normal(0,.24,td_.shape),fr.uniform(.55,1.05,len(tp_)),fr.uniform(.05,.35,len(tp_)),.25),fr.uniform(.15,.24,len(tp_)),np.full(len(tp_),7),4,.6,nmix=.9,drape=False); stats['ear tip hairs']=len(tp_); print('ear skin triangles outside',int((tear&~tin).sum()),'inside',int((tear&tin).sum()))
 CV,CF,CU,CWt,CN=map(np.concatenate,(CV,CF,CU,CWt,CN)); print('cards',stats,'tris',len(CF))
 import os
