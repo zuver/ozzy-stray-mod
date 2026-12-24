@@ -42,7 +42,7 @@ for v in cv_:
     p=hv[v]
     if len(taken)==0 or np.linalg.norm(taken-p,axis=1).min()>.21: taken=np.vstack([taken,p]); keep_.append(v)
 hk=np.nonzero(okh&head)[0]; nn_=hk[cKDTree(q[hk]).query(hv[keep_],k=6,workers=-1)[1]]; sh_=(G0[nn_]-G0[nn_][:,:,:1]).mean(1); Ls=np.linalg.norm(np.diff(sh_,axis=1),axis=2).sum(1); sh_*=np.maximum(1,.5/np.maximum(Ls,.05))[:,None,None]; GF=hv[keep_][:,None]+sh_; near=q[hk]; GF=GF[eopen[keep_]<.45]; print('filled bald spots',len(GF))
-kp0=cKDTree(P); kp=cKDTree(np.where((inner|((np.abs(hv[:,0])>1.9)&(hv[:,2]>29.6)&(hv[:,1]<-15)))[:,None],1e3,P)); CV,CF,CU,CWt,CN=[],[],[],[],[]; cnv=0; stats={}; DBG=[]
+kp0=cKDTree(P); kp=cKDTree(np.where((inner|((np.abs(hv[:,0])>1.9)&(hv[:,2]>29.6)&(hv[:,1]<-15)))[:,None],1e3,P)); CV,CF,CU,CWt,CN=[],[],[],[],[]; CI=[]; cnv=0; stats={}; DBG=[]
 # the true eyelid outline, carried through the reshaped head: hairs may grow right up to it but never cross it
 import sys; sys.path.insert(0,OZ+'/tools'); import ozzy_fields as OF, eyeshape as ES
 assert len(HW._co)==len(D['co']); LG=OF.lid_gap(HW._co)
@@ -132,7 +132,7 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
             near_=np.zeros_like(wc[fk])
             for s_ in range(1,seg+1): kk_=TTK[TTT.query(c[fk,s_],k=6,workers=-1)[1]]; near_[:,s_]=W[kk_].mean(1)
             wc[fk]=trim((wc[fk]*(1-b_)+near_*b_).reshape(-1,NB)).reshape(len(fk),seg+1,NB); print('  tail fur that follows the tail',len(fk))
-    CWt.append(np.repeat(wc,2,1).reshape(-1,NB)); CN.append(nn); cnv+=len(v)
+    CWt.append(np.repeat(wc,2,1).reshape(-1,NB)); CN.append(nn); CI.append((cnv,m,seg)); cnv+=len(v)
 def lit(to,keep,on=None):      # shade the last hairs as if they faced this way more than their skin does: under his chin the skin looks straight down and white fur would come out black
     w=1. if on is None else on(CV[-1])[:,None]; CN[-1]=CN[-1]*(1-w*(1-keep))+np.array(to)*w; CN[-1]/=np.linalg.norm(CN[-1],axis=-1,keepdims=True)
 def rounded(l,amt,steep=0.):      # light falls across a lock as across anything round: hairs on one side of it face that way. shaded like the skin beneath, locks of one colour cannot be told apart

@@ -66,3 +66,12 @@ while p>=0: at.append(p+len(tag)); p=v.find(tag,p+1)
 assert len(at)==nb==250 and all(struct.unpack_from('<2i',v,a)==(N.index(MODE+'::Animation'),0) for a in at)
 for b_ in shorten.BONES: struct.pack_into('<2i',v,at[bn.index(b_)],len(N),0)
 put(q,h,bytes(v)); print('skeleton: scaled bones',shorten.BONES)
+# ---- when his lighter coats come in: how much of the screen's height he fills. The import script cannot set this, so it goes into the cooked mesh
+SIZES=(1.,.50,.17); q=CK+'Character/Cat/Mesh/SKM_Cat'; _,N,_,_=parse(q+'.uasset'); N=list(N); v=bytearray(open(q+'.uexp','rb').read())
+for name,typ,off,vals in (('ScreenSize','StructProperty',53,SIZES),('LODHysteresis','FloatProperty',25,(.02,)*3)):
+    tag=struct.pack('<4i',N.index(name),0,N.index(typ),0); at=[]; p=v.find(tag,0,1<<20)
+    while p>=0: at.append(p+off); p=v.find(tag,p+1,1<<20)
+    old=[round(struct.unpack_from('<f',v,a)[0],3) for a in at]; assert len(at)==len(SIZES) and all(0<=x<=1 for x in old),(name,old)
+    for a,x in zip(at,vals): struct.pack_into('<f',v,a,x)
+    print('lighter coats:',name,old,'->',vals)
+open(q+'.uexp','wb').write(v)
