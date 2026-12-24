@@ -73,7 +73,12 @@ def strands(G):          # move each hair with its root, following only part of 
 def whisk(G):            # photos: muzzle whiskers fall down and forward, brow whiskers arch up and over
     G=G.copy(); brow=G[:,0,2]>25.9; t=np.linspace(0,1,G.shape[1])[None]; L=np.linalg.norm(np.diff(G,axis=1),axis=2).sum(1)[:,None]; r=G-G[:,:1]
     m=~brow; r[m,:,1]=r[m,:,1]*.45-.38*L[m]*t; r[m]*=1.12; r[m,:,2]-=.42*L[m]*t**1.9
-    r[brow,:,1]=-.38*L[brow]*t; r[brow]*=.95; r[brow,:,2]+=(.18*np.sin(np.pi*t)-.42*t**2.2)*L[brow]; print('whiskers',int(m.sum()),'brow',int(brow.sum())); 
-    o=G[:,0].copy(); o[brow,2]-=.55; o[brow,0]*=.93; f=warp(_co[(_co[:,1]<-19)&(_co[:,2]>24)]); 
-    for i in np.nonzero(brow)[0]: o[i,1]=f[np.argmin(np.hypot(f[:,0]-o[i,0],f[:,2]-o[i,2])+.02*(f[:,1]+30)),1]
+    # brow whiskers, traced from front photos: all from one tight column 1.5 to 1.9 cm off the middle above each eye, the top ones steep, the lower ones flatter
+    o=G[:,0].copy(); f=warp(_co[(_co[:,1]<-19)&(_co[:,2]>24)]); g=np.random.default_rng(12); t=t[0]
+    for sg in (1,-1):
+        b=np.nonzero(brow&(o[:,0]*sg>0))[0]; b=b[np.argsort(np.abs(o[b,0]))]; k=np.linspace(0,5,len(b)); at=lambda *v:np.interp(k,range(6),v)
+        o[b,0]=sg*(at(1.50,1.56,1.62,1.69,1.76,1.84)+g.normal(0,.03,len(b))); o[b,2]=at(27.75,27.56,27.38,27.20,27.03,26.86)+g.normal(0,.03,len(b))
+        a=np.radians((at(80,64,54,45,34,22)+g.normal(0,4,len(b)))[:,None]-(at(24,96,102,98,88,88)+g.normal(0,8,len(b)))[:,None]*t[None]**1.25); n=at(4.9 if sg<0 else 3.4,3.9,4.6,4.8,3.9,2.2)*g.uniform(.92,1.08,len(b))
+        d=np.stack([sg*np.cos(a),np.broadcast_to(-.34+.12*t,a.shape),np.sin(a)],2); d/=np.linalg.norm(d,axis=2,keepdims=True); r[b,0]=0; r[b,1:]=np.cumsum((d[:,1:]+d[:,:-1])/2,1)*(n/(len(t)-1))[:,None,None]
+        for q in b: o[q,1]=f[np.argmin(np.hypot(f[:,0]-o[q,0],f[:,2]-o[q,2])+.02*(f[:,1]+30)),1]
     return o[:,None]+r
