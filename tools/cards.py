@@ -199,11 +199,14 @@ bk_=bibz[i]&~white[i]&(q[i,1]<-12)&(q[i,2]>12.5); wt_b=cKDTree(q[i][bibz[i]&whit
 # the long coat of his body and tail: every wide lock becomes three thinner ones of uneven length, spread toward the hairs beside it, each with a slight wave of its own (1251, 6273)
 bd_=np.random.default_rng(171); a_=np.nonzero(~bibz[i])[0]; nb_=np.zeros((len(a_),6),int)
 for t_ in (False,True): k_=np.nonzero(tail[i][a_]==t_)[0]; nb_[k_]=a_[k_][cKDTree(q[i][a_[k_]]).query(q[i][a_[k_]],k=7,workers=-1)[1][:,1:]]
-def strands(j,ln,am,sp=.20,top=1.6):      # j: places in a_. copies of his own hairs, partly toward a neighbour, longer or shorter, gently waved
+def strands(j,ln,am,sp=.20,top=1.6,wave=None):      # j: places in a_. copies of his own hairs, partly toward a neighbour, longer or shorter, gently waved
     n=len(j); u=bd_.uniform(0,.62,n)[:,None,None]; g=gB[a_[j]]*(1-u)+gB[nb_[j,bd_.integers(0,6,n)]]*u; g=g[:,:1]+(g-g[:,:1])*np.exp(bd_.normal(ln,sp,n)).clip(.5,top)[:,None,None]
-    d=g[:,-1]-g[:,0]; L=np.linalg.norm(d,axis=1); sd=np.cross(d/np.maximum(L,1e-6)[:,None],nS0[OUTV[OUTT.query(g[:,0])[1]]]); t=np.linspace(0,1,g.shape[1])[None]; w=bd_.uniform(*am,n)[:,None]*np.minimum(L,4)[:,None]*t**1.3*np.sin(bd_.uniform(2.5,6.5,n)[:,None]*t+bd_.uniform(0,6.28,n)[:,None]); return g+w[...,None]*sd[:,None]
-for t_,n_,sg_,wd_,wv_ in ((False,3,5,.46,(.004,.030)),(True,6,7,.36,(.010,.050))):      # his tail gets more and thinner ones than his body
-    j_=np.repeat(np.nonzero(tail[i][a_]==t_)[0],n_); k_=a_[j_]; g_=strands(j_,-.04,wv_,top=1.18); g_=plume(g_,dt_[k_],73) if t_ else g_; cards(g_,wB[k_]*wd_,ce[k_],sg_,.20,nmix=.90,cap=np.full(len(j_),t_),lay=.88,flow=fB[k_],tailm=tail[i][k_]); stats['tail' if t_ else 'long coat']=len(j_)
+    d=g[:,-1]-g[:,0]; L=np.linalg.norm(d,axis=1); sd=np.cross(d/np.maximum(L,1e-6)[:,None],nS0[OUTV[OUTT.query(g[:,0])[1]]]); t=np.linspace(0,1,g.shape[1])[None]; w=bd_.uniform(*am,n)[:,None]*np.minimum(L,4)[:,None]*t**1.3*np.sin(bd_.uniform(2.5,6.5,n)[:,None]*t+bd_.uniform(0,6.28,n)[:,None]); 
+    if wave is not None: r0=g[:,0]; w=w+(wave*np.minimum(L,5)*(.65+.35*field(r0,.8,7)).clip(0,1.4))[:,None]*t**1.2*np.sin(4.6*t+(1.5*field(r0,.45,8)+np.random.default_rng(613).normal(0,.25,n))[:,None])      # neighbours bend together, so his long coat waves and does not frizz (4951, 6273)
+    return g+w[...,None]*sd[:,None]
+for t_,n_,sg_,wd_,wv_ in ((False,4,5,.35,(.004,.030)),(True,6,7,.36,(.010,.050))):      # his tail gets more and thinner ones than his body
+    j_=np.repeat(np.nonzero(tail[i][a_]==t_)[0],n_); k_=a_[j_]; g_=strands(j_,-.04,wv_,top=1.18,wave=None if t_ else .075*ss(26.5,21,q[i][k_][:,2])*ss(-19,-15,q[i][k_][:,1])); g_=plume(g_,dt_[k_],73) if t_ else g_; cards(g_,wB[k_]*wd_,ce[k_] if t_ else ce[nb_[j_,np.random.default_rng(614).integers(0,6,len(j_))]],sg_,.20,nmix=.90,cap=np.full(len(j_),t_),lay=.88,flow=fB[k_],tailm=tail[i][k_]); stats['tail' if t_ else 'long coat']=len(j_)
+bd_=np.random.default_rng(172)
 # his bib the same way, finer still and wavier, so it thins out over the black instead of ending in points (7943, 7997)
 a_=np.nonzero(bibz[i])[0]; nb_=np.zeros((len(a_),6),int)
 for t_ in (False,True): k_=np.nonzero(white[i][a_]==t_)[0]; nb_[k_]=a_[k_][cKDTree(q[i][a_[k_]]).query(q[i][a_[k_]],k=7,workers=-1)[1][:,1:]]
