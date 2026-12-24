@@ -92,7 +92,7 @@ for k in (2,3):      # Stray's own eyeballs and whiskers, moved to Ozzy's face
     fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); 
     if (fn*n[f[:,0]]).sum()<0: f=f[:,::-1]
     if k<4:
-        for q,e in ((1,'L'),(-1,'R')): m=v[:,1]*q>0; c=ecL*[1,q,1]; v[m]=(v[m]-c)*(ER/1.06*.93)+EC[e]*[0,1,0]+c*[1,0,1]+[.0,0,0]; a_=np.radians(4)*q; pv=EC[e]*[0,1,0]+c*[1,0,1]; w_=v[m]-pv; v[m]=pv+np.stack([w_[:,0]*np.cos(a_)+w_[:,1]*np.sin(a_),-w_[:,0]*np.sin(a_)+w_[:,1]*np.cos(a_),w_[:,2]],1)
+        for q,e in ((1,'L'),(-1,'R')): m=v[:,1]*q>0; c=ecL*[1,q,1]; v[m]=(v[m]-c)*(ER/1.06*.93)+EC[e]*[0,1,0]+c*[1,0,1]+[.0,0,0]; a_=np.radians(12)*q; pv=EC[e]*[0,1,0]+c*[1,0,1]; w_=v[m]-pv; v[m]=pv+np.stack([w_[:,0]*np.cos(a_)+w_[:,1]*np.sin(a_),-w_[:,0]*np.sin(a_)+w_[:,1]*np.cos(a_),w_[:,2]],1)
     uv=S['uv'][a:b,0].copy(); uv[:,1]=1-uv[:,1]; add(v,f,uv[f],k,SW[a:b].astype(float))
 CB=nv; add(CV,CF,CU,4,CWt)
 np.savez(R+'/build/headshift.npz',hs=hs)
