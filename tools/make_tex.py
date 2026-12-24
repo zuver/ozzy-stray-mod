@@ -1,0 +1,53 @@
+import os; OZ=os.environ['OZZY_HOME']      # folders come from env.sh and local.env
+import bpy,sys,os,numpy as np
+R=OZ; sys.path[:0]=[R+'/tools']; C=sys.argv[-1]
+from cookedmesh import load
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+src=open(R+'/tools/dxt.py').read().split('ims=[]')[0].replace("C,OUT=sys.argv[sys.argv.index('--')+1:]",''); exec(src)
+def save(n,a,srgb=False):
+    a=np.clip(a,0,1); h,w=a.shape[:2]; im=bpy.data.images.new(n,w,h); im.colorspace_settings.name='Non-Color'; im.pixels.foreach_set(np.concatenate([a,np.ones((h,w,1))],2)[::-1].astype('f4').ravel()); im.filepath_raw=f'{R}/build/tex/{n}.png'; im.file_format='PNG'; im.save(); print('wrote',n,a.shape)
+im=bpy.data.images.load(R+'/ozzy_src/T_Ozzy_Skin_BC.png'); im.colorspace_settings.name='Non-Color'; w,h=im.size; a=np.empty(w*h*4,'f4'); im.pixels.foreach_get(a); a=a.reshape(h,w,4)[::-1,:,:3].copy()
+print('patch areas empty:',a[30:170,1130:1270].max(),a[30:170,1280:1420].max()); a[30:170,1130:1270]=(.86,.82,.72); a[30:170,1280:1420]=(.70,.38,.38)
+for n in ('CAT_Body_D','CAT_Head_D','Cat_furmesh_CO'): save(n,a)
+for n in ('CAT_Body_LP','CAT_Head_LP'): save(n,np.broadcast_to(np.array([0,.95,.95]),(256,256,3)))
+for n in ('CAT_Body_NM','CAT_Head_NM'): save(n,np.broadcast_to(np.array([.5,.5,1.]),(256,256,3)))
+# ---- fur growth map
+o=bpy.data.objects['SKM_Cat']; D=np.load(R+'/ozzy_src/surf.npz'); nb=len(D['co']); P=np.empty(len(o.data.vertices)*3); o.data.vertices.foreach_get('co',P); P=P.reshape(-1,3)[:nb]; tri,uv,cn=D['tri'],D['uv'],D['canon']; inner=D['inner'].astype(float)
+N=1024; tex=np.full((N,N),-1,int); bc=np.zeros((N,N,3)); T=uv.copy(); T[...,1]=1-T[...,1]; T=T*N-.5
+for t in range(len(tri)):
+    p,q,r=T[t]; x0,y0=np.maximum(np.floor(T[t].min(0)).astype(int)-1,0); x1,y1=np.minimum(np.ceil(T[t].max(0)).astype(int)+1,N-1); d=(q[1]-r[1])*(p[0]-r[0])+(r[0]-q[0])*(p[1]-r[1])
+    if abs(d)<1e-9 or x1<x0 or y1<y0: continue
+    X,Y=np.meshgrid(np.arange(x0,x1+1),np.arange(y0,y1+1)); u=((q[1]-r[1])*(X-r[0])+(r[0]-q[0])*(Y-r[1]))/d; v=((r[1]-p[1])*(X-r[0])+(p[0]-r[0])*(Y-r[1]))/d; k=(u>-.05)&(v>-.05)&(1-u-v>-.05); tex[Y[k],X[k]]=t; bc[Y[k],X[k]]=np.stack([u,v,1-u-v],-1)[k]
+m=tex>=0; tt=tri[tex[m]]; b=bc[m][...,None]; at=lambda q:(q[tt]*b).sum(1); pp,pc=at(P),at(cn); ino=at(inner[:,None])[:,0]
+S=load(R+'/orig/Mesh/Cat_Furmesh.uasset'); SP=S['pos']*[1,-1,1]; st=S['tri']; bv=BVHTree.FromPolygons([Vector(v) for v in SP],[tuple(map(int,t)) for t in st]); G=dec(C+'/Texture/export/Cat_furmesh_FurGrowth',1024); su=S['uv'][:,0]
+def bary(h,f): A,B_,C_=SP[st[f]]; v0,v1,v2=B_-A,C_-A,np.array(h)-A; M=np.array([[v0@v0,v0@v1],[v0@v1,v1@v1]]); s=np.linalg.lstsq(M,np.array([v2@v0,v2@v1]),rcond=None)[0]; return np.array([1-s.sum(),*s])
+import os; smp=np.zeros((len(pp),3)); cp_=R+'/build/smp_cache.npz'; step=np.arange(len(pp))
+if os.path.exists(cp_):      # look up again only the texels whose skin moved since last time
+    c_z=np.load(cp_)
+    if c_z['pp'].shape==pp.shape and np.array_equal(c_z['G'],G[::16,::16]): same=np.abs(c_z['pp']-pp).max(1)<1e-5; smp[same]=c_z['smp'][same]; step=np.nonzero(~same)[0]
+print('fur mask texels looked up',len(step),'of',len(pp))
+for i in step:
+    h,_,f,_=bv.find_nearest(Vector(pp[i])); z=bary(h,f)@su[st[f]]; smp[i]=G[int(np.clip(z[1],0,.999)*1024),int(np.clip(z[0],0,.999)*1024)]
+np.savez(cp_,pp=pp,smp=smp,G=G[::16,::16])
+ok=1-np.clip(ino*2,0,1)
+import ozzy_fields as F
+ax=np.abs(pc[:,0]); q=np.stack([ax,pc[:,1],pc[:,2]],1); ok*=1-(F.nose(pc)>.4); ok*=F.ss(.02,.22,F.lid_gap(q)); no=at(D['no']); ok*=1-((pc[:,2]<.6)&(no[:,2]<-.5))
+harness=np.where(smp[:,1]>.5,np.clip(smp[:,2]/np.maximum(smp[:,1],.01),0,1),1); harness=(harness>.5).astype(float); hd=pc[:,1]<-15; harness[hd]=1
+out=np.zeros((N,N,3)); out[m]=np.stack([smp[:,0],ok,ok*harness],1); M=m.astype(float); print('harness share of coat',round(1-harness.mean(),3))
+for _ in range(8):
+    s=sum(np.roll(out*M[...,None],d,(0,1)) for d in ((0,1),(0,-1),(1,0),(-1,0))); c=sum(np.roll(M,d,(0,1)) for d in ((0,1),(0,-1),(1,0),(-1,0))); e=(M<.5)&(c>0); out[e]=s[e]/c[e][:,None]; M[e]=1
+save('Cat_furmesh_FurGrowth',out)
+# white wisp between the eyes and the spot under his nose, broken up into hairs
+bz=np.zeros((N,N)); bz[m]=F.blaze(pc)*(pc[:,2]>22.15)*(1-((pc[:,2]<23.9)&(np.abs(pc[:,0]-.08)>.55))); fur=a.copy(); bz=np.kron(bz,np.ones((2,2))); g_=np.random.default_rng(5).random((2048,2048)); g_=(g_+np.roll(g_,1,0)+np.roll(g_,2,0)+np.roll(g_,3,0))/4; k_=np.clip((np.where(bz>.10,bz,0)*.95-(g_-.28)*1.5)*4,0,1)[...,None]*(bz>.10)[...,None]; fur=fur+(np.array([.80,.78,.75])-fur)*k_; dk=(fur.max(2)<.30)[...,None]; fur=np.where(dk,fur*.72,fur); up2=lambda v,b=0:(lambda o:(gf(o,b) if b else o)[...,None])(np.kron(v,np.ones((2,2)))); fld=lambda v:(lambda o:(o.__setitem__(m,v),o)[1])(np.zeros((N,N))); from scipy.ndimage import gaussian_filter as gf
+import nosepad; from scipy.spatial import cKDTree as KT; kt_=KT(pc[:,[0,2]][pc[:,1]<-24]); fl=fur[::2,::2][m][pc[:,1]<-24]
+def base_(x,z): _,k=kt_.query(np.stack([x.ravel(),z.ravel()],1),k=12); return fl[k].mean(1).reshape(*x.shape,3)
+print('wisp texels',int((k_>.5).sum())); fur=nosepad.paint(fur,base_)
+# inside of the ears: thin brownish-pink skin, about a seventh as bright as his white fur (measured in a photo)
+import headwarp as HWe; eo_=at(HWe.earopen(HWe.warp(D['co']),tri)[:,None])[:,0]; em_=up2(fld(np.clip(np.maximum(ino*F.ss(28.4,29.2,pc[:,2]),eo_),0,1)),3); lr=fur.mean(2,keepdims=True); lr=np.clip(lr/max(np.median(lr[em_>.6]) if (em_>.6).any() else 1,.02),.75,1.25); print('inner ear texels',int((em_>.6).sum())); fur=fur+(np.array([.450,.362,.335])*lr**.5-fur)*em_*.9
+# bare skin at the corners of his eyes, measured in photos: grey-pink tear corner, darker outer sliver
+import headwarp as HW_, eyeshape as ES_; w3=at(HW_.warp(D['co'])); eu,ev=np.abs(w3[:,0])-ES_.EYE[0],w3[:,2]-ES_.EYE[2]; ef=(w3[:,1]<-22.3)
+lipm=up2(fld(((np.abs(w3[:,0])<1.7)&(w3[:,1]<-23.4)&(w3[:,2]>20.9)&(w3[:,2]<22.55)).astype(float)),1.0); print('dark lip and chin texels',int((lipm>.5).sum())); fur=fur+(np.array([.030,.021,.017])-fur)*np.clip(lipm*1.3,0,1)      # lips and chin skin are dark: nothing pale shows between the hairs
+for poly_,c_ in ((ES_.TEAR,(.33,.303,.296)),(ES_.OUTER,(.29,.267,.26))):
+    k3=up2(fld((ES_.inpoly(eu,ev,poly_,.02)&ef).astype(float)),1.2); print('eye corner texels',int((k3>.5).sum())); fur=fur+(np.array(c_)-fur)*np.clip(k3,0,1)*.92
+save('Cat_furmesh_CO',fur); save('CAT_Head_D',fur)
