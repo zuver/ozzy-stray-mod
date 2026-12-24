@@ -129,6 +129,8 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
             for s_ in range(1,seg+1): kk_=TTK[TTT.query(c[fk,s_],k=6,workers=-1)[1]]; near_[:,s_]=W[kk_].mean(1)
             wc[fk]=trim((wc[fk]*(1-b_)+near_*b_).reshape(-1,NB)).reshape(len(fk),seg+1,NB); print('  tail fur that follows the tail',len(fk))
     CWt.append(np.repeat(wc,2,1).reshape(-1,NB)); CN.append(nn); cnv+=len(v)
+def lit(to,keep):      # shade the last hairs as if they faced this way more than their skin does: under his chin the skin looks straight down and white fur would come out black
+    CN[-1]=CN[-1]*keep+np.array(to); CN[-1]/=np.linalg.norm(CN[-1],axis=-1,keepdims=True)
 def go(m,*a,**k): 
     i=sel_[m(sel_)]; stats[k.pop('tag')]=len(i); return i
 def locks(g,wh,size,pull,seed):
@@ -245,7 +247,7 @@ for m_,n_,ln_,wd_,cv_ in sets: p_=np.nonzero(m_)[0]; p_=bl_.choice(p_,min(n_,len
 g_=np.concatenate(g_); stats['blaze']=len(g_)
 cards(GF,.24*rg.uniform(.8,1.2,len(GF)),np.full(len(GF),14),3,.06,nmix=.96,keepface=True,lay=.62); stats['filled']=len(GF)
 E_=HW.warp(Z['EG'].astype(float)); ear=E_[:,0,2]>26
-ch_=E_[~ear][::2]; ch_=ch_[:,:1]+(ch_-ch_[:,:1])*.42; cards(ch_,np.full(len(ch_),.10),np.full(len(ch_),14),5,.4)
+ch_=E_[~ear][::2]; ch_=ch_[:,:1]+(ch_-ch_[:,:1])*.42; ch_=np.repeat(ch_,3,0)+np.random.default_rng(23).normal(0,.09,(3*len(ch_),1,3))*[1,.3,1]; cards(ch_,np.full(len(ch_),.042),np.full(len(ch_),14),5,.4)
 import whiskers; wp,mw_,bw_=whiskers.make(D['co']); wt_=np.where(bw_,.034,.043)*mw_; print('whiskers',int(bw_.sum()),'over the eyes',int((~bw_).sum()),'on the muzzle'); cards(wp,wt_,np.full(len(wp),13),14,.0,nmix=.9,taper=([0,.12,.5,1],[.22,1,.85,.4])); stats['ear/chin']=len(E_); stats['whiskers']=len(wp)
 # fine single hairs over the head, and velvet on the ears: they feather every outline
 fr=np.random.default_rng(71); hv=D['co']; tr_=tri; nS=np.zeros_like(hv); nf_=np.cross(hv[tr_[:,1]]-hv[tr_[:,0]],hv[tr_[:,2]]-hv[tr_[:,0]]); [np.add.at(nS,tr_[:,a_],nf_) for a_ in range(3)]; nS/=np.maximum(np.linalg.norm(nS,axis=1,keepdims=True),1e-9)
@@ -305,7 +307,7 @@ qp,qn=scatter((np.abs(tc[:,0])>2.8)&(tc[:,1]>-22.2)&(tc[:,1]<-15)&(tc[:,2]>21)&(
 # the long loose white tuft down the inside of his left foreleg
 lg_=(tc[:,0]>.5)&(tc[:,0]<2.3)&(tc[:,1]<-7.4)&(tc[:,1]>-13.5)&(tc[:,2]>10.6)&(tc[:,2]<14.2)&(tn[:,0]<-.05)&(tn[:,2]<.4); print('foreleg tuft skin',int(lg_.sum()))
 m_=150; gp,gn=scatter(lg_,m_); tw_=np.linspace(0,1,10)[None]; gl=fr.uniform(4.4,8.2,m_)*ss(9.8,13.,gp[:,2]).clip(.45,1); gt=gp[:,None]+np.stack([-(.18+fr.uniform(0,.55,m_))[:,None]*tw_**.6-fr.uniform(-.1,.35,m_)[:,None]*tw_**2+fr.uniform(.05,.30,m_)[:,None]*tw_**1.3*np.sin(fr.uniform(3,6,m_)[:,None]*tw_+fr.uniform(0,6.28,m_)[:,None]),-(.10+fr.uniform(0,.5,m_))[:,None]*tw_**.7+.12*np.sin(5*tw_+gp[:,:1]*3)*tw_,-gl[:,None]*tw_**1.08],2)
-cards(gt,fr.uniform(.16,.30,m_),fr.choice([8,9,9,10,11],m_),7,.35,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1]); CN[-1]=CN[-1]*.35+np.array([.80,0,.35]); CN[-1]/=np.linalg.norm(CN[-1],axis=-1,keepdims=True); stats['foreleg tuft']=m_
+cards(gt,fr.uniform(.16,.30,m_),fr.choice([8,9,9,10,11],m_),7,.35,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1]); lit([.80,0,.35],.35); stats['foreleg tuft']=m_
 # short dense fur right up to the lids, lying away from the eye
 lm_=(LG[tr_].min(1)>np.where(np.abs(tc[:,0])<RGc[0]-.35,-.06,.0))&(LG[tr_].max(1)<.75)&(tc[:,1]<-22.3)
 lp,ln2=scatter(lm_,2100); nn_=hr_[cKDTree(q[hr_]).query(lp,k=4,workers=-1)[1]]; fw2=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fw2/=np.maximum(np.linalg.norm(fw2,axis=1,keepdims=True),1e-6); rd=np.stack([(np.abs(lp[:,0])-RGc[0])*np.sign(lp[:,0]),0*lp[:,0],lp[:,2]-RGc[1]],1); rd/=np.maximum(np.linalg.norm(rd,axis=1,keepdims=True),1e-6)
@@ -328,7 +330,7 @@ cards(tuft(np_,nn2,nw_+fr.normal(0,.12,nw_.shape),fr.uniform(.17,.36,len(np_)),f
 lp3,ln3=scatter(sm_,2600); lp3k=LS.streak(lp3)>fr.uniform(.15,.75,len(lp3)); lp3,ln3=lp3[lp3k],ln3[lp3k]
 ls_=tuft(lp3,ln3,LS.flow(lp3)+fr.normal(0,.10,(len(lp3),3)),fr.uniform(.20,.42,len(lp3)),fr.uniform(.05,.20,len(lp3)),.12)
 jv_=np.nonzero(W[:,six['jaw_JNT']]>.85)[0]; print('jaw vertices',len(jv_)); fj_=lp3[:,1]<-22.85      # its front piece rides on the lower jaw, so it stays whole when his mouth opens; the rest lies on the skin below
-for k_ in (fj_,~fj_): n_=int(k_.sum()); cards(ls_[k_],fr.uniform(.011,.021,n_),fr.choice([13,12],n_),3,.15,nmix=.93,lay=.7,lift=.10,drape=False,ride=jv_[cKDTree(D['co'][jv_]).query(lp3[k_])[1]] if k_ is fj_ else None)
+for k_ in (fj_,~fj_): n_=int(k_.sum()); cards(ls_[k_],fr.uniform(.011,.021,n_),fr.choice([13,12],n_),3,.15,nmix=.93,lay=.7,lift=.10,drape=False,ride=jv_[cKDTree(D['co'][jv_]).query(lp3[k_])[1]] if k_ is fj_ else None); lit([.50,.20,.12],.6)
 stats['lip strip']=len(ls_);
 # his chin: a soft brown fringe that hides its lower edge, and fine pale hairs that curl every way (7997, 7943)
 def chinfur(n,L,up,amp,flow):
@@ -336,7 +338,15 @@ def chinfur(n,L,up,amp,flow):
     t=np.linspace(0,1,10)[None]; sd=np.cross(fl,nm); sd/=np.maximum(np.linalg.norm(sd,axis=1,keepdims=True),1e-6); w=fr.uniform(*amp,n)[:,None]*t*np.sin(fr.uniform(3,7.5,n)[:,None]*t+fr.uniform(0,6.28,n)[:,None]); g=g+w[...,None]*sd[:,None]; g[...,2]-=.12*t**2
     ok=LS.streak(g.reshape(-1,3)).reshape(n,10).max(1)<.05; return g[ok],jv_[cKDTree(D['co'][jv_]).query(p[ok])[1]]      # none may cross the white strip
 gh_,rd_=chinfur(1150,(.26,.74),(.20,.55),(.02,.10),.30); cards(gh_,fr.uniform(.034,.058,len(gh_)),fr.choice([4,4,4,14,7],len(gh_)),4,.5,nmix=.85,drape=False,ride=rd_); stats['chin fringe']=len(gh_)
-gh_,rd_=chinfur(130,(.45,1.0),(.25,.80),(.10,.30),.45); cards(gh_,fr.uniform(.018,.027,len(gh_)),np.full(len(gh_),5),9,.3,nmix=.9,drape=False,ride=rd_,tone=fr.uniform(.025,.085,len(gh_))); stats['chin curls']=len(gh_)
+gh_,rd_=chinfur(300,(.45,1.10),(.25,.75),(0,.001),.45); n_=len(gh_); t_=np.linspace(0,1,10)[None]; l_=np.linalg.norm(gh_[:,-1]-gh_[:,0],axis=1)[:,None]; sd_=np.where(fr.random(n_)<.72,np.sign(gh_[:,0,0]+fr.normal(0,.5,n_)),fr.choice([-1,1],n_))[:,None]; gh_[...,0]+=sd_*l_*fr.uniform(.12,.62,n_)[:,None]*t_**2; gh_[...,1]-=.10*l_*np.sin(np.pi*t_); gh_[...,2]+=l_*fr.uniform(.0,.30,n_)[:,None]*t_**2      # each one a single even bend, mostly outward
+ok_=LS.streak(gh_.reshape(-1,3)).reshape(n_,10).max(1)<.05; gh_,rd_=gh_[ok_],rd_[ok_]; cards(gh_,fr.uniform(.014,.022,len(gh_)),np.full(len(gh_),5),9,.3,nmix=.9,drape=False,ride=rd_,tone=np.exp(fr.uniform(np.log(.022),np.log(.14),len(gh_))),taper=([0,.3,1],[.8,1,.45])); stats['chin arcs']=len(gh_)
+# under his chin: soft dark fluff that hides the skin and frays over the top of his bib; on his left the white comes right up to the chin (7997)
+th_=(np.abs(tc[:,0])<3.0)&(tc[:,1]<-16.8)&(tc[:,2]>18.6)&(tc[:,2]<20.95)&~tin&(tn[:,1]<.35)&(W[tr_][:,:,six['jaw_JNT']].mean(1)<.85); print('throat skin',int(th_.sum()),'triangles',ar[th_].sum().round(1),'cm2')
+tp_,tn_=evenly(th_,2600); x_=tp_[:,0]+fr.normal(0,.22,len(tp_)); z_=tp_[:,2]+fr.normal(0,.16,len(tp_)); lt_=(x_>.55)&(x_<2.05)|(z_<np.interp(x_,[-2.4,-1.4,-.4,.6],[18.4,19.1,19.7,20.3]))&(x_>-2.2)&(x_<2.05); n_=len(tp_)
+fl_=np.stack([.16*tp_[:,0],np.full(n_,-.75),np.full(n_,-1.)],1)+fr.normal(0,1,(n_,3))*[.12,.20,.20]; tn2_=tn_*[.35,1,1]; tn2_/=np.maximum(np.linalg.norm(tn2_,axis=1,keepdims=True),1e-6); g_=tuft(tp_,tn2_,fl_,np.where(lt_,fr.uniform(.9,2.2,n_),np.exp(fr.normal(-.08,.40,n_)).clip(.4,1.9)),fr.uniform(.18,.60,n_),.32); t_=np.linspace(0,1,10)[None]; g_[...,0]+=(np.sign(tp_[:,0]-.1)*fr.uniform(-.25,.45,n_))[:,None]*t_**2; g_[...,2]-=.45*t_**1.6; g_[...,0]=g_[:,:1,0]+(g_[...,0]-g_[:,:1,0]).clip(-.55,.55)
+ok_=(LS.streak(g_.reshape(-1,3)).reshape(n_,10).max(1)<.05)&(g_[:,0,2]-g_[:,-1,2]>.9*np.abs(g_[:,-1,0]-g_[:,0,0])); rd_=cKDTree(hv).query(tp_)[1]      # and none lies sideways
+for w_,c_,wd_ in ((False,[4,4,14,14,7],(.036,.070)),(True,[8,9,9,10,11],(.040,.080))): k_=np.nonzero(ok_&(lt_==w_))[0]; cards(g_[k_],fr.uniform(*wd_,len(k_)),fr.choice(c_,len(k_)),6,.35,nmix=.88,drape=False,ride=rd_[k_]); lit([.80,.08,.30],.35); stats['throat white' if w_ else 'throat dark']=len(k_)
+k_=fr.choice(np.nonzero(ok_)[0],260,replace=False); cards(g_[k_]+fr.normal(0,.06,(260,1,3)),fr.uniform(.018,.028,260),np.full(260,5),7,.35,nmix=.88,drape=False,ride=rd_[k_],tone=np.exp(fr.uniform(np.log(.03),np.log(.22),260))); lit([.80,.08,.30],.35); stats['throat mixed']=260
 print('lip strip roots',lp3.mean(0).round(2),lp3.min(0).round(2),lp3.max(0).round(2))
 on_=HW._nr(HW.eT)*1.; on_=on_*(1 if on_[1]<0 else -1); fo=(tn*(on_[None]*np.stack([np.where(tc[:,0]>0,1,-1),np.ones(len(tc)),np.ones(len(tc))],1))).sum(1); # his ruff starts right behind the ears and stands well off the neck, then falls back over the shoulders
 rm_=(tc[:,1]>-19.3)&(tc[:,1]<-8.5)&(tc[:,2]>19.5)&~tin&~tear&~((np.abs(tc[:,0])<2.8)&(tc[:,1]<-12)&(tc[:,2]<22.5))
