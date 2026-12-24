@@ -7,7 +7,7 @@ from cookedmesh import load
 from mathutils import Matrix,Vector,Quaternion
 from mathutils.bvhtree import BVHTree
 S=load(R+'/orig/Mesh/SKM_Cat.uasset'); FX=np.array([1,-1,1.]); SN=S['names']; six={n:i for i,n in enumerate(SN)}; NB=len(SN)
-import headwarp as HW; D=dict(np.load(R+'/ozzy_src/surf.npz')); D['co']=HW.warp(D['co']); ON=[str(n) for n in D['names']]; oix={n:i for i,n in enumerate(ON)}; OW=D['W']; inner=D['inner'].astype(bool)
+import headwarp as HW; D=dict(np.load(R+'/ozzy_src/surf.npz')); D['raw']=D['co']; D['co']=HW.warp(D['co']); import paws; D=paws.make(D); HW._co=D['raw']; ON=[str(n) for n in D['names']]; oix={n:i for i,n in enumerate(ON)}; OW=D['W']; inner=D['inner'].astype(bool)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 rot=lambda p:np.stack([-p[...,1],p[...,0],p[...,2]],-1)            # Ozzy faces -Y; Stray's cat faces +X
 co=rot(D['co']); OB=D['bones']; OH,OT=rot(OB[:,:3]),rot(OB[:,3:])
