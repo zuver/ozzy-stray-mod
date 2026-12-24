@@ -48,10 +48,10 @@ import sys; sys.path.insert(0,OZ+'/tools'); import ozzy_fields as OF, eyeshape a
 assert len(HW._co)==len(D['co']); LG=OF.lid_gap(HW._co)
 th_=np.radians(np.arange(0,360,4)); r_e=OF.aperture(th_-OF.TILT)+.05-.02*np.clip(-np.cos(th_-OF.TILT),0,1)**2+.04*np.clip(-np.sin(th_-OF.TILT),0,1); e_=np.stack([OF.EYE[0]+r_e*np.cos(th_),np.zeros(len(th_)),OF.EYE[2]+r_e*np.sin(th_)],1); fv_=np.nonzero((HW._co[:,1]<-22.4)&(HW._co[:,0]>.2)&(LG<1))[0]; e_[:,1]=HW._co[fv_][cKDTree(HW._co[fv_][:,[0,2]]).query(e_[:,[0,2]])[1]][:,1]
 ts_=np.radians(np.arange(0,360,5)); rs_=ES.SEEN+.03; RG=np.stack([ES.EYE[0]+rs_*np.cos(ts_),0*ts_,ES.EYE[2]+rs_*np.sin(ts_)],1); RGc=np.array([RG[:,0].min()+RG[:,0].max(),RG[:,2].min()+RG[:,2].max()])/2; a_=np.arctan2(RG[:,2]-RGc[1],RG[:,0]-RGc[0]); o_=np.argsort(a_); RGa,RGr=a_[o_],np.hypot(RG[:,0]-RGc[0],RG[:,2]-RGc[1])[o_]; print('eye outline centre',RGc.round(2),'half width',round((RG[:,0].max()-RG[:,0].min())/2,2),'half height',round((RG[:,2].max()-RG[:,2].min())/2,2))
-def ineye(c):       # c in the finished cat's space; the opening plus the bare skin at both corners
-    a_=np.abs(c[...,1])-ES.EYE[0]; b_=c[...,2]-hs[2]-ES.EYE[2]; f_=c[...,0]-hs[0]>22.4; return (inopening(c)|((ES.inpoly(a_,b_,ES.TEAR,-.03)|ES.inpoly(a_,b_,ES.OUTER,-.03))&f_))
-def inopening(c):
-    u=np.abs(c[...,1])-RGc[0]; v=c[...,2]-hs[2]-RGc[1]; return (np.hypot(u,v)<np.interp(np.arctan2(v,u),RGa,RGr,period=2*np.pi))&(c[...,0]-hs[0]>22.9)
+def ineye(c,g=0.):       # c in the finished cat's space; the opening plus the bare skin at both corners; g = extra room for the width of a hair
+    a_=np.abs(c[...,1])-ES.EYE[0]; b_=c[...,2]-hs[2]-ES.EYE[2]; f_=c[...,0]-hs[0]>22.4; return (inopening(c,g)|((ES.inpoly(a_,b_,ES.TEAR,-.03)|ES.inpoly(a_,b_,ES.OUTER,-.03))&f_))
+def inopening(c,g=0.):
+    u=np.abs(c[...,1])-RGc[0]; v=c[...,2]-hs[2]-RGc[1]; return (np.hypot(u,v)<np.interp(np.arctan2(v,u),RGa,RGr,period=2*np.pi)+g*(1+.8*(u<-.3)))&(c[...,0]-hs[0]>22.9)
 crg=np.random.default_rng(57)
 USED=np.zeros(16,int)      # how many cards use each kind of lock
 POS=np.argsort([0,1,2,3,4,15,7,14, 6,12,8,9,10,11,5,13])      # where atlas.py puts each kind of lock
@@ -69,7 +69,7 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
         lowb=ss(15.5,13,D['co'][k][:,2]); L_=np.linalg.norm(np.diff(c,axis=1),axis=2).sum(1); s=np.where(harn[k]&~cap,np.minimum(1,(3.8+1.6*lowb)/L_),1)[:,None,None]; c=c[:,:1]+(c-c[:,:1])*s; hgt=((c-c[:,:1])*PN[k][:,None]).sum(2,keepdims=True); c=c-np.where((harn[k]&~cap)[:,None,None],np.maximum(hgt-(.42+2.2*lowb)[:,None,None],0),0)*PN[k][:,None]
     if tone is not None: tone=np.asarray(tone)
     if keepface:          # leave the nose leather and the eyes clear
-        fx_,fy_,fz_=c[...,0]-HM[0],np.abs(c[...,1]),c[...,2]-HM[2]; hit=nosepad.onleather(c[...,1],c[...,2]-hs[2],.0)&(c[...,0]-hs[0]>24.9); ey_h=ineye(c); fst=np.where(ey_h.any(1),ey_h.argmax(1),99); sh_c=np.where(fst<99,np.clip((fst-.7)/(c.shape[1]-1),0,1),1); c=c[:,:1]+(c-c[:,:1])*sh_c[:,None,None]; go_=~hit.any(1)&~ineye(c).any(1)&(np.linalg.norm(c[:,-1]-c[:,0],axis=1)>.09); DBG.append(('eye trimmed',int((fst<99).sum()),'dropped',int((~go_).sum()))); c,k,wid,cell=c[go_],k[go_],np.asarray(wid)[go_],np.asarray(cell)[go_]; m=len(c); tone=None if tone is None else tone[go_]
+        fx_,fy_,fz_=c[...,0]-HM[0],np.abs(c[...,1]),c[...,2]-HM[2]; hit=nosepad.onleather(c[...,1],c[...,2]-hs[2],.0)&(c[...,0]-hs[0]>24.9); hw_=.42*np.broadcast_to(np.asarray(wid,float),(len(c),))[:,None]; ey_h=ineye(c,hw_); fst=np.where(ey_h.any(1),ey_h.argmax(1),99); sh_c=np.where(fst<99,np.clip((fst-.7)/(c.shape[1]-1),0,1),1); c=c[:,:1]+(c-c[:,:1])*sh_c[:,None,None]; go_=~hit.any(1)&~ineye(c,hw_).any(1)&(np.linalg.norm(c[:,-1]-c[:,0],axis=1)>.09); DBG.append(('eye trimmed',int((fst<99).sum()),'dropped',int((~go_).sum()))); c,k,wid,cell=c[go_],k[go_],np.asarray(wid)[go_],np.asarray(cell)[go_]; m=len(c); tone=None if tone is None else tone[go_]
     if seg>9: from scipy.interpolate import CubicSpline; c=CubicSpline(np.arange(10),h,axis=1)(t)
     if lay<1: hgt=((c-c[:,:1])*PN[k][:,None]).sum(2,keepdims=True); c=c-(1-lay)*np.maximum(hgt,0)*PN[k][:,None]
     if keepface or lay<1:      # never let a hair sink into the skin
@@ -92,7 +92,11 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
     if seg<9: top_=((c[:,0]-HM)[:,2]>28.0)&(cell!=7); wid=np.broadcast_to(np.asarray(wid,float),(len(c),)).copy(); wid[top_]=np.minimum(wid[top_],.085)      # fine fur along the top of his head
     n0=PN[k][:,None]; tg=np.gradient(c,axis=1); tg/=np.maximum(np.linalg.norm(tg,axis=2,keepdims=True),1e-9); sd=np.cross(tg,n0*np.ones_like(tg)); bad=np.linalg.norm(sd,axis=2,keepdims=True)<.12; ref=np.cross(tg[:,:1]*1.,np.array([[[.3,1.,.2]]])); sd=np.where(bad,ref,sd); sd/=np.maximum(np.linalg.norm(sd,axis=2,keepdims=True),1e-9); up=np.cross(sd,tg)
     a=(rg.normal(size=m)*roll)[:,None,None]; sd,up=sd*np.cos(a)+up*np.sin(a),up*np.cos(a)-sd*np.sin(a); w=np.asarray(wid)[:,None,None]*.5*np.interp(np.linspace(0,1,seg+1),[0,.25,1],[.75,1,.9])[None,:,None]
-    c=c+lift*PN[k][:,None]; DBG.append(c); lft,rgt=c-sd*w,c+sd*w; v=np.stack([lft,rgt],2).reshape(-1,3); nn=n0*nmix+up*(1-nmix); nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-9); nn=np.repeat(nn,2,1).reshape(-1,3)
+    if seg<9:      # last, with every hair where it ends up: none may cross into his eyes. it is cut short where it would, or folded away if nothing is left
+        i_=np.nonzero((c[:,0,0]-hs[0]>21.5)&(np.hypot(np.abs(c[:,0,1])-ES.EYE[0],c[:,0,2]-hs[2]-ES.EYE[2])<2.4))[0]
+        if len(i_):
+            t_=np.linspace(0,seg,13); a_=np.minimum(t_.astype(int),seg-1); f_=(t_-a_)[None,:,None]; p_=c[i_][:,a_]*(1-f_)+c[i_][:,a_+1]*f_; hit_=inopening(p_,.012+.42*np.broadcast_to(np.asarray(wid,float),(m,))[i_][:,None]); b_=hit_.any(1); s_=np.clip((hit_.argmax(1)-1.)/12,.02,1); i_,s_=i_[b_],s_[b_]; c=c.copy(); c[i_]=c[i_][:,:1]+(c[i_]-c[i_][:,:1])*s_[:,None,None]; wid=np.broadcast_to(np.asarray(wid,float),(m,)).copy(); wid[i_[s_<.25]]=.0005
+    r0e_=c[:,0]-HM; c=c+lift*PN[k][:,None]; DBG.append(c); lft,rgt=c-sd*w,c+sd*w; v=np.stack([lft,rgt],2).reshape(-1,3); nn=n0*nmix+up*(1-nmix); nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-9); nn=np.repeat(nn,2,1).reshape(-1,3)
     b=(np.arange(m)*(2*seg+2))[:,None]+2*np.arange(seg)[None]; b=b.reshape(-1); f1=np.stack([b,b+1,b+3],1); f2=np.stack([b,b+3,b+2],1); F_=np.concatenate([f1,f2]); fn=np.cross(v[F_[:,1]]-v[F_[:,0]],v[F_[:,2]]-v[F_[:,0]]); fl=(fn*nn[F_[:,0]]).sum(1)<0; F_[fl]=F_[fl][:,::-1]
     USED[:]+=np.bincount(np.asarray(cell).ravel(),minlength=16); ce=POS[np.asarray(cell)]; mir=rg.random(m)<.5; fs_=np.asarray(cell)==14; sw_=np.where(fs_,urg.uniform(.70,.96,m),.96); so_=.02+urg.random(m)*(.96-sw_); u0,u1=(ce%8+so_)/8,(ce%8+so_+sw_)/8
     if tone is not None: xt_=_x[np.argsort(np.abs(np.asarray(tone)[:,None]-_tl[None]),1)[np.arange(m),urg.integers(0,5,m)]]; u0,u1=(ce%8+xt_)/8,(ce%8+xt_+TW_/_w)/8
