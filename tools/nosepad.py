@@ -14,14 +14,15 @@ def onleather(x,z,grow=0.):
 OUT=None      # cards.py sets this to the outline carried through the reshaped head
 LEA=[(0,24.44),(.26,24.39),(.46,24.28),(.62,24.17),(.80,24.07),(.90,23.97),(.88,23.87),(.76,23.78),(.66,23.69),(.46,23.62),(.30,23.60),(.25,23.48),(.13,23.33),(0,23.24)]
 NOS=[(.235,23.90),(.34,23.965),(.50,23.985),(.66,23.955),(.775,23.89),(.74,23.80),(.62,23.725),(.46,23.685),(.33,23.695),(.255,23.77)]
-def paint(img,base):
-    """img: linear 0..1 texture (H,W,3), base(x,z)->colour of the fur around"""
+def paint(img,base,final):
+    """img: linear 0..1 texture (H,W,3), base(x,z)->colour of the fur around, final(x,z)->where that spot ends up on the finished head"""
     from PIL import Image,ImageDraw; from scipy.ndimage import gaussian_filter as gf
     H=img.shape[0]; n=int(SZ*H); Q=4; k=n*Q/(X1-X0); P=lambda pts,sx:[((sx*x-X0)*k,(Z1-z)*k) for x,z in pts]; r=np.random.default_rng(9)
     def mask(polys,b): i=Image.new('L',(n*Q,n*Q)); d=ImageDraw.Draw(i); [d.polygon(p,fill=255) for p in polys]; return gf(np.asarray(i.resize((n,n),Image.BOX),float)/255,b*n/(X1-X0))[...,None]
     zz,xx=np.mgrid[0:n,0:n]; x=X0+(xx+.5)/n*(X1-X0); z=Z1-(zz+.5)/n*(Z1-Z0); ss=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
     lea=mask([P(LEA,1),P(LEA,-1)],.014); wide=mask([P(LEA,1),P(LEA,-1)],.055); nos=mask([P(NOS,1),P(NOS,-1)],.016); c=base(x,z)
     sk=np.array([.090,.080,.076]); c=np.where((z>24.3)[...,None],sk,np.maximum(c,sk))      # as black as the fur over it, not blacker, and nothing pale on the bridge but the flecks below
+    import eyeshape as ES; w=final(x,z); tr=gf(ES.inpoly(np.abs(w[...,0])-ES.EYE[0],w[...,2]-ES.EYE[2],ES.TEAR,.06).astype(float),.03*n/(X1-X0))[...,None]; print('tear corner texels on the nose patch',int((tr>.5).sum())); c=c+(np.array([.185,.160,.155])-c)*tr      # the tear corners reach onto this patch
     c=c*(1-.7*np.clip(wide*1.3,0,1)*(1-lea)*(z<24.25)[...,None])                       # shadow where leather meets fur
     up=ss(23.55,24.12,z)[...,None]; crest=np.exp(-((z-np.interp(np.abs(x),[0,.3,.6,.85],[24.12,24.10,24.05,23.95]))/.06)**2)[...,None]; peb=gf(r.normal(size=(n,n)),1.6); peb=(peb/peb.std())[...,None]
     col=np.array([.265,.256,.252])*(1-up)+np.array([.315,.304,.299])*up+crest*np.array([.045,.043,.042]); col=col*(1+.035*peb)
