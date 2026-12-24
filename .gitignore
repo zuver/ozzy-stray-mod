@@ -1,0 +1,16 @@
+# generated, or taken from the player's own game: never commit
+/build/
+/logs/
+/orig/
+/out/
+/pylib/
+/stray_files/
+/local.env
+/Hk_project/*
+!/Hk_project/Config/
+!/Hk_project/Hk_project.uproject
+__pycache__/
+*.pak
+*.uasset
+*.uexp
+*.ubulk
