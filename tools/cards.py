@@ -89,7 +89,7 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
     c=c+lift*PN[k][:,None]; DBG.append(c); lft,rgt=c-sd*w,c+sd*w; v=np.stack([lft,rgt],2).reshape(-1,3); nn=n0*nmix+up*(1-nmix); nn/=np.maximum(np.linalg.norm(nn,axis=2,keepdims=True),1e-9); nn=np.repeat(nn,2,1).reshape(-1,3)
     b=(np.arange(m)*(2*seg+2))[:,None]+2*np.arange(seg)[None]; b=b.reshape(-1); f1=np.stack([b,b+1,b+3],1); f2=np.stack([b,b+3,b+2],1); F_=np.concatenate([f1,f2]); fn=np.cross(v[F_[:,1]]-v[F_[:,0]],v[F_[:,2]]-v[F_[:,0]]); fl=(fn*nn[F_[:,0]]).sum(1)<0; F_[fl]=F_[fl][:,::-1]
     ce=POS[np.asarray(cell)]; mir=rg.random(m)<.5; u0,u1=(ce%8+.02)/8,(ce%8+.98)/8; u0,u1=np.where(mir,u1,u0),np.where(mir,u0,u1); vv=(ce//8)[:,None]*.5+.5*(.022+.956*np.linspace(0,1,seg+1))[None]; uvv=np.stack([np.stack([np.repeat(u0[:,None],seg+1,1),1-vv],2),np.stack([np.repeat(u1[:,None],seg+1,1),1-vv],2)],2).reshape(-1,2)
-    CV.append(v); CF.append(F_+cnv); CU.append(uvv[F_]); wc=np.repeat((W[k] if ride is None else W[ride])[:,None],seg+1,1)
+    CV.append(v); CF.append(F_+cnv); CU.append(uvv[F_]); wc=W[ride(np.stack([c[...,1]-hs[1],hs[0]-c[...,0],c[...,2]-hs[2]],2))].copy() if callable(ride) else np.repeat((W[k] if ride is None else W[ride])[:,None],seg+1,1)
     if flow is not None:      # long fur moves with the body it lies on, so locks do not spike when he curls up
         fk=np.nonzero(flow)[0]; near_=np.zeros_like(wc[fk])
         for s_ in range(1,seg+1): kk_=TRK[TRT.query(c[fk,s_],k=6,workers=-1)[1]]; near_[:,s_]=W[kk_].mean(1)
@@ -175,13 +175,20 @@ def earhair(n,sd,seed,full):
     sl=np.interp(h,[-.3,0,.3,.6],[.42,.45,.28,.06])+r.normal(0,.13,n); go=(r.uniform(.88,1.36,n) if full else np.minimum(h+w+r.uniform(.16,.40,n),1.04))-h-w; dh=go.clip(.12)/(1+sl); h1,w1=h+dh,w+dh*sl
     t=np.linspace(0,1,10)[None,:,None]; r0=at_(h,w)+nr*(ss(.12,-.10,h)*.16)[:,None]; p1=at_(h1,w1)+nr*r.uniform(.0,.24 if full else .10,n)[:,None]; q_=(r0+p1)/2+nr*r.uniform(.02,.26 if full else .10,n)[:,None]+(T_-b_)/np.linalg.norm(T_-b_)*(r.normal(.05,.10,n))[:,None]
     g_=((1-t)**2)*r0[:,None]+2*t*(1-t)*q_[:,None]+t*t*p1[:,None]
+eh_,_=HW.earh(hv)
     # the fold along the inner edge stands up to 6 mm proud: ride above whatever skin each hair crosses
     e1=(T_-a_)/np.linalg.norm(T_-a_); e2_=np.cross(nr,e1); fl=lambda q:np.stack([(q-a_)@e1,(q-a_)@e2_],-1); w_=hv*m_; k_=(w_[:,0]>1.4)&(w_[:,2]>27.4)&(w_[:,1]<-17)&(nS[:]*m_@nr>.1); s2,sd2=fl(w_[k_]),(w_[k_]-a_)@nr
     dd,ix=cKDTree(s2).query(fl(g_).reshape(-1,2),k=6,distance_upper_bound=.30); top=np.where(np.isfinite(dd),np.r_[sd2,-9.][np.minimum(ix,len(sd2))],-9.).max(1).reshape(g_.shape[:2]); hf=(g_-a_)@nr; need=(top+(.07 if full else .03)-hf).clip(0,1.2)
     need=np.maximum(need,np.maximum(np.c_[need[:,1:],need[:,-1:]],np.c_[need[:,:1],need[:,:-1]])*.8); sink=np.where(top>-5,(hf-top-(.55 if full else .16)).clip(0),0)
     mv=need-sink; pd=np.pad(mv,((0,0),(2,2)),'edge'); mv=np.maximum((pd[:,:-4]+2*pd[:,1:-3]+3*pd[:,2:-2]+2*pd[:,3:-1]+pd[:,4:])/9,need*.9); return (g_+mv[...,None]*nr)*m_
-for full,ne,wd_ in ((False,800,(.10,.17)),(True,140,(.07,.12))): e2=np.concatenate([earhair(ne,sd,91+7*full,full) for sd in (1,-1)]); cards(e2,rg.uniform(*wd_,len(e2)),rg.choice([6,6,6,15],len(e2)) if full else np.full(len(e2),15),6,.35,drape=False); stats['ear strands' if full else 'ear fuzz']=len(e2)
-eh_,_=HW.earh(hv); onear=~np.isnan(eh_)&(eh_>.06)&(eh_<1.05); ar=np.linalg.norm(nf_,axis=1)/2; tc=hv[tr_].mean(1); tn=nS[tr_].mean(1); tn/=np.maximum(np.linalg.norm(tn,axis=1,keepdims=True),1e-9); tin=inner[tr_].any(1); tear=onear[tr_].all(1)
+def earride(p):
+    """every point of an ear hair moves with the ear at its own height, so none stays behind on his head when the ear turns"""
+    x=p.reshape(-1,3); h=np.nan_to_num(HW.earh(x)[0],nan=0.); o=np.zeros(len(x),int)
+    for sd in (1,-1):
+        g=x[:,0]*sd>0; v_=np.nonzero(~np.isnan(eh_)&(hv[:,0]*sd>0))[0]; w_=np.array([.35,.35,.35]); T3=cKDTree(np.c_[hv[v_]*w_,eh_[v_]*6]); o[g]=v_[T3.query(np.c_[x[g]*w_,h[g]*6])[1]]
+    return o.reshape(p.shape[:2])
+for full,ne,wd_ in ((False,800,(.10,.17)),(True,140,(.07,.12))): e2=np.concatenate([earhair(ne,sd,91+7*full,full) for sd in (1,-1)]); cards(e2,rg.uniform(*wd_,len(e2)),rg.choice([6,6,6,15],len(e2)) if full else np.full(len(e2),15),6,.35,drape=False,ride=earride); stats['ear strands' if full else 'ear fuzz']=len(e2)
+onear=~np.isnan(eh_)&(eh_>.06)&(eh_<1.05); ar=np.linalg.norm(nf_,axis=1)/2; tc=hv[tr_].mean(1); tn=nS[tr_].mean(1); tn/=np.maximum(np.linalg.norm(tn,axis=1,keepdims=True),1e-9); tin=inner[tr_].any(1); tear=onear[tr_].all(1)
 lstrip=[]
 def scatter(m,n):
     t_=np.nonzero(m)[0]; t_=fr.choice(t_,n,p=ar[t_]/ar[t_].sum()); b_=fr.dirichlet((1,1,1),n); return (hv[tr_[t_]]*b_[...,None]).sum(1),tn[t_]
