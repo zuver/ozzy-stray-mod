@@ -57,6 +57,7 @@ USED=np.zeros(16,int)      # how many cards use each kind of lock
 POS=np.argsort([0,1,2,3,4,15,7,14, 6,12,8,9,10,11,5,13])      # where atlas.py puts each kind of lock
 CHK=([19.5,20.25,21,21.75,22.5,23.25,24,24.75,25.5,26.25,27],[.4,.3,.2,.1,.1,.3,.80,.85,1.15,1.35,.3],[6.8,6.7,6.5,6.35,6.25,6.2,6.2,6.2,6.15,6.1,5.95])      # height, how far the fur moves out, how far out it may reach (cm)
 EH0=np.nan_to_num(HW.earh(D['co'])[0],nan=0.)
+EAK=np.nonzero((P-HM)[:,2]>24.5)[0]; EAT=cKDTree(P[EAK])      # the skin of his crown and ears
 # single hairs can ask for a tone: each then shows the narrow strip of the forehead texture (slot 5) closest to it
 _ta=np.asarray(Image.open(R+'/build/tex/Moustache_D.png').convert('RGBA'),float)/255; _h,_w=_ta.shape[0]//2,_ta.shape[1]//8; _tc=_ta[POS[5]//8*_h:(POS[5]//8+1)*_h,POS[5]%8*_w:(POS[5]%8+1)*_w][int(.25*_h):int(.85*_h)]; TW_=int(.11*_w)
 _x=np.arange(int(.10*_w),int(.90*_w)-TW_); _cv=np.array([(_tc[:,k:k+TW_,3]>.4).mean() for k in _x]); _ll=np.where(_tc[...,:3]<=.04045,_tc[...,:3]/12.92,((_tc[...,:3]+.055)/1.055)**2.4)@np.array([.2126,.7152,.0722]); _tl=np.array([(_ll[:,k:k+TW_]*_tc[:,k:k+TW_,3]).sum()/max(_tc[:,k:k+TW_,3].sum(),1) for k in _x]); _g=_cv>np.percentile(_cv,35); _x,_tl=_x[_g]/_w,_tl[_g]; print('hair tones to pick from %.3f to %.3f'%(_tl.min(),_tl.max()))
@@ -83,9 +84,9 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
         if st.any():
             ear_=np.abs(r_[st][:,1])>1.6; g_=np.where(ear_[:,None],np.array([-.35,0,1.]),np.array([-1.,0,-.1])); g_=g_-(g_*nk[st]).sum(1)[:,None]*nk[st]; g_/=np.maximum(np.linalg.norm(g_,axis=1),1e-6)[:,None]; g_=g_+.10*nk[st]+rg.normal(size=g_.shape)*.07; l_=np.minimum(el[st],np.where(ear_,.34,.8)); tt=np.linspace(0,1,seg+1)[None,:,None]; new_=c[st][:,:1]+.02*nk[st][:,None]+g_[:,None]*l_[:,None,None]*tt
             far_=kp0.query(new_[:,-1])[0]>.30; new_[far_]=new_[far_][:,:1]+(new_[far_]-new_[far_][:,:1])*.4; c[st]=new_; wid=np.asarray(wid).copy(); wid[st]=np.minimum(wid[st],np.where(ear_,.15,.26)); print('  laid along the ear',int(st.sum()))
-    rk_=EH0[k]; rj_=np.nonzero((rk_>.30)&np.isin(cell,(0,1,2,3,4,7,14)))[0] if seg<9 else []      # the fur on his ears is short, fine and dense, so the rim is a clean edge
+    rk_=EH0[k]; rj_=np.nonzero((rk_>.04)&np.isin(cell,(0,1,2,3,4,7,14)))[0] if seg<9 else []      # the fur on his ears is short, fine and dense, so the rim is a clean edge
     if len(rj_):
-        l_=np.linalg.norm(np.diff(c[rj_],axis=1),axis=2).sum(1); f_=np.minimum(np.interp(rk_[rj_],[.30,.55,1.],[.50,.28,.15])/np.maximum(l_,1e-6),1); c=c.copy(); c[rj_]=c[rj_][:,:1]+(c[rj_]-c[rj_][:,:1])*f_[:,None,None]; wid=np.broadcast_to(np.asarray(wid,float),(len(c),)).copy(); wid[rj_]=np.minimum(wid[rj_],np.interp(rk_[rj_],[.30,.55,1.],[.16,.10,.06]))
+        l_=np.linalg.norm(np.diff(c[rj_],axis=1),axis=2).sum(1); f_=np.minimum(np.interp(rk_[rj_],[.04,.30,.55,1.],[.75,.50,.28,.15])/np.maximum(l_,1e-6),1); c=c.copy(); c[rj_]=c[rj_][:,:1]+(c[rj_]-c[rj_][:,:1])*f_[:,None,None]; wid=np.broadcast_to(np.asarray(wid,float),(len(c),)).copy(); wid[rj_]=np.minimum(wid[rj_],np.interp(rk_[rj_],[.04,.30,.55,1.],[.13,.11,.09,.06]))
     if seg<9 and roll<.45:      # the outline of his cheeks: 6.1 cm to each side from the eyes down to the jaw, measured in front photos, then out into the ruff
         r_=c-HM; w_=ss(11.5,14.0,r_[...,0])*ss(23.4,21.2,r_[...,0])*ss(2.4,5.2,np.abs(r_[...,1])); c=c.copy(); c[...,1]+=np.sign(r_[...,1])*w_*np.interp(r_[...,2],CHK[0],CHK[1])
         l_=np.abs(c[...,1]-HM[1]); l0_=l_[:,:1]; m_=np.interp(r_[...,2],CHK[0],CHK[2])-.12+rg.normal(0,.20,len(c))[:,None]; on_=(l_>m_)&(r_[...,0]>13.5)&(r_[...,2]>19)&(r_[...,2]<27.2); s_=np.where(on_,(m_-l0_)/np.maximum(l_-l0_,1e-3),1).min(1).clip(.12,1); c[...,1]=c[:,:1,1]+(c[...,1]-c[:,:1,1])*s_[:,None]      # a hair that would reach too far flares less, whole
@@ -102,6 +103,9 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
     if tone is not None: xt_=_x[np.argsort(np.abs(np.asarray(tone)[:,None]-_tl[None]),1)[np.arange(m),urg.integers(0,5,m)]]; u0,u1=(ce%8+xt_)/8,(ce%8+xt_+TW_/_w)/8
     u0,u1=np.where(mir,u1,u0),np.where(mir,u0,u1); vv=(ce//8)[:,None]*.5+.5*(.022+.956*np.linspace(0,1,seg+1))[None]; uvv=np.stack([np.stack([np.repeat(u0[:,None],seg+1,1),1-vv],2),np.stack([np.repeat(u1[:,None],seg+1,1),1-vv],2)],2).reshape(-1,2)
     CV.append(v); CF.append(F_+cnv); CU.append(uvv[F_]); wc=W[ride(np.stack([c[...,1]-hs[1],hs[0]-c[...,0],c[...,2]-hs[2]],2))].copy() if callable(ride) else np.repeat((W[k] if ride is None else W[ride])[:,None],seg+1,1)
+    fk=np.nonzero((r0e_[:,2]>25.5)&(np.abs(r0e_[:,1])>.8)&(r0e_[:,0]<24.5))[0] if seg<9 and flow is None and ride is None else []
+    if len(fk):      # near his ears every hair moves with the skin it lies over, so none is left standing when he turns or folds them
+        near_=W[EAK[EAT.query(c[fk],k=3,workers=-1)[1]]].mean(2); b_=ss(0,.6,np.linspace(0,1,seg+1))[None,:,None]; wc[fk]=trim((wc[fk]*(1-b_)+near_*b_).reshape(-1,NB)).reshape(len(fk),seg+1,NB)
     if flow is not None:      # long fur moves with the body it lies on, so locks do not spike when he curls up
         fk=np.nonzero(flow)[0]; near_=np.zeros_like(wc[fk])
         for s_ in range(1,seg+1): kk_=TRK[TRT.query(c[fk,s_],k=6,workers=-1)[1]]; near_[:,s_]=W[kk_].mean(1)
