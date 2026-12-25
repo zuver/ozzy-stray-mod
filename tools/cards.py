@@ -224,6 +224,7 @@ def plume(g,dt,seed):
     k=.55*lim; h2=np.where(h>k,k+(lim-k)*(1-np.exp(-(h-k)/(lim-k))),h); g=g.copy(); g[:,1:]=(v+(c-v)*(h2/np.maximum(h,1e-6)).reshape(-1,1)).reshape(len(g),-1,3)
     for _ in range(2): g[:,1:-1]=(g[:,:-2]+2*g[:,1:-1]+g[:,2:])/4
     return g
+ll_=np.linalg.norm(np.diff(gB,axis=1),axis=2).sum(1); cp_=np.where(tail[i]|bibz[i],99.,7.6*np.exp(np.random.default_rng(1202).normal(0,.07,len(i)))); print('coat hairs over the length limit',int((ll_>cp_).sum()),'of',len(i),'longest %.1f'%ll_[~tail[i]&~bibz[i]].max()); gB=gB[:,:1]+(gB-gB[:,:1])*np.minimum(1,cp_/np.maximum(ll_,1e-6))[:,None,None]      # no single hair of his shoulders reaches past the rest of the coat
 wB=np.where(bibz[i],.105,np.where(tail[i],np.interp(dt_,[0,9],[.20,.36]),.50))*rg.uniform(.7,1.3,len(i)); fB=(q[i,1]<9)&~tail[i]
 # where his bib meets the black no two hairs end together: the black ones are fine and of every length (7943, 7997)
 bk_=bibz[i]&~white[i]&(q[i,1]<-12)&(q[i,2]>12.5); wt_b=cKDTree(q[i][bibz[i]&white[i]]); db_=np.full(len(i),9.); db_[bk_]=wt_b.query(q[i][bk_])[0]; be_=db_<1.3; bs_=np.random.default_rng(101); ln_=lambda g:np.linalg.norm(np.diff(g,axis=1),axis=2).sum(1); sc_=np.where(be_,np.minimum(np.exp(bs_.normal(-.05,.42,len(i))).clip(.45,1.7),bs_.uniform(2.6,4.6,len(i))/ln_(gB)),1)[:,None,None]; gB=gB[:,:1]+(gB-gB[:,:1])*sc_; wB=np.where(be_,wB*bs_.uniform(.45,.95,len(i)),wB); ce=np.where(be_&(bs_.random(len(i))<.75),14,ce)
