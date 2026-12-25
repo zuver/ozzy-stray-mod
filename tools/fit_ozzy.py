@@ -89,9 +89,10 @@ for q in (1,-1): PL,k_=eyerim.clear(PL,TL,ball_[ball_[:,1]*q>0],hs,q); TL,UL,ML=
 WL=trim(eyerim.lidweights(PL,WL,six,hs))
 add(PL,TL,UL,ML,WL)
 def one(n,b): w=np.zeros((n,NB)); w[:,six[b]]=1; return w
+# Stray leaves his mouth 3 mm open when he curls up: his fangs sit high while it is shut and come down with his jaw, so they only show when he opens it
 for n,b,uv in (('teethU','upTeeth_JNT',(1200/2048,1-100/2048)),('teethL','jaw_JNT',(1200/2048,1-100/2048)),('tongue','tongue_FK_02_JNT',(1350/2048,1-100/2048))):
-    f=PT[n+'_f']; v=rot(PT[n].astype(float))+hs; c=v.mean(0); r=np.ptp(v,axis=0).max(); u=np.array(uv)+(v[:,[0,1]]-c[[0,1]])/r*.02
-    w=one(len(v),b)
+    f=PT[n+'_f']; v=rot(PT[n].astype(float))+hs+{'teethU':(.4,0,.95),'teethL':(-.1,0,-.35)}.get(n,(0,0,0)); c=v.mean(0); r=np.ptp(v,axis=0).max(); u=np.array(uv)+(v[:,[0,1]]-c[[0,1]])/r*.02
+    w=one(len(v),b) if n!='teethU' else .4*one(len(v),b)+.6*one(len(v),'jaw_JNT')
     if n=='tongue':
         tj=[six[f'tongue_FK_0{i}_JNT'] for i in (1,2,3,4)]; xs=np.linspace(v[:,0].min(),v[:,0].max(),4); w=np.zeros((len(v),NB)); [w.__setitem__((slice(None),tj[i]),np.interp(v[:,0],xs,np.eye(4)[i])) for i in range(4)]
     add(v,f,u[f],1,w)
