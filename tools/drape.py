@@ -46,7 +46,9 @@ def fit(S,B,IB,WB,BF,line,I0,W0,I1,W1,locks=2400,per=6,keep=.1,most=40,seed=77):
         A=np.concatenate([A,np.full((1,len(bn)),300.*r),keep*2.*r*np.eye(len(bn))]); y=np.r_[y,300.*r,keep*2.*r*now_[i][bn]]; w=nnls(A,y)[0]; R[i,bn]=w/w.sum(); m=len(y0); err[i]=np.abs(A[:m]@w-y[:m]).mean(),np.abs(y0-y[:m]).mean()
     print('long fur hung in %d poses: %d locks, tips miss their place by %.2f cm on average, before %.2f'%(len(POSES),len(c),err[:,0].mean(),err[:,1].mean()))
     need=ss(.10,.35,err[:,1]-err[:,0]); print('locks that hung in the wrong place: %.0f%%'%(100*(need>.5).mean()))
-    d,j=cKDTree(c).query(key,k=6,workers=-1); w=np.exp(-(d/np.maximum(d[:,2:3],1e-6))**2); w/=w.sum(1,keepdims=True); X=np.einsum('nk,nkb->nb',w,R[j]); q=np.argsort(-X,1)[:,:8]; x=np.take_along_axis(X,q,1); return q,x/x.sum(1,keepdims=True),(w*need[j]).sum(1)
+    d,j=cKDTree(c).query(key,k=6,workers=-1); w=np.exp(-(d/np.maximum(d[:,2:3],1e-6))**2); w/=w.sum(1,keepdims=True); q,x=[],[]
+    for a in range(0,len(j),8000): X=np.einsum('nk,nkb->nb',w[a:a+8000],R[j[a:a+8000]]); q.append(np.argsort(-X,1)[:,:8]); x.append(np.take_along_axis(X,q[-1],1))
+    q,x=np.concatenate(q),np.concatenate(x); return q,x/x.sum(1,keepdims=True),(w*need[j]).sum(1)
 def standing(p,Iold,Wold,Inew,Wnew,S):
     """points to model so that, carried by the new weights, he stands exactly as he did with the old ones"""
     M=moves(S,*POSES[0][:2]); want=put(p,Iold,Wold,M); T=np.zeros((len(p),3,4))
@@ -59,7 +61,7 @@ def apply(S,V,CN,WW,CB,CI,BF,sunk=.35):
         if sg>9: continue
         i=CB+a+np.arange(m*(sg+1)*2).reshape(m,sg+1,2); r,t=V[i[:,0]].mean(1),V[i[:,-1]].mean(1); L=np.linalg.norm(t-r,axis=1); k=np.nonzero((L>1.6)&(r[:,0]<13)&(r[:,2]>6))[0]; k=k[~bad[WW[i[k,0,0]].argmax(1)]] if len(k) else k
         if not len(k): continue
-        for k in np.array_split(k,len(k)//8000+1):      # 8000 hairs at a time, for the sake of memory
+        for k in np.array_split(k,len(k)//4000+1):      # 4000 hairs at a time, for the sake of memory
             x=V[i[k]].mean(2); g=T*sg; b=np.floor(g).astype(int).clip(0,sg-1); f=(g-b)[None,:,None]; K.append((i[k],sg,x[:,b]*(1-f)+x[:,b+1]*f,*top(WW[i[k,0,0]]),*top(WW[i[k,-1,0]]),ss(13,10.5,r[k,0])*ss(1.6,2.3,L[k])))
     line,I0,W0,I1,W1,am=[np.concatenate([k[j] for k in K]) for j in (2,3,4,5,6,7)]; B=V[:CB].astype(float); IB,WB=top(WW[:CB]); q,x,need=fit(S,B,IB,WB,BF,line,I0,W0,I1,W1); am=am*need
     Ms=[moves(S,a,k) for a,k,_ in POSES]; M=Ms[0]; Ms.append(np.tile(np.eye(3,4)[None],(nb,1,1))); out=np.nonzero(np.linalg.norm(normals(B,BF),axis=1)>.5)[0]; SK=[]      # the last one is the model pose

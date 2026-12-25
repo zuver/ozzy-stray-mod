@@ -139,7 +139,7 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
             near_=np.zeros_like(wc[fk])
             for s_ in range(1,seg+1): kk_=TTK[TTT.query(c[fk,s_],k=6,workers=-1)[1]]; near_[:,s_]=W[kk_].mean(1)
             wc[fk]=trim((wc[fk]*(1-b_)+near_*b_).reshape(-1,NB)).reshape(len(fk),seg+1,NB); print('  tail fur that follows the tail',len(fk))
-    CWt.append(np.repeat(wc.astype('f4'),2,1).reshape(-1,NB)); CN.append(nn); CI.append((cnv,m,seg)); cnv+=len(v)
+    CWt.extend(wc[a_:a_+5000].astype("f4").reshape(-1,NB) for a_ in range(0,m,5000)); CN.append(nn); CI.append((cnv,m,seg)); cnv+=len(v)
 def lit(to,keep,on=None):      # shade the last hairs as if they faced this way more than their skin does: under his chin the skin looks straight down and white fur would come out black
     w=1. if on is None else on(CV[-1])[:,None]; CN[-1]=CN[-1]*(1-w*(1-keep))+np.array(to)*w; CN[-1]/=np.linalg.norm(CN[-1],axis=-1,keepdims=True)
 def rounded(l,amt,steep=0.):      # light falls across a lock as across anything round: hairs on one side of it face that way. shaded like the skin beneath, locks of one colour cannot be told apart
