@@ -56,7 +56,7 @@ def inopening(c,g=0.):
 crg=np.random.default_rng(57)
 USED=np.zeros(16,int)      # how many cards use each kind of lock
 POS=np.argsort([0,1,2,3,4,6,7,14, 15,12,8,9,10,11,5,13])      # where atlas.py puts each kind of lock
-CHK=([19.5,20.25,21,21.75,22.5,23.25,24,24.75,25.5,26.25,26.9,27.5,28.2,29.2],[.4,.3,.2,.1,.3,.70,1.05,1.15,1.70,2.05,1.80,.55,0,0],[6.8,6.7,6.5,6.35,6.25,6.25,6.3,6.35,6.35,6.25,6.05,5.55,5.15,5.05])      # height, how far the fur moves out, how far out it may reach (cm)
+CHK=([19.5,20.25,21,21.75,22.5,23.25,24,24.75,25.5,26.25,26.9,27.5,28.2,29.2],[.4,.3,.2,.1,.3,.60,.80,.80,1.15,1.75,1.90,.65,0,0],[6.8,6.7,6.5,6.35,6.25,6.25,6.3,6.35,6.35,6.25,6.05,5.55,5.15,5.05])      # height, how far the fur moves out, how far out it may reach (cm)
 EH0=np.nan_to_num(HW.earh(D['co'])[0],nan=0.)
 EAK=np.nonzero((P-HM)[:,2]>24.5)[0]; EAT=cKDTree(P[EAK])      # the skin of his crown and ears
 # single hairs can ask for a tone: each then shows the narrow strip of its texture closest to it (slot 5 runs from cream to black, slot 15 from tan to black)
@@ -297,7 +297,7 @@ def furrow(amt,steep):      # shade the last hairs lock by lock; cards() may hav
 # from his brow up the fur parts and fans out toward the ears, further on his left (7943, 2975)
 fh_=np.nonzero(okh&head&~stk&(q[:,2]>26.8)&(q[:,1]<-15.5)&(np.abs(q[:,0])<3.4))[0]; fx_=q[fh_][:,0]-.05; an_=np.radians(np.where(fx_>0,35.,17.))*np.sign(fx_)*ss(.25,1.9,np.abs(fx_))*ss(26.8,28.0,q[fh_][:,2])+np.random.default_rng(311).normal(0,.09,len(fh_)); fn_=nS0[OUTV[OUTT.query(q[fh_])[1]]]; fd_=G0[fh_]-G0[fh_][:,:1]; am_=(an_[:,None]*np.linspace(.75,1.1,G0.shape[1])[None])[...,None]; K_=np.cross(fd_,np.broadcast_to(fn_[:,None],fd_.shape)); G0[fh_]=G0[fh_][:,:1]+fd_*np.cos(am_)+K_*np.sin(am_)+fn_[:,None]*(fd_*fn_[:,None]).sum(2,keepdims=True)*(1-np.cos(am_)); d_=G0[fh_][:,-1]-G0[fh_][:,0]; print('brow fan: lean to his left %.2f, to his right %.2f'%((d_[fx_>1.5][:,0]/np.linalg.norm(d_[fx_>1.5],axis=1)).mean(),(d_[fx_<-1.5][:,0]/np.linalg.norm(d_[fx_<-1.5],axis=1)).mean()))
 # between eye and ear his fur is short and lies back flat, level with the edge of the ear; only from the eyes down does it widen into the cheeks (2975, 7943, 7997)
-tp_=np.nonzero(okh&head&~stk&(q[:,2]>25.8)&(q[:,2]<29.8)&(np.abs(q[:,0])>2.4)&(q[:,1]>-23.4)&(q[:,1]<-15.8))[0]; r_=q[tp_]; a_=ss(26.3,27.3,r_[:,2])*ss(29.8,29.2,r_[:,2])*ss(2.4,3.2,np.abs(r_[:,0]))*ss(-23.4,-22.4,r_[:,1])*ss(-15.8,-17.0,r_[:,1]); d_=G0[tp_]-G0[tp_][:,:1]; d_[...,2]*=1-.75*a_[:,None]*(d_[...,2]>0); l_=np.linalg.norm(np.diff(d_,axis=1),axis=2).sum(1); f_=np.minimum(1,np.random.default_rng(1303).uniform(.9,1.6,len(tp_))/np.maximum(l_,1e-6)); G0[tp_]=G0[tp_][:,:1]+d_*(1+(f_-1)*a_)[:,None,None]; print('temples',len(tp_),'length %.2f to %.2f cm'%(l_[a_>.5].mean(),(l_*f_)[a_>.5].mean()))
+tp_=np.nonzero(okh&head&~stk&(q[:,2]>25.8)&(q[:,2]<29.8)&(np.abs(q[:,0])>2.4)&(q[:,1]>-23.4)&(q[:,1]<-15.8))[0]; r_=q[tp_]; a_=ss(26.8,27.6,r_[:,2])*ss(29.8,29.2,r_[:,2])*ss(2.4,3.2,np.abs(r_[:,0]))*ss(-23.4,-22.4,r_[:,1])*ss(-15.8,-17.0,r_[:,1]); d_=G0[tp_]-G0[tp_][:,:1]; d_[...,2]*=1-.75*a_[:,None]*(d_[...,2]>0); l_=np.linalg.norm(np.diff(d_,axis=1),axis=2).sum(1); f_=np.minimum(1,np.random.default_rng(1303).uniform(.9,1.6,len(tp_))/np.maximum(l_,1e-6)); G0[tp_]=G0[tp_][:,:1]+d_*(1+(f_-1)*a_)[:,None,None]; print('temples',len(tp_),'length %.2f to %.2f cm'%(l_[a_>.5].mean(),(l_*f_)[a_>.5].mean()))
 # his cheeks, neck and nape: the hairs that grow around one spot draw together into a pointed tuft, with deep black between the tufts; combed evenly the side of his head is one smooth surface that turns grey in the light (3894, 6536)
 tr2,tr3=np.random.default_rng(1302),np.random.default_rng(1304); tz_=q[okh&~white&~leg&~tail&(qy>-22.6)&(qy<-7)&(qz>14.5)&(qz<28.4)]; tz_=tz_[np.unique(np.round(tz_/.3).astype(int),axis=0,return_index=True)[1]]; fr_=tz_[:,1]<-16.5
 def spots(z,n):
@@ -382,6 +382,14 @@ lp_,ln_p=evenly((tc[:,2]<10.8)&(tc[:,2]>1.5)&(paws.zone(tc)<.6)&(np.abs(tc[:,1])
 g_=tuft(lp_,ln_p,fl_,fr.uniform(.80,1.35,len(lp_))*hz_,fr.uniform(.85,1.50,len(lp_)),.42,.18)
 for w_,c_ in ((True,[9,9,10,10,8]),(False,[0,1,14,14,4])): k_=int((wh_==w_).sum()); cards(g_[wh_==w_],fr.uniform(.07,.13,k_),fr.choice(c_,k_),4,.25,nmix=.93,drape=False,over=.10); w_ and lit([0,0,.45],1.)
 stats['leg plush']=len(g_)
+# at the edge of his cheeks the fur of his face ends in layered pointed tips that droop a little; without them the darker fur behind it draws a smooth round outline (7997, 2975)
+def cheektips():
+    keep=[(x,x.bit_generator.state) for x in (rg,crg,urg,fr)]; r=np.random.default_rng(1401); c,n=evenly((np.abs(tc[:,0])>3.2)&(tc[:,1]>-21.8)&(tc[:,1]<-16.2)&(tc[:,2]>23.0)&(tc[:,2]<27.5)&~tin&~tear,260); z=c[:,2]+np.interp(c[:,2],[24,26.3,27.3],[-.45,-.22,.05])+r.normal(0,.10,len(c))
+    w=np.interp(z,[23.2,24.,24.8,25.5,26.3,26.7,27.,27.4,27.9],[5.60,5.70,5.74,5.72,5.64,5.52,5.40,5.12,4.95])+r.uniform(-.20,.40,len(c)); k=w>np.abs(c[:,0])+.35; c,n,z,w=c[k],n[k],z[k],w[k]      # how wide he is at each height in the front photos
+    m=len(c); o=np.repeat(np.arange(m),18); h=len(o); j=r.normal(0,.17,(h,3)); j-=(j*n[o]).sum(1)[:,None]*n[o]; p=c[o]+j-.03*n[o]; e=np.stack([np.sign(c[:,0])*w,c[:,1]+r.uniform(.45,1.25,m),z],1)[o]+r.normal(0,.06,(h,3)); e=p+(e-p)*r.uniform(.62,1.06,h)[:,None]
+    l=np.linalg.norm(e-p,axis=1)[:,None]; q_=p+(e-p)*.5+n[o]*.16*l+[0,0,.05]; t=np.linspace(0,1,10)[None,:,None]; g=(1-t)**2*p[:,None]+2*t*(1-t)*q_[:,None]+t**2*e[:,None]
+    cards(g,r.uniform(.032,.058,h),r.choice([14,14,14,4,0,1],m)[o],5,.50,nmix=.88,drape=False,taper=([0,.4,1],[.9,1,.42])); rounded(o,.7); stats['cheek tips']=h; print('cheek tips',m); [setattr(x.bit_generator,'state',y) for x,y in keep]      # what is drawn after them stays as it was
+cheektips()
 # the outline of his crown fades out in soft fuzz
 cz=hm&(tc[:,2]>27.3)&(np.abs(tc[:,0])<3.1)&(tn[:,2]>.25); cp,cn_=scatter(cz,1500); nn_=hr_[cKDTree(q[hr_]).query(cp,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fl_/=np.maximum(np.linalg.norm(fl_,axis=1,keepdims=True),1e-6)
 cu=tuft(cp,cn_,fl_,fr.uniform(.30,1.0,len(cp)),fr.uniform(.35,1.15,len(cp)),.55,.32); cards(cu,fr.uniform(.030,.040,len(cp)),np.full(len(cp),15),6,.5,nmix=.9,drape=False,taper=([0,.5,1],[1,.8,.35]),tone=fr.uniform(.0032,.0055,len(cp)),face=np.tile([0.,-1.,.25],(len(cp),1))); stats['crown fuzz']=len(cp)
