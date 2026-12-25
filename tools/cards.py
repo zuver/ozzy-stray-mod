@@ -423,16 +423,18 @@ cards(tuft(gp_,gn_,gw_+fr.normal(0,.13,gw_.shape),fr.uniform(.40,.95,n_),fr.unif
 # silver curls under his jaw, where the black of his chin meets the bib (7997, 7943)
 cu_,cn2=scatter((np.abs(tc[:,0]+.3)<2.3)&(tc[:,1]>-23.2)&(tc[:,1]<-19.5)&(tc[:,2]>20.2)&(tc[:,2]<21.7)&(tn[:,2]<.1)&~tin,34); n_=len(cu_); cg_=tuft(cu_,cn2,np.stack([fr.normal(0,.5,n_),np.full(n_,-.55),np.full(n_,-.75)],1),fr.uniform(.9,2.1,n_),fr.uniform(.10,.45,n_),.25); t_=np.linspace(0,1,10)[None]; ph_=fr.uniform(0,6.28,n_)[:,None]; a_c=fr.uniform(.08,.26,n_)[:,None]; w_c=fr.uniform(4,8,n_)[:,None]
 cg_[...,0]+=a_c*t_*np.sin(w_c*t_+ph_); cg_[...,2]+=.7*a_c*t_*np.cos(w_c*t_+ph_)-.25*t_**2; cards(cg_,fr.uniform(.011,.019,n_),np.full(n_,5),9,.2,nmix=.95,lift=.05,drape=False,tone=np.exp(fr.uniform(np.log(.026),np.log(.10),n_))*np.where(cu_[:,0]<-.3,.45,1.)); lit([.50,.10,.25],.6); stats['jaw curls']=n_
+fr_main=fr; fr=np.random.default_rng(905)      # his chin and throat have numbers of their own
 lp3,ln3=scatter(sm_|((LS.streak(tc)>.06)&(tn[:,1]<.6)&~tin),2600); lp3k=LS.streak(lp3)>fr.uniform(.07,.62,len(lp3)); lp3,ln3=lp3[lp3k],ln3[lp3k]; ls3=LS.streak(lp3)
 ls_=tuft(lp3,ln3,LS.flow(lp3)+[.35,0,0]*(lp3[:,1:2]<-22.85)+fr.normal(0,.20,(len(lp3),3)),fr.uniform(.20,.50,len(lp3)),fr.uniform(.05,.20,len(lp3)),.12)
 jv_=np.nonzero(W[:,six['jaw_JNT']]>.85)[0]; print('jaw vertices',len(jv_)); fj_=lp3[:,1]<-22.85      # its front piece rides on the lower jaw, so it stays whole when his mouth opens; the rest lies on the skin below
-dn_=.24+.76*np.maximum(ss(21.70,21.10,lp3[:,2]),~fj_); co_=ls3+fr.normal(0,.14,len(ls3))>.66      # white in the middle; toward its edge cream, then tan and brown (7943, 8722, 2975)
+fw_=-ln3[:,1]; dn_=.20+.80*np.maximum(ss(.62,.30,fw_),~fj_); print('lip strip facing forward',np.percentile(fw_[fj_],[10,50,90]).round(2),'white at full strength %.0f%%'%(100*(dn_>.85).mean())); co_=ls3+fr.normal(0,.14,len(ls3))>.66      # white in the middle; toward its edge cream, then tan and brown (7943, 8722, 2975)
 for k_ in (fj_,~fj_):
     rd3=jv_[cKDTree(D['co'][jv_]).query(lp3)[1]] if k_ is fj_ else None
-    for c_,m_ in ((13,k_&co_&(fr.random(len(co_))<.12*(dn_>.85))),(5,k_&co_),(15,k_&~co_)):
+    dk_=fr.random(len(co_))<.30*(1-ss(.45,.95,dn_))+.06      # dark hairs run through its front end, so from the front it is only a soft wisp; from the side and below it is white (1171)
+    for c_,m_ in ((13,k_&co_&~dk_&(fr.random(len(co_))<.12*(dn_>.85))),(5,k_&co_&~dk_),(15,k_&~co_&~dk_),(4,k_&dk_)):
         n_=int(m_.sum())
         if not n_: continue
-        tn3=None if c_==13 else np.exp(fr.uniform(np.log(.05),np.log(.27),n_))*dn_[m_] if c_==5 else (.15*dn_[m_]*(ls3[m_]/.62).clip(.05,1)**1.8*np.exp(fr.normal(0,.40,n_))).clip(.0085,.18); cards(ls_[m_],fr.uniform(.011,.021,n_),np.full(n_,c_),3,.15,nmix=.93,lay=.7,lift=.10,drape=False,ride=None if rd3 is None else rd3[m_],tone=tn3); CN[-1]=CN[-1]+fr.normal(0,.28,(n_,1,3)).repeat(CN[-1].reshape(n_,-1,3).shape[1],1).reshape(CN[-1].shape); lit([.38,.15,.09],.75)      # each hair catches the light its own way, or they merge into one flat white shape
+        tn3=None if c_ in (13,4) else np.exp(fr.uniform(np.log(.05),np.log(.27),n_))*dn_[m_] if c_==5 else (.15*dn_[m_]*(ls3[m_]/.62).clip(.05,1)**1.8*np.exp(fr.normal(0,.40,n_))).clip(.0085,.18); cards(ls_[m_],fr.uniform(.011,.021,n_),np.full(n_,c_),3,.15,nmix=.93,lay=.7,lift=.10,drape=False,ride=None if rd3 is None else rd3[m_],tone=tn3); CN[-1]=CN[-1]+fr.normal(0,.28,(n_,1,3)).repeat(CN[-1].reshape(n_,-1,3).shape[1],1).reshape(CN[-1].shape); lit([.38,.15,.09],.75)      # each hair catches the light its own way, or they merge into one flat white shape
 stats['lip strip']=len(ls_);
 # his chin: a warmer and slightly lighter black than his cheeks, about 1.4 times as bright from game distance: a soft fringe that hides its lower edge, and fine pale hairs that curl every way (7997, 7943)
 def chinfur(n,L,up,amp,flow):
