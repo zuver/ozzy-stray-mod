@@ -134,7 +134,7 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
             near_=np.zeros_like(wc[fk])
             for s_ in range(1,seg+1): kk_=TTK[TTT.query(c[fk,s_],k=6,workers=-1)[1]]; near_[:,s_]=W[kk_].mean(1)
             wc[fk]=trim((wc[fk]*(1-b_)+near_*b_).reshape(-1,NB)).reshape(len(fk),seg+1,NB); print('  tail fur that follows the tail',len(fk))
-    CWt.append(np.repeat(wc,2,1).reshape(-1,NB)); CN.append(nn); CI.append((cnv,m,seg)); cnv+=len(v)
+    CWt.append(np.repeat(wc.astype('f4'),2,1).reshape(-1,NB)); CN.append(nn); CI.append((cnv,m,seg)); cnv+=len(v)
 def lit(to,keep,on=None):      # shade the last hairs as if they faced this way more than their skin does: under his chin the skin looks straight down and white fur would come out black
     w=1. if on is None else on(CV[-1])[:,None]; CN[-1]=CN[-1]*(1-w*(1-keep))+np.array(to)*w; CN[-1]/=np.linalg.norm(CN[-1],axis=-1,keepdims=True)
 def rounded(l,amt,steep=0.):      # light falls across a lock as across anything round: hairs on one side of it face that way. shaded like the skin beneath, locks of one colour cannot be told apart
@@ -442,6 +442,6 @@ tp_,tn_=scatter(tear&~tin&(eh_[tr_].min(1)>.80),230); n_=len(tp_); sd_=np.where(
 to_=ou_+ax_*.55+fr.normal(0,.10,(n_,3)); to_/=np.linalg.norm(to_,axis=1,keepdims=True); L_=fr.uniform(.18,.52,n_)*np.interp((ou_@ax_),[.2,.95],[.55,1.15]); tw_=np.linspace(0,1,10)[None,:,None]
 g_=((tp_-.03*tn_)*mr_)[:,None]+(to_*L_[:,None])[:,None]*tw_+(ax_*.10*L_[:,None])[:,None]*tw_**2; g_=g_*mr_[:,None]
 cards(g_,fr.uniform(.012,.021,n_),np.full(n_,15),4,.5,nmix=.9,drape=False,ride=earride,tone=fr.uniform(.0045,.012,n_),face=earface(g_),taper=([0,.6,1],[1,.8,.3])); stats['ear tip hairs']=len(tp_); print('ear skin triangles outside',int((tear&~tin).sum()),'inside',int((tear&tin).sum()))
-CV,CF,CU,CWt,CN=map(np.concatenate,(CV,CF,CU,CWt,CN)); print('cards',stats,'tris',len(CF))
+CV,CF,CU,CN=map(np.concatenate,(CV,CF,CU,CN)); print('cards',stats,'tris',len(CF))
 import os
 print('cards per kind of lock',dict(enumerate(USED.tolist())))

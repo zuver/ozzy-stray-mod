@@ -107,9 +107,10 @@ for k in (2,3):      # Stray's own eyeballs and whiskers, moved to Ozzy's face
         for q in (1,-1): m=v[:,1]*q>0; rv,rf,rw=eyerim.make(PL,TL,WL,v[m],hs,q); rw=trim(eyerim.lidweights(rv,rw,six,hs)); add(rv,rf,np.broadcast_to(dk_,(len(rf),3,2)),1,rw)
         m=(v[:,1]>0)&(v[:,0]>v[v[:,1]>0][:,0].max()-.75); out,up_=v[m][:,1]-ES_.EYE[0],v[m][:,2]-hs[2]-ES_.EYE[2]; c_=np.linalg.lstsq(np.c_[out,up_,np.ones(m.sum())],uv[m],rcond=None)[0]; pu=np.linalg.solve(c_[:2].T,np.array([.5,.46])-c_[2]); np.savez(R+'/build/eyes.npz',uv=uv[m],out=out,up=up_,uvcm=np.abs(np.linalg.det(c_[:2]))**.5,pupil=pu); print('pupil sits',pu.round(3),'cm from the eye centre')
     uv[:,1]=1-uv[:,1]; add(v,f,uv[f],k,SW[a:b].astype(float))
-CB=nv; add(CV,CF,CU,4,CWt)
+CB=nv; add(CV,CF,CU,4,None); WW.pop(); WW+=CWt; CWt=None
 np.savez(R+'/build/headshift.npz',hs=hs)
-V=np.concatenate(V);F=np.concatenate(F);U=np.concatenate(U);MI=np.concatenate(MI);WW=np.concatenate(WW)
+V=np.concatenate(V);F=np.concatenate(F);U=np.concatenate(U);MI=np.concatenate(MI); w_=WW; WW=np.empty((sum(map(len,w_)),NB),'f4'); at_=0      # 250 weights a point: the largest table by far, so in the model's own precision and never twice at once
+while w_: k_=w_.pop(0); WW[at_:at_+len(k_)]=k_; at_+=len(k_)
 # ---- turn him back by the reverse of the game's idle face, so that the game shows him exactly as modelled here
 import idlepose as IP; IM=IP.moves(S); VM=V; V,CN_=IP.unpose(V,WW,IM,np.r_[np.zeros((CB,3)),CN]); CN=CN_[CB:]; P=IP.unpose(P,W,IM); print('idle pose taken out: moved at most %.2f cm, back again to within %.5f cm'%(np.linalg.norm(V-VM,axis=1).max(),np.abs(IP.pose(V,WW,IM)-VM).max()))
 import drape; drape.apply(S,V,CN,WW,CB,CI,tri[~inner[tri].any(1)])
