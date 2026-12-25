@@ -52,10 +52,10 @@ def bib(p):
     a=np.interp(z,Z,[-1.3,-2.55,-3.05,-3.30,-3.4,-3.4,-3.10,-2.40,-1.45,-.70,.15]); b=np.interp(z,Z,[-1.0,-.50,-.25,.0,.50,1.95,2.95,2.60,1.85,1.20,.30]); c,h=(a+b)/2,(b-a)/2
     return ss(.60,-.60,np.abs(x-c)-(h+.8*n*np.minimum(h,1)))*ss(.05,.3,h)*ss(-9.0,-10.5,y)
 # where the locks at the lower edge of his bib end: how far to his left, how high (7997)
-POINTS=np.array([(-3.9,10.6),(-2.75,8.9),(-1.65,8.0),(-.55,9.0),(1.6,13.2),(2.8,13.7),(4.0,14.3)])
+POINTS=np.array([(-3.9,10.6),(-2.75,8.9),(-1.65,8.0),(-.55,9.0),(.42,11.0),(1.6,13.2),(2.8,13.7),(4.0,14.3)]); WIDTH=np.array([.5,.5,.5,.5,.17,.5,.5,.5])      # one thin lock hangs by itself in the dark gap (7997)
 def biblow(x):
     """the height at which white hair ends: long at the middle of a lock, short between two"""
-    return (POINTS[:,1]+2.*(np.abs(np.asarray(x)[...,None]-POINTS[:,0])/.5)**2.2).min(-1).clip(None,15.9)
+    return (POINTS[:,1]+3.6*(np.abs(np.asarray(x)[...,None]-POINTS[:,0])/WIDTH)**1.6).min(-1).clip(None,16.6)
 def chest(p): x,y,z=p.T; return (y<-9)&(y>-23.3)&(z>11.3)&(z<21.4)
 def throat(p): x,y,z=p.T; return (y<-9)&(y>-24.4)&(z>11.3)&(z<np.where(y<-20,22.4,21.6))
 def arm(p):
