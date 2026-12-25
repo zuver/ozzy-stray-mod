@@ -59,7 +59,8 @@ def apply(S,V,CN,WW,CB,CI,BF,sunk=.35):
         if sg>9: continue
         i=CB+a+np.arange(m*(sg+1)*2).reshape(m,sg+1,2); r,t=V[i[:,0]].mean(1),V[i[:,-1]].mean(1); L=np.linalg.norm(t-r,axis=1); k=np.nonzero((L>1.6)&(r[:,0]<13)&(r[:,2]>6))[0]; k=k[~bad[WW[i[k,0,0]].argmax(1)]] if len(k) else k
         if not len(k): continue
-        x=V[i[k]].mean(2); g=T*sg; b=np.floor(g).astype(int).clip(0,sg-1); f=(g-b)[None,:,None]; K.append((i[k],sg,x[:,b]*(1-f)+x[:,b+1]*f,*top(WW[i[k,0,0]]),*top(WW[i[k,-1,0]]),ss(13,10.5,r[k,0])*ss(1.6,2.3,L[k])))
+        for k in np.array_split(k,len(k)//8000+1):      # 8000 hairs at a time, for the sake of memory
+            x=V[i[k]].mean(2); g=T*sg; b=np.floor(g).astype(int).clip(0,sg-1); f=(g-b)[None,:,None]; K.append((i[k],sg,x[:,b]*(1-f)+x[:,b+1]*f,*top(WW[i[k,0,0]]),*top(WW[i[k,-1,0]]),ss(13,10.5,r[k,0])*ss(1.6,2.3,L[k])))
     line,I0,W0,I1,W1,am=[np.concatenate([k[j] for k in K]) for j in (2,3,4,5,6,7)]; B=V[:CB].astype(float); IB,WB=top(WW[:CB]); q,x,need=fit(S,B,IB,WB,BF,line,I0,W0,I1,W1); am=am*need
     Ms=[moves(S,a,k) for a,k,_ in POSES]; M=Ms[0]; Ms.append(np.tile(np.eye(3,4)[None],(nb,1,1))); out=np.nonzero(np.linalg.norm(normals(B,BF),axis=1)>.5)[0]; SK=[]      # the last one is the model pose
     for m in Ms: b=put(B,IB,WB,m); SK.append((b[out],normals(b,BF)[out],cKDTree(b[out])))
