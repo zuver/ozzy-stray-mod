@@ -49,7 +49,7 @@ def white(p):
 def bib(p):
     """how white his throat and chest are, traced from 7997 on a centimetre grid: a point under the chin that widens to about 5 cm some 3 cm below it (2975, 8722); on his left it stops halfway down, on his right it keeps its width almost to the forelegs"""
     x,y,z=p.T; n=noise(p,1.1)*.5+noise(p,2.6)*.35; Z=[10.8,11.6,12.6,14.0,15.4,16.4,17.7,18.8,19.7,20.3,20.8]
-    a=np.interp(z,Z,[-1.2,-2.25,-2.65,-2.85,-2.9,-2.9,-2.60,-1.75,-.90,-.38,.22]); b=np.interp(z,Z,[-1.0,-.50,-.25,.0,.45,1.75,2.60,1.90,1.25,.85,.22]); c,h=(a+b)/2,(b-a)/2
+    a=np.interp(z,Z,[-1.3,-2.55,-3.05,-3.30,-3.4,-3.4,-3.10,-2.40,-1.45,-.70,.15]); b=np.interp(z,Z,[-1.0,-.50,-.25,.0,.50,1.95,2.95,2.60,1.85,1.20,.30]); c,h=(a+b)/2,(b-a)/2
     return ss(.60,-.60,np.abs(x-c)-(h+.8*n*np.minimum(h,1)))*ss(.05,.3,h)*ss(-9.0,-10.5,y)
 # where the locks at the lower edge of his bib end: how far to his left, how high (7997)
 POINTS=np.array([(-3.15,9.5),(-2.1,8.8),(-1.1,9.1),(-.15,8.7),(1.75,13.4),(2.9,13.8),(3.85,14.4)])
