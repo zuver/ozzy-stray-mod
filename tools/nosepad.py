@@ -25,9 +25,10 @@ def paint(img,base,final):
     import eyeshape as ES; w=final(x,z); tr=gf(ES.inpoly(np.abs(w[...,0])-ES.EYE[0],w[...,2]-ES.EYE[2],ES.TEAR,.06).astype(float),.03*n/(X1-X0))[...,None]; print('tear corner texels on the nose patch',int((tr>.5).sum())); c=c+(np.array([.185,.160,.155])-c)*tr      # the tear corners reach onto this patch
     c=c*(1-.7*np.clip(wide*1.3,0,1)*(1-lea)*(z<24.25)[...,None])                       # shadow where leather meets fur
     up=ss(23.55,24.12,z)[...,None]; crest=np.exp(-((z-np.interp(np.abs(x),[0,.3,.6,.85],[24.12,24.10,24.05,23.95]))/.06)**2)[...,None]; peb=gf(r.normal(size=(n,n)),1.6); peb=(peb/peb.std())[...,None]
-    col=np.array([.277,.250,.232])*(1-up)+np.array([.327,.296,.275])*up+crest*np.array([.046,.042,.039]); col=col*(1+.035*peb)
+    col=np.array([.372,.360,.366])*(1-up)+np.array([.306,.296,.302])*up+crest*np.array([.024,.023,.023])      # neutral charcoal; the strip between the nostrils faces down, so it is painted lighter to come out dark grey instead of black (3984, 7943, 7997)
+    col=col*(1+.035*peb)
     fade=ss(24.46,24.20,z)[...,None]; c=c+(col-c)*lea*(.35+.65*fade)
-    c=c*(1-.95*nos); groove=(np.exp(-(x/.018)**2)*ss(23.96,23.80,z)*ss(23.22,23.30,z))[...,None]; c=c*(1-.75*groove*lea)
+    c=c*(1-.95*nos); groove=(np.exp(-(x/.018)**2)*ss(23.96,23.80,z)*ss(23.22,23.30,z))[...,None]; c=c*(1-.55*groove*lea)
     i=Image.new('L',(n*Q,n*Q)); d=ImageDraw.Draw(i)                                      # white flecks on the bridge
     for _ in range(110):
         a=abs(r.normal(0,.36)); fz=24.26+min(a,.85); fx=r.normal(0,.17+.10*(1-min(a/.8,1))); l=r.uniform(.05,.13); t=r.normal(0,.35); q=P([(fx,fz),(fx+l*np.sin(t),fz+l*np.cos(t))],1); d.line(q,fill=int(r.uniform(80,220)),width=max(1,int(r.uniform(.007,.013)*k)))
