@@ -52,7 +52,7 @@ def bib(p):
     a=np.interp(z,Z,[-1.3,-2.55,-3.05,-3.30,-3.4,-3.4,-3.10,-2.40,-1.45,-.70,.15]); b=np.interp(z,Z,[-1.0,-.50,-.25,.0,.50,1.95,2.95,2.60,1.85,1.20,.30]); c,h=(a+b)/2,(b-a)/2
     return ss(.60,-.60,np.abs(x-c)-(h+.8*n*np.minimum(h,1)))*ss(.05,.3,h)*ss(-9.0,-10.5,y)
 # where the locks at the lower edge of his bib end: how far to his left, how high (7997)
-POINTS=np.array([(-3.15,9.5),(-2.1,8.8),(-1.1,9.1),(-.15,8.7),(1.75,13.4),(2.9,13.8),(3.85,14.4)])
+POINTS=np.array([(-3.9,10.6),(-2.75,8.9),(-1.65,8.0),(-.55,9.0),(1.6,13.2),(2.8,13.7),(4.0,14.3)])
 def biblow(x):
     """the height at which white hair ends: long at the middle of a lock, short between two"""
     return (POINTS[:,1]+2.*(np.abs(np.asarray(x)[...,None]-POINTS[:,0])/.5)**2.2).min(-1).clip(None,15.9)
