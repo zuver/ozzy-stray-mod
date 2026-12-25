@@ -137,6 +137,7 @@ if os.environ.get('OZZY_LODS')!='0': exec(open(R+'/tools/lods.py').read())
 fm=~inner[tri].any(1); fur=mk('Cat_Furmesh',P,tri[fm],D['uv'][fm],np.zeros(fm.sum()),W,['FurMat'])
 bpy.context.view_layer.objects.active=fur; d=fur.modifiers.new('d','DECIMATE'); d.ratio=16500/fm.sum(); bpy.ops.object.modifier_move_to_index(modifier='d',index=0); bpy.ops.object.modifier_apply(modifier='d')
 import bmesh; bm=bmesh.new(); bm.from_mesh(fur.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); bm.to_mesh(fur.data); bm.free(); print('cat tris',len(F),'fur tris',len(fur.data.polygons))
+WW=VM=CN_=CN=None      # the model holds its own copy now; the export needs the room
 for o in (cat,fur,*LOD):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); rig.select_set(True)
     bpy.ops.export_scene.fbx(filepath=f'{R}/build/{o.name}.fbx',use_selection=True,object_types={'ARMATURE','MESH'},add_leaf_bones=False,bake_anim=False,mesh_smooth_type='FACE',use_tspace=True,use_armature_deform_only=False,armature_nodetype='NULL')

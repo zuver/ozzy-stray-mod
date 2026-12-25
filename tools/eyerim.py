@@ -2,6 +2,7 @@
 import numpy as np, eyeshape as ES; from scipy.spatial import cKDTree; from scipy.interpolate import LinearNDInterpolator
 NT=96
 def front(P,T,y,z):      # how far forward the skin lies at each point seen from the front
+    if len(y)>64: return np.concatenate([front(P,T,y[a:a+64],z[a:a+64]) for a in range(0,len(y),64)])
     a,b,c=(P[T[:,k]] for k in range(3)); d=(b[:,1]-a[:,1])*(c[:,2]-a[:,2])-(c[:,1]-a[:,1])*(b[:,2]-a[:,2]); ok=np.abs(d)>1e-9; a,b,c,d=a[ok],b[ok],c[ok],d[ok]
     u=((y[:,None]-a[:,1])*(c[:,2]-a[:,2])-(c[:,1]-a[:,1])*(z[:,None]-a[:,2]))/d; v=((b[:,1]-a[:,1])*(z[:,None]-a[:,2])-(y[:,None]-a[:,1])*(b[:,2]-a[:,2]))/d
     x=a[:,0]+u*(b[:,0]-a[:,0])+v*(c[:,0]-a[:,0]); return np.where((u>=-1e-6)&(v>=-1e-6)&(u+v<=1+1e-6),x,-99.).max(1)
