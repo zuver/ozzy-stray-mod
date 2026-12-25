@@ -386,9 +386,9 @@ stats['leg plush']=len(g_)
 def cheektips():
     keep=[(x,x.bit_generator.state) for x in (rg,crg,urg,fr)]; r=np.random.default_rng(1401); c,n=evenly((np.abs(tc[:,0])>3.2)&(tc[:,1]>-21.8)&(tc[:,1]<-16.2)&(tc[:,2]>23.0)&(tc[:,2]<27.5)&~tin&~tear,260); z=c[:,2]+np.interp(c[:,2],[24,26.3,27.3],[-.45,-.22,.05])+r.normal(0,.10,len(c))
     w=np.interp(z,[23.2,24.,24.8,25.5,26.3,26.7,27.,27.4,27.9],[5.60,5.70,5.74,5.72,5.64,5.52,5.40,5.12,4.95])+r.uniform(-.20,.40,len(c)); k=w>np.abs(c[:,0])+.35; c,n,z,w=c[k],n[k],z[k],w[k]      # how wide he is at each height in the front photos
-    m=len(c); o=np.repeat(np.arange(m),18); h=len(o); j=r.normal(0,.17,(h,3)); j-=(j*n[o]).sum(1)[:,None]*n[o]; p=c[o]+j-.03*n[o]; e=np.stack([np.sign(c[:,0])*w,c[:,1]+r.uniform(.45,1.25,m),z],1)[o]+r.normal(0,.06,(h,3)); e=p+(e-p)*r.uniform(.62,1.06,h)[:,None]
+    m=len(c); o=np.repeat(np.arange(m),28); h=len(o); j=r.normal(0,.20,(h,3)); j-=(j*n[o]).sum(1)[:,None]*n[o]; p=c[o]+j-.03*n[o]; e=np.stack([np.sign(c[:,0])*w,c[:,1]+r.uniform(.45,1.25,m),z],1)[o]+r.normal(0,.15,(h,3)); e=p+(e-p)*np.where(r.random(h)<.10,r.uniform(1.05,1.30,h),r.uniform(.55,1.05,h))[:,None]
     l=np.linalg.norm(e-p,axis=1)[:,None]; q_=p+(e-p)*.5+n[o]*.16*l+[0,0,.05]; t=np.linspace(0,1,10)[None,:,None]; g=(1-t)**2*p[:,None]+2*t*(1-t)*q_[:,None]+t**2*e[:,None]
-    cards(g,r.uniform(.032,.058,h),r.choice([14,14,14,4,0,1],m)[o],5,.50,nmix=.88,drape=False,taper=([0,.4,1],[.9,1,.42])); rounded(o,.7); stats['cheek tips']=h; print('cheek tips',m); [setattr(x.bit_generator,'state',y) for x,y in keep]      # what is drawn after them stays as it was
+    cards(g,r.uniform(.022,.038,h),r.choice([14,14,14,4,0,1],m)[o],5,.50,nmix=.88,drape=False,taper=([0,.4,1],[.9,1,.35])); rounded(o,.7); stats['cheek tips']=h; print('cheek tips',m); [setattr(x.bit_generator,'state',y) for x,y in keep]      # what is drawn after them stays as it was
 cheektips()
 # the outline of his crown fades out in soft fuzz
 cz=hm&(tc[:,2]>27.3)&(np.abs(tc[:,0])<3.1)&(tn[:,2]>.25); cp,cn_=scatter(cz,1500); nn_=hr_[cKDTree(q[hr_]).query(cp,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fl_/=np.maximum(np.linalg.norm(fl_,axis=1,keepdims=True),1e-6)
