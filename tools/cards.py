@@ -415,7 +415,7 @@ cg_[...,0]+=a_c*t_*np.sin(w_c*t_+ph_); cg_[...,2]+=.7*a_c*t_*np.cos(w_c*t_+ph_)-
 lp3,ln3=scatter(sm_|((LS.streak(tc)>.06)&(tn[:,1]<.6)&~tin),2600); lp3k=LS.streak(lp3)>fr.uniform(.07,.62,len(lp3)); lp3,ln3=lp3[lp3k],ln3[lp3k]; ls3=LS.streak(lp3)
 ls_=tuft(lp3,ln3,LS.flow(lp3)+[.35,0,0]*(lp3[:,1:2]<-22.85)+fr.normal(0,.20,(len(lp3),3)),fr.uniform(.20,.50,len(lp3)),fr.uniform(.05,.20,len(lp3)),.12)
 jv_=np.nonzero(W[:,six['jaw_JNT']]>.85)[0]; print('jaw vertices',len(jv_)); fj_=lp3[:,1]<-22.85      # its front piece rides on the lower jaw, so it stays whole when his mouth opens; the rest lies on the skin below
-dn_=.42+.58*np.maximum(ss(21.80,21.25,lp3[:,2]),~fj_); co_=ls3+fr.normal(0,.14,len(ls3))>.66      # white in the middle; toward its edge cream, then tan and brown (7943, 8722, 2975)
+dn_=.24+.76*np.maximum(ss(21.70,21.10,lp3[:,2]),~fj_); co_=ls3+fr.normal(0,.14,len(ls3))>.66      # white in the middle; toward its edge cream, then tan and brown (7943, 8722, 2975)
 for k_ in (fj_,~fj_):
     rd3=jv_[cKDTree(D['co'][jv_]).query(lp3)[1]] if k_ is fj_ else None
     for c_,m_ in ((13,k_&co_&(fr.random(len(co_))<.12*(dn_>.85))),(5,k_&co_),(15,k_&~co_)):
