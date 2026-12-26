@@ -67,11 +67,11 @@ def strips(slot):
     cv=np.array([(o[:,k:k+TW_]>.4).mean() for k in x]); tl=np.array([(l[:,k:k+TW_]*o[:,k:k+TW_]).sum()/max(o[:,k:k+TW_].sum(),1) for k in x]); g=cv>np.percentile(cv,35); print('hair tones in slot',slot,'from %.4f to %.3f'%(tl[g].min(),tl[g].max())); return x[g]/_w,tl[g]
 STR={k:strips(k) for k in (4,5,6,14,15)}
 def dark(cell,tone): return np.where(tone<.0062,14,np.where(tone<.0115,4,np.where(tone<.030,6,cell)))      # in the small copies of the texture used at game distance the dark end of slots 5 and 15 takes the colour of the light end, 5 to 27 times too bright: hairs that shall stay dark come from a slot that is dark all over
-urg=np.random.default_rng(92)      # each face hair shows its own slice of the texture, so neighbours never repeat
+hrg=np.random.default_rng(1901); urg=np.random.default_rng(92)      # each face hair shows its own slice of the texture, so neighbours never repeat
 _lg=np.nonzero((P-HM)[:,2]<13.5)[0]; LGP,LGN=P[_lg],PN[_lg]; LGT=cKDTree(LGP)      # the skin of his legs and feet
 def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,flow=None,skip_tail=False,tailm=None,tone=None,drape=True,ride=None,face=None,over=None,taper=None,v0=0.):
     global cnv; cards.kept=slice(None)      # which of the hairs it was given it really drew
-    cell=np.array(cell); r0_=g[:,0]; ch_b=np.isin(cell,(14,7,1,0))&(np.abs(r0_[:,0])<1.8)&(r0_[:,1]<-22.4)&(r0_[:,2]>20.6)&(r0_[:,2]<22.30-.17*np.minimum(np.abs(r0_[:,0]),1.3)); cell[ch_b&(crg.random(len(cell))<.62)]=4      # his chin is a browner black
+    cell=np.array(cell); r0_=g[:,0]; ch_b=np.isin(cell,(14,7,1,0))&(np.abs(r0_[:,0])<1.8)&(r0_[:,1]<-22.4)&(r0_[:,2]>20.6)&(r0_[:,2]<22.30-.17*np.minimum(np.abs(r0_[:,0]),1.3)); rr_=hrg.random(len(cell)); bw_r=ss(-5,1,r0_[:,1]+.60*(22-r0_[:,2]).clip(0,14))*ss(29,24,r0_[:,2]); cell[(cell==4)&(rr_>.10+.90*bw_r)]=2; cell[(cell==2)&(rr_<.42*bw_r)]=4; cell[ch_b&(crg.random(len(cell))<.62)]=4      # head, neck and shoulders are a neutral black; his flanks, haunches, legs and tail have brown in them (6592, 3894, 6273), and his chin is a browner black
     h,k=place(g); m=len(h); t=np.linspace(0,9,seg+1); i0=np.minimum(t.astype(int),8); f=(t-i0)[None,:,None]; c=h[:,i0]*(1-f)+h[:,i0+1]*f
     if cap is not None:          # under the backpack: short and lying down
         lowb=ss(15.5,13,D['co'][k][:,2]); L_=np.linalg.norm(np.diff(c,axis=1),axis=2).sum(1); s=np.where(harn[k]&~cap,np.minimum(1,(3.8+1.6*lowb)/L_),1)[:,None,None]; c=c[:,:1]+(c-c[:,:1])*s; hgt=((c-c[:,:1])*PN[k][:,None]).sum(2,keepdims=True); c=c-np.where((harn[k]&~cap)[:,None,None],np.maximum(hgt-(.42+2.2*lowb)[:,None,None],0),0)*PN[k][:,None]
