@@ -496,7 +496,7 @@ def chinfur(n,L,up,amp,flow,loose):
     t=np.linspace(0,1,10)[None]; sd=np.cross(fl,nm); sd/=np.maximum(np.linalg.norm(sd,axis=1,keepdims=True),1e-6); w=fr.uniform(*amp,n)[:,None]*t*np.sin(fr.uniform(3,7.5,n)[:,None]*t+fr.uniform(0,6.28,n)[:,None]); g=g+w[...,None]*sd[:,None]; g[...,2]-=.12*t**2
     ok=LS.streak(g.reshape(-1,3)).reshape(n,10).max(1)<.05; return g[ok],jv_[cKDTree(D['co'][jv_]).query(p[ok])[1]]      # none may cross the white strip
 gh_,rd_=chinfur(2600,(.24,.66),(.16,.45),(.05,.17),.30,.32); s_=ss(.85,1.55,np.abs(gh_[:,0,0]))>fr.random(len(gh_)); w_=fr.random(len(gh_))
-for c_,m_,t_ in ((6,~s_&(w_<.09),(.012,.022)),(4,~s_&(w_>=.09)&(w_<.55),None),(14,s_|(w_>=.55),None)): n_=int(m_.sum()); cards(gh_[m_],fr.uniform(.020,.036,n_),np.full(n_,c_),4,.5,nmix=.85,drape=False,ride=rd_[m_],tone=None if t_ is None else np.exp(fr.uniform(*np.log(t_),n_)))
+for c_,m_,t_ in ((6,~s_&(w_<.05),(.012,.022)),(4,~s_&(w_>=.05)&(w_<0.3),None),(14,s_|(w_>=0.3),None)): n_=int(m_.sum()); cards(gh_[m_],fr.uniform(.020,.036,n_),np.full(n_,c_),4,.5,nmix=.85,drape=False,ride=rd_[m_],tone=None if t_ is None else np.exp(fr.uniform(*np.log(t_),n_)))
 stats['chin fringe']=len(gh_)
 gh_,rd_=chinfur(420,(.50,1.35),(.25,.80),(0,.001),.45,.34); n_=len(gh_); t_=np.linspace(0,1,10)[None]; l_=np.linalg.norm(gh_[:,-1]-gh_[:,0],axis=1)[:,None]; sd_=np.where(fr.random(n_)<.72,np.sign(gh_[:,0,0]+fr.normal(0,.5,n_)),fr.choice([-1,1],n_))[:,None]; gh_[...,0]+=sd_*l_*fr.uniform(.22,.85,n_)[:,None]*t_**2; gh_[...,1]-=.10*l_*np.sin(np.pi*t_); gh_[...,2]+=l_*fr.uniform(.05,.45,n_)[:,None]*t_**2      # each one a single even bend, mostly outward
 ok_=LS.streak(gh_.reshape(-1,3)).reshape(n_,10).max(1)<.05; gh_,rd_=gh_[ok_],rd_[ok_]; w_=fr.random(len(gh_))
