@@ -696,6 +696,14 @@ for i_,(c0_,m_,s_) in enumerate(CI):
     v=CV[i_].reshape(m_,s_+1,2,3); c=v.mean(2,keepdims=True); o=c[:,0,0]-hs; w=np.linalg.norm(v[:,:,1]-v[:,:,0],axis=2).max(1); k=np.nonzero((o[:,0]>15.5)&(o[:,0]<24.3)&(np.abs(o[:,1])<2.9)&(o[:,2]>27.9)&(w>.026))[0]
     if len(k): f=1-0.85*ss(0.05,1.,np.linspace(0,1,s_+1))*ss(27.9,28.6,o[k,2])[:,None]; v[k]=c[k]+(v[k]-c[k])*f[...,None,None]; CV[i_]=v.reshape(-1,3); tp_n+=len(k)
 print('hairs tapered on his crown',tp_n)
+# in the corner between his crown and each ear the hair is short and lies flat (2975, 7943): nothing stands up there
+tp_n=0
+for i_,(c0_,m_,s_) in enumerate(CI):
+    if m_<150: continue
+    v=CV[i_].reshape(m_,s_+1,2,3); c=v.mean(2); o=c[:,0]-hs; x=np.abs(o[:,1]); k=np.nonzero((o[:,0]>17)&(o[:,0]<23)&(x>1.05)&(x<2.8)&(o[:,2]>28.5)&(o[:,2]<30.8))[0]
+    if not len(k): continue
+    d,j=kp.query(c[k].reshape(-1,3),workers=-1); h=((c[k].reshape(-1,3)-P[j])*PN[j]).sum(1).reshape(len(k),s_+1).max(1); f=1-(1-0.36)*ss(1.05,1.6,x[k])*ss(2.8,2.5,x[k])*ss(.12,.26,h); v[k]=c[k][:,:1,None]+(v[k]-c[k][:,:1,None])*f[:,None,None,None]; CV[i_]=v.reshape(-1,3); tp_n+=int((f<.8).sum())
+print('hairs shortened beside his ears',tp_n)
 # from his cheeks the outline runs on into his neck; the dip above his whiskers stays shallow, a little deeper on his left (7943, 2975)
 for i_,(c0_,m_,s_) in enumerate(CI):
     if m_<150: continue
