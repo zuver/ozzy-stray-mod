@@ -7,6 +7,7 @@ vuv=np.zeros((len(P),2)); vuv[tri.ravel()]=D['uv'].reshape(-1,2); gf_=R+'/build/
 AM=np.stack([A[n][0] for n in ON]); AT=np.stack([A[n][1] for n in ON])
 nf=np.cross(P[tri[:,1]]-P[tri[:,0]],P[tri[:,2]]-P[tri[:,0]]); PN=np.zeros_like(P); [np.add.at(PN,tri[:,i],nf) for i in range(3)]; PN/=np.maximum(np.linalg.norm(PN,axis=1,keepdims=True),1e-9)
 TRK=np.nonzero((ow['fl']+ow['fr']+ow['hl']+ow['hr']+ow['tail']<.35)&(D['co'][:,2]>9))[0]; TRT=cKDTree(P[TRK])      # trunk, neck and head skin only: never the moving legs
+TRH=np.nonzero((ow['fl']+ow['fr']+ow['tail']<.35)&(D['co'][:,2]>11)&(D['co'][:,1]>4))[0]; TRHT=cKDTree(P[TRH])      # rump and thighs, for the fur that grows on them
 TTK=np.nonzero(ow['tail']>.5)[0]; TTT=cKDTree(P[TTK])
 def place(g):       # carry each hair along with the skin it grows from
     k=kt.query(g[:,0],workers=-1)[1]; M=np.einsum('nb,bij->nij',OW[k],AM); T=OW[k]@AT; h=np.einsum('nij,nsj->nsi',M,rot(g))+T[:,None]; return h,k
@@ -132,7 +133,7 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
     if over is not None: wc=trim(W[_lg[LGT.query(c.reshape(-1,3),k=3,workers=-1)[1]]].mean(1)).reshape(m,seg+1,NB)      # and bends with it, toe by toe
     if flow is not None:      # long fur moves with the body it lies on, so locks do not spike when he curls up
         fk=np.nonzero(flow)[0]; near_=np.zeros_like(wc[fk])
-        for s_ in range(1,seg+1): kk_=TRK[TRT.query(c[fk,s_],k=6,workers=-1)[1]]; near_[:,s_]=W[kk_].mean(1)
+        for s_ in range(1,seg+1): kk_=TRK[TRT.query(c[fk,s_],k=6,workers=-1)[1]]; hk_=np.nonzero(np.asarray(flow).astype(int)[fk]==2)[0]; kk_[hk_]=TRH[TRHT.query(c[fk[hk_],s_],k=6,workers=-1)[1]] if len(hk_) else 0; near_[:,s_]=W[kk_].mean(1)
         b_=ss(0,.75,np.linspace(0,1,seg+1))[None,:,None]; wc[fk]=trim((wc[fk]*(1-b_)+near_*b_).reshape(-1,NB)).reshape(len(fk),seg+1,NB); print('  fur that follows the body',len(fk))
         fk=np.zeros(0,int) if skip_tail else np.nonzero(tail[i] if tailm is None else tailm)[0]
         if len(fk):      # the same along his tail, which wraps round him when he sleeps
@@ -228,7 +229,7 @@ def plume(g,dt,seed):
     for _ in range(2): g[:,1:-1]=(g[:,:-2]+2*g[:,1:-1]+g[:,2:])/4
     return g
 ll_=np.linalg.norm(np.diff(gB,axis=1),axis=2).sum(1); cp_=np.where(tail[i]|bibz[i],99.,7.6*np.exp(np.random.default_rng(1202).normal(0,.07,len(i)))); print('coat hairs over the length limit',int((ll_>cp_).sum()),'of',len(i),'longest %.1f'%ll_[~tail[i]&~bibz[i]].max()); gB=gB[:,:1]+(gB-gB[:,:1])*np.minimum(1,cp_/np.maximum(ll_,1e-6))[:,None,None]      # no single hair of his shoulders reaches past the rest of the coat
-wB=np.where(bibz[i],.105,np.where(tail[i],np.interp(dt_,[0,9],[.20,.36]),.50))*rg.uniform(.7,1.3,len(i)); fB=(q[i,1]<9)&~tail[i]
+wB=np.where(bibz[i],.105,np.where(tail[i],np.interp(dt_,[0,9],[.20,.36]),.50))*rg.uniform(.7,1.3,len(i)); fB=np.where(tail[i],0,np.where(q[i,1]<9,1,2))      # what the coat moves with: 1 his trunk, 2 his rump and thighs; stiff locks there stuck out like spikes when he got up
 # where his bib meets the black no two hairs end together: the black ones are fine and of every length (7943, 7997)
 bk_=bibz[i]&~white[i]&(q[i,1]<-12)&(q[i,2]>12.5); wt_b=cKDTree(q[i][bibz[i]&white[i]]); db_=np.full(len(i),9.); db_[bk_]=wt_b.query(q[i][bk_])[0]; be_=db_<1.3; bs_=np.random.default_rng(101); ln_=lambda g:np.linalg.norm(np.diff(g,axis=1),axis=2).sum(1); sc_=np.where(be_,np.minimum(np.exp(bs_.normal(-.05,.42,len(i))).clip(.45,1.7),bs_.uniform(2.6,4.6,len(i))/ln_(gB)),1)[:,None,None]; gB=gB[:,:1]+(gB-gB[:,:1])*sc_; wB=np.where(be_,wB*bs_.uniform(.45,.95,len(i)),wB); ce=np.where(be_&(bs_.random(len(i))<.75),14,ce)
 # the long coat of his body and tail: every wide lock becomes three thinner ones of uneven length, spread toward the hairs beside it, each with a slight wave of its own (1251, 6273)
