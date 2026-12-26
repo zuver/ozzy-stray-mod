@@ -2,7 +2,7 @@
  "hair": {
   "Gray": 0.35,
   "DarkTint": 1.45,
-  "WhiteTint": 0.62,
+  "WhiteTint": 0.58,
   "ShineGap": 0.0,
   "ShineStrand": 0.045,
   "ShineWhite": 0.12,
@@ -10,17 +10,23 @@
   "Round": 0.22,
   "SoftLo": 0.1,
   "SoftHi": 0.62,
-  "SoftHiWhite": 0.42
+  "SoftHiWhite": 0.42,
+  "Through": 0.3,
+  "Thick": 0.93
  },
  "body": {
   "DarkTint": 0.75,
   "Shine": 0.01,
-  "Rough": 0.75
+  "Rough": 0.75,
+  "Through": 0.3,
+  "Thick": 0.93
  },
  "head": {
   "DarkTint": 0.34,
   "Shine": 0.01,
-  "Rough": 0.65
+  "Rough": 0.65,
+  "Through": 0.3,
+  "Thick": 0.93
  },
  "eye": {
   "DilateFrom": -6.5,
