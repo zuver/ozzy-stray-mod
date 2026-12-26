@@ -1,7 +1,7 @@
 #!/bin/bash
 # fit.sh: hair atlas + fit + textures (no import)
 . "$(dirname "${BASH_SOURCE[0]}")/env.sh"
-fit(){ "$B" -b --python-use-system-env -P tools/fit_ozzy.py 2>&1 | grep -E 'Error|File "C:.U|line |^cards|^long fur|^locks that|^lip strip facing|^throat wisps|^tufts|^temples|^ruff tufts|^coat hairs over'; }
+fit(){ "$B" -b --python-use-system-env -P tools/fit_ozzy.py 2>&1 | grep -E 'Error|File "C:.U|line |^cards|^long fur|^locks that|^lip strip facing|^throat wisps|^tufts|^temples|^ruff tufts|^coat hairs over|^hairs that follow'; }
 tex(){ "$B" -b build/fitted.blend --python-use-system-env -P tools/make_tex.py -- "$OZZY_STRAY_FILES/x/Hk_project/Content/Character/Cat" 2>&1 | grep -iE 'error|line '; }
 [ -f build/tex/T_OzzyFurGrowth.png ] || { echo "first run: making the backpack map"; fit; tex; }      # the fur is shorter under the backpack, and that map is made from the fitted skin
 sums(){ cat $(ls tools/*.py | grep -v tools/cards.py) tools/fit.sh ozzy_src/* build/eyes.npz build/tex/*.png 2>/dev/null | sha1sum; }      # everything the textures come from, and the textures; the hairs in cards.py do not change them
