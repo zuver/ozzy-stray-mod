@@ -66,6 +66,17 @@ def earopen(Wc,tri):
     """0..1 per vertex: the hollow front of each ear, thin bare skin in the photos. Wc is the reshaped surface"""
     s_=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); f=np.cross(Wc[tri[:,1]]-Wc[tri[:,0]],Wc[tri[:,2]]-Wc[tri[:,0]]); n=np.zeros_like(Wc); [np.add.at(n,tri[:,i],f) for i in range(3)]; n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
     o=_nr(eT)*1.; o=o*(1 if o[1]<0 else -1); sg=np.where(Wc[:,0]>0,1,-1); fo=n[:,0]*sg*o[0]+n[:,1]*o[1]+n[:,2]*o[2]; h=np.nan_to_num(earh(Wc)[0],nan=0.); return s_(.25,.50,fo)*s_(.08,.20,h)*s_(.97,.84,h)
+def earhollow(Wc,tri):
+    """0..1 per vertex: the lowest part of each ear, deep behind its opening, where earopen() has already ended. Brown skin as well (2975)"""
+    s_=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); f=np.cross(Wc[tri[:,1]]-Wc[tri[:,0]],Wc[tri[:,2]]-Wc[tri[:,0]]); n=np.zeros_like(Wc); [np.add.at(n,tri[:,i],f) for i in range(3)]; n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
+    o=_nr(eT)*1.; o=o*(1 if o[1]<0 else -1); fo=(n*np.stack([np.where(Wc[:,0]>0,1,-1),np.ones(len(Wc)),np.ones(len(Wc))],1))@o; q=Wc*np.stack([np.where(Wc[:,0]>0,1,-1),np.ones(len(Wc)),np.ones(len(Wc))],1); m=(eT[1]+eT[2])/2; a=eT[0]-m; h=(q-m)@a/(a@a); d=(q-eT[0])@o
+    return s_(-.35,-.75,d)*s_(-2.4,-1.9,d)*s_(-.06,.05,h)*s_(.45,.30,h)*s_(.15,.40,fo)*(q[:,0]>1.9)*(q[:,1]<-15)      # only what faces forward: the back of his ears is black fur
+def earacross(q):
+    """how far each point lies from the inner edge of its ear (0) towards the outer corner (1)"""
+    p=q*np.stack([np.where(q[:,0]>0,1,-1),np.ones(len(q)),np.ones(len(q))],1); return np.linalg.solve(np.stack([eT[0]-eT[1],eT[2]-eT[1],_nr(eT)],1),(p-eT[1]).T)[1]
+def earwithin(Wc):
+    """0..1 per vertex: where the brown skin begins. The raised fold along the inner edge, next to his crown, is covered with short black fur (2975, 7943)"""
+    t=np.clip((earacross(Wc)-.05)/.15,0,1); return t*t*(3-2*t)
 def strands(G):          # move each hair with its root, following only part of the bend so hairs keep their shape
     r=warp(G[:,0]); o=G+(r-G[:,0])[:,None]; k=np.nonzero(G[:,0,1]<-15)[0]; g=G[k]; e=.12; J=np.stack([(warp(g[:,0]+np.eye(3)[a]*e)-warp(g[:,0]-np.eye(3)[a]*e))/(2*e) for a in range(3)],2)
     u,_,v=np.linalg.svd(J); Q=u@v; bad=np.linalg.det(Q)<0; Q[bad]=np.eye(3); o[k]=r[k][:,None]+np.einsum('nij,npj->npi',Q,g-g[:,:1]); return o      # turn each hair with the skin under it
