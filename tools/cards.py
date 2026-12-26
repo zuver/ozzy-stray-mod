@@ -683,6 +683,10 @@ for i_,(c0_,m_,s_) in enumerate(CI):
     v=CV[i_].reshape(m_,s_+1,2,3); c=v.mean(2,keepdims=True); o=c[:,0,0]-hs; w=np.linalg.norm(v[:,:,1]-v[:,:,0],axis=2).max(1); k=np.nonzero((o[:,0]>15.5)&(o[:,0]<24.3)&(np.abs(o[:,1])<2.9)&(o[:,2]>27.9)&(w>.026))[0]
     if len(k): f=1-0.85*ss(0.05,1.,np.linspace(0,1,s_+1))*ss(27.9,28.6,o[k,2])[:,None]; v[k]=c[k]+(v[k]-c[k])*f[...,None,None]; CV[i_]=v.reshape(-1,3); tp_n+=len(k)
 print('hairs tapered on his crown',tp_n)
+# from his cheeks the outline runs on into his neck; the dip above his whiskers stays shallow, a little deeper on his left (7943, 2975)
+for i_,(c0_,m_,s_) in enumerate(CI):
+    if m_<150: continue
+    v=CV[i_]; o=v-hs; v[:,1]+=np.sign(o[:,1])*np.where(o[:,1]<0,0.42,0.3)*np.exp(-((o[:,2]-23.5)/0.6)**2)*ss(4.0,5.0,np.abs(o[:,1]))*ss(12.5,14.5,o[:,0])*ss(23.5,21.5,o[:,0])
 # the tufts on his cheeks run out into fine tips too (7943, 7997)
 tp_n=0
 for i_,(c0_,m_,s_) in enumerate(CI):
