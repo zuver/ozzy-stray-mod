@@ -629,6 +629,12 @@ tp_,tn_=scatter(tear&~tin&(eh_[tr_].min(1)>.80),230); n_=len(tp_); sd_=np.where(
 to_=ou_+ax_*.55+fr.normal(0,.10,(n_,3)); to_/=np.linalg.norm(to_,axis=1,keepdims=True); L_=fr.uniform(.18,.52,n_)*np.interp((ou_@ax_),[.2,.95],[.55,1.15]); tw_=np.linspace(0,1,10)[None,:,None]
 g_=((tp_-.03*tn_)*mr_)[:,None]+(to_*L_[:,None])[:,None]*tw_+(ax_*.10*L_[:,None])[:,None]*tw_**2; g_=g_*mr_[:,None]
 cards(g_,fr.uniform(0.006,0.011,n_),np.full(n_,15),4,.5,nmix=.9,drape=False,ride=earride,tone=fr.uniform(.0045,.030,n_),face=earface(g_),taper=([0,.6,1],[1,.8,.3])); stats['ear tip hairs']=len(tp_); print('ear skin triangles outside',int((tear&~tin).sum()),'inside',int((tear&tin).sum()))
+# where his crown turns into the nape no lock stands up behind his head (2975, 7943)
+up_=0
+for i_,(c0_,m_,s_) in enumerate(CI):
+    v=CV[i_].reshape(m_,s_+1,2,3); c=v.mean(2); o=c[:,0]-hs; h=c[...,2]-c[:,:1,2]; k=np.nonzero((o[:,0]>15.2)&(o[:,0]<18.4)&(np.abs(o[:,1])<1.9)&(o[:,2]>28.7)&(h.max(1)>.30))[0]
+    if len(k): f=.30/h[k].max(1)[:,None]; v[k,...,2]-=(np.maximum(h[k],0)*(1-f))[...,None]; CV[i_]=v.reshape(-1,3); up_+=len(k)
+print('hairs laid down behind his crown',up_)
 # the fur on the bridge of his nose is short and smooth like velvet, no strands stand out (2975, 7943, 7997)
 nv_=0
 for i_,(c0_,m_,s_) in enumerate(CI):
