@@ -12,25 +12,27 @@ def onleather(x,z,grow=0.):
     """is (x,z) on the leather outline itself, seen from the front"""
     a=np.array(LEA+[(-p,q) for p,q in LEA[::-1]]) if OUT is None else OUT; c=a.mean(0); d=a-c; a=c+d*(1+grow/np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1e-6)); b=np.roll(a,-1,0); x,z=np.asarray(x)[...,None],np.asarray(z)[...,None]; dz=np.where(b[:,1]==a[:,1],1e-9,b[:,1]-a[:,1]); return (((a[:,1]>z)!=(b[:,1]>z))&(x<(b[:,0]-a[:,0])*(z-a[:,1])/dz+a[:,0])).sum(-1)%2==1
 OUT=None      # cards.py sets this to the outline carried through the reshaped head
-LEA=[(0,24.44),(.26,24.39),(.46,24.28),(.62,24.17),(.80,24.07),(.90,23.97),(.88,23.87),(.76,23.78),(.66,23.69),(.46,23.62),(.30,23.60),(.25,23.48),(.13,23.33),(0,23.24)]
-NOS=[(.235,23.90),(.34,23.965),(.50,23.985),(.66,23.955),(.775,23.89),(.74,23.80),(.62,23.725),(.46,23.685),(.33,23.695),(.255,23.77)]
+# outline and nostrils read off three photos projected onto this very square (2975, 7943, 7997): a wide flat top, wings that end at .76, round nostrils close to the middle whose dark runs out toward the wings
+LEA=[(0,24.37),(.24,24.36),(.44,24.31),(.58,24.22),(.70,24.10),(.77,23.98),(.76,23.88),(.70,23.80),(.60,23.70),(.46,23.60),(.32,23.54),(.23,23.46),(.13,23.34),(0,23.25)]
+NOS=[(.205,23.90),(.235,23.985),(.30,24.025),(.38,24.015),(.45,23.965),(.49,23.89),(.475,23.80),(.42,23.72),(.34,23.665),(.265,23.655),(.215,23.71),(.20,23.80)]
+ALA=[(.20,23.90),(.24,24.0),(.33,24.04),(.46,24.0),(.58,23.92),(.665,23.86),(.64,23.79),(.54,23.70),(.42,23.62),(.29,23.575),(.215,23.62)]      # the shaded hollow around and outside of each nostril
 def paint(img,base,final):
     """img: linear 0..1 texture (H,W,3), base(x,z)->colour of the fur around, final(x,z)->where that spot ends up on the finished head"""
     from PIL import Image,ImageDraw; from scipy.ndimage import gaussian_filter as gf
     H=img.shape[0]; n=int(SZ*H); Q=4; k=n*Q/(X1-X0); P=lambda pts,sx:[((sx*x-X0)*k,(Z1-z)*k) for x,z in pts]; r=np.random.default_rng(9)
     def mask(polys,b): i=Image.new('L',(n*Q,n*Q)); d=ImageDraw.Draw(i); [d.polygon(p,fill=255) for p in polys]; return gf(np.asarray(i.resize((n,n),Image.BOX),float)/255,b*n/(X1-X0))[...,None]
     zz,xx=np.mgrid[0:n,0:n]; x=X0+(xx+.5)/n*(X1-X0); z=Z1-(zz+.5)/n*(Z1-Z0); ss=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
-    lea=mask([P(LEA,1),P(LEA,-1)],.014); wide=mask([P(LEA,1),P(LEA,-1)],.055); nos=mask([P(NOS,1),P(NOS,-1)],.016); c=base(x,z)
+    lin=lambda t,h=np.array([1.02,.995,.985]): (.0266*np.asarray(t,float)[...,None]*h)**(1/2.2)      # t: brightness in shares of the black fur beside his nose, as measured in the photos and set right for how the game lights each part
+    lea=mask([P(LEA,1),P(LEA,-1)],.022); wide=mask([P(LEA,1),P(LEA,-1)],.055); nos=mask([P(NOS,1),P(NOS,-1)],.022); ala=mask([P(ALA,1),P(ALA,-1)],.034); c=base(x,z)
     sk=np.array([.178,.158,.147]); c=np.where((z>24.3)[...,None],sk,np.maximum(c,sk))      # as black as the fur over it, not blacker, and nothing pale on the bridge but the flecks below
     import eyeshape as ES; w=final(x,z); tr=gf(ES.inpoly(np.abs(w[...,0])-ES.EYE[0],w[...,2]-ES.EYE[2],ES.TEAR,.06).astype(float),.03*n/(X1-X0))[...,None]; print('tear corner texels on the nose patch',int((tr>.5).sum())); c=c+(np.array([.185,.160,.155])-c)*tr      # the tear corners reach onto this patch
-    c=c*(1-.7*np.clip(wide*1.3,0,1)*(1-lea)*(z<24.25)[...,None])                       # shadow where leather meets fur
-    up=ss(23.55,24.12,z)[...,None]; crest=np.exp(-((z-np.interp(np.abs(x),[0,.3,.6,.85],[24.12,24.10,24.05,23.95]))/.06)**2)[...,None]; peb=gf(r.normal(size=(n,n)),1.6); peb=(peb/peb.std())[...,None]
-    col=np.array([.372,.360,.366])*(1-up)+np.array([.306,.296,.302])*up+crest*np.array([.024,.023,.023])      # neutral charcoal; the strip between the nostrils faces down, so it is painted lighter to come out dark grey instead of black (3984, 7943, 7997)
-    col=col*(1+.035*peb)
-    fade=ss(24.46,24.20,z)[...,None]; c=c+(col-c)*lea*(.35+.65*fade)
-    c=c*(1-.95*nos); groove=(np.exp(-(x/.018)**2)*ss(23.96,23.80,z)*ss(23.22,23.30,z))[...,None]; c=c*(1-.55*groove*lea)
+    ax=np.abs(x); zc=np.interp(ax,[0,.30,.48,.60,.70,.77],[24.215,24.205,24.165,24.095,24.005,23.93]); dz=z-zc; edge=np.exp(-np.where(dz>0,dz/.115,dz/.050)**2)*ss(.80,.66,ax)      # the lit front edge of his nose: sharp below, fading into the bridge above
+    strip=ss(.27,.17,ax)*ss(24.12,23.98,z); rib=np.exp(-((ax-.115)/.055)**2)*ss(24.05,23.85,z); wing=ss(.50,.62,ax)*ss(24.10,24.0,z)
+    t=1.02+.48*edge; t=t*(1-strip)+(1.10+.24*rib)*strip; t=t*(1+.35*wing); peb=gf(r.normal(size=(n,n)),1.6); t=t*(1+.10*peb/peb.std()*(1-.4*strip))
+    groove=np.exp(-(x/(.016+.014*ss(23.62,23.40,z)))**2)*ss(23.76,23.58,z)*ss(23.24,23.30,z); t=t*(1-.55*groove)
+    c=c*(1-.35*np.clip(wide*1.3,0,1)*(1-lea)*(z<24.0)[...,None]); fade=ss(24.40,24.24,z)[...,None]; c=c+(lin(t)-c)*lea*(.25+.75*fade); c=c*(1-.42*ala[...,0]*(1-strip))[...,None]; c=c*(1-.90*nos)
     i=Image.new('L',(n*Q,n*Q)); d=ImageDraw.Draw(i)                                      # white flecks on the bridge
-    for _ in range(110):
-        a=abs(r.normal(0,.36)); fz=24.26+min(a,.85); fx=r.normal(0,.17+.10*(1-min(a/.8,1))); l=r.uniform(.05,.13); t=r.normal(0,.35); q=P([(fx,fz),(fx+l*np.sin(t),fz+l*np.cos(t))],1); d.line(q,fill=int(r.uniform(80,220)),width=max(1,int(r.uniform(.007,.013)*k)))
+    for _ in range(120):
+        fz=24.28+abs(r.normal(.12,.20)); fx=r.normal(-.05,.27 if fz<24.55 else .15); l=r.uniform(.03,.08); q_=r.normal(0,.6); q=P([(fx,fz),(fx+l*np.sin(q_),fz+l*np.cos(q_))],1); d.line(q,fill=int(r.uniform(50,190)),width=max(1,int(r.uniform(.006,.011)*k)))
     f=np.asarray(i.resize((n,n),Image.BOX),float)[...,None]/255; c=c+(np.array([.50,.47,.43])-c)*.85*f
     y0,x0=int(V0*H),int(U0*H); img[y0:y0+n,x0:x0+n]=np.clip(c,0,1); return img
