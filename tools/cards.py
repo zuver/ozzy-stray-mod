@@ -402,7 +402,7 @@ def tuft(p,n,flow,L,up,curve,jit=.22):
     d=flow-(flow*n).sum(1,keepdims=True)*n; d/=np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1e-6); d0=d+n*up[:,None]+fr.normal(0,jit,d.shape); d0/=np.linalg.norm(d0,axis=1,keepdims=True); t=np.linspace(0,1,10)[None,:,None]; return p[:,None]+(d0[:,None]*t+(d-n*.15)[:,None]*curve*t**2)*L[:,None,None]
 hm=(tc[:,1]<-17)&(tc[:,2]>22.4)&~tin&~tear&~((np.abs(tc[:,0])<1.15)&(tc[:,1]<-24.6)&(tc[:,2]<24.9))&(LG[tr_].min(1)>.10)
 fp,fn=scatter(hm,2600); hr_=np.nonzero(okh&head&~stk)[0]; nn_=hr_[cKDTree(q[hr_]).query(fp,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); ln_=np.linalg.norm(fl_,axis=1); crn=ss(27.6,29.2,fp[:,2]); tpl_=ss(26.0,26.9,fp[:,2])*ss(2.4,3.2,np.abs(fp[:,0])); ft=tuft(fp,fn,fl_,np.clip(ln_*fr.uniform(.8,1.5,len(fp)),.28,1.5)*(1+.25*crn)*(1-.3*tpl_),(fr.uniform(.25,.75,len(fp))+.35*crn)*(1-.65*tpl_),.35)
-ft=ft[~(np.nan_to_num(HW.earh(ft[:,0])[0],nan=0.)>.02)]; cards(ft,.13*fr.uniform(.7,1.3,len(ft)),np.full(len(ft),7),4,.8,nmix=.9,keepface=True); stats['fuzz']=len(ft)
+ft=ft[~(np.nan_to_num(HW.earh(ft[:,0])[0],nan=0.)>.02)]; cards(ft,.13*fr.uniform(.7,1.3,len(ft)),np.full(len(ft),7),4,.8,nmix=.9,keepface=True); kf_=ft[cards.kept][:,0,2]; thin(~(kf_>28.2)); stats['fuzz']=len(ft)
 # his toes: short fur that runs down along each one, dark in the gaps between them (5623, 8190)
 tz_=paws.zone(tc)>.25; tz_&=~((tn[:,2]<-.75)&(tc[:,2]<.25)); tp_,tn_=evenly(tz_,9000); gv_=paws.groove(tp_); g_=tuft(tp_,tn_,paws.flow(tp_)+fr.normal(0,.06,tp_.shape),fr.uniform(.34,.62,len(tp_))*(1-.35*gv_)*np.interp(paws.local(tp_)[0][:,1],[.1,1.],[.50,1.]),fr.uniform(.10,.30,len(tp_))*np.interp(paws.local(tp_)[0][:,1],[.1,1.],[.3,1.]),.25,.08); dk_=gv_>.65; print('toe hairs',len(tp_),'in the gaps',int(dk_.sum()))
 cards(g_[~dk_],fr.uniform(.06,.11,int((~dk_).sum())),np.where(gv_[~dk_]>.35,10,fr.choice([9,9,9,10],int((~dk_).sum()))),3,.15,nmix=.95,drape=False,over=.10); lit([0,0,.45],1.); cards(g_[dk_],fr.uniform(.04,.07,int(dk_.sum())),np.full(int(dk_.sum()),15),3,.15,nmix=.95,drape=False,over=.03,tone=fr.uniform(.03,.09,int(dk_.sum()))); stats['toes']=len(g_)
@@ -671,6 +671,13 @@ tp_,tn_=scatter(tear&~tin&(eh_[tr_].min(1)>.80),230); n_=len(tp_); sd_=np.where(
 to_=ou_+ax_*.55+fr.normal(0,.10,(n_,3)); to_/=np.linalg.norm(to_,axis=1,keepdims=True); L_=fr.uniform(.18,.52,n_)*np.interp((ou_@ax_),[.2,.95],[.55,1.15]); tw_=np.linspace(0,1,10)[None,:,None]
 g_=((tp_-.03*tn_)*mr_)[:,None]+(to_*L_[:,None])[:,None]*tw_+(ax_*.10*L_[:,None])[:,None]*tw_**2; g_=g_*mr_[:,None]
 cards(g_,fr.uniform(0.006,0.011,n_),np.full(n_,15),4,.5,nmix=.9,drape=False,ride=earride,tone=fr.uniform(.0045,.030,n_),face=earface(g_),taper=([0,.6,1],[1,.8,.3])); stats['ear tip hairs']=len(tp_); print('ear skin triangles outside',int((tear&~tin).sum()),'inside',int((tear&tin).sum()))
+# the hairs on top of his head end in fine points, so the edge between his ears is soft fuzz and not a row of tufts (2975, 7943, 7997)
+tp_n=0
+for i_,(c0_,m_,s_) in enumerate(CI):
+    if m_<400: continue      # not his whiskers
+    v=CV[i_].reshape(m_,s_+1,2,3); c=v.mean(2,keepdims=True); o=c[:,0,0]-hs; w=np.linalg.norm(v[:,:,1]-v[:,:,0],axis=2).max(1); k=np.nonzero((o[:,0]>15.5)&(o[:,0]<24.3)&(np.abs(o[:,1])<2.9)&(o[:,2]>27.9)&(w>.026))[0]
+    if len(k): f=1-0.85*ss(0.05,1.,np.linspace(0,1,s_+1))*ss(27.9,28.6,o[k,2])[:,None]; v[k]=c[k]+(v[k]-c[k])*f[...,None,None]; CV[i_]=v.reshape(-1,3); tp_n+=len(k)
+print('hairs tapered on his crown',tp_n)
 # where his crown turns into the nape no lock stands up behind his head (2975, 7943)
 up_=0
 for i_,(c0_,m_,s_) in enumerate(CI):
