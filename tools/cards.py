@@ -683,6 +683,13 @@ for i_,(c0_,m_,s_) in enumerate(CI):
     v=CV[i_].reshape(m_,s_+1,2,3); c=v.mean(2,keepdims=True); o=c[:,0,0]-hs; w=np.linalg.norm(v[:,:,1]-v[:,:,0],axis=2).max(1); k=np.nonzero((o[:,0]>15.5)&(o[:,0]<24.3)&(np.abs(o[:,1])<2.9)&(o[:,2]>27.9)&(w>.026))[0]
     if len(k): f=1-0.85*ss(0.05,1.,np.linspace(0,1,s_+1))*ss(27.9,28.6,o[k,2])[:,None]; v[k]=c[k]+(v[k]-c[k])*f[...,None,None]; CV[i_]=v.reshape(-1,3); tp_n+=len(k)
 print('hairs tapered on his crown',tp_n)
+# the tufts on his cheeks run out into fine tips too (7943, 7997)
+tp_n=0
+for i_,(c0_,m_,s_) in enumerate(CI):
+    if m_<150: continue      # not his whiskers
+    v=CV[i_].reshape(m_,s_+1,2,3); c=v.mean(2,keepdims=True); o=c[:,0,0]-hs; e=c[:,-1,0]-hs; w=np.linalg.norm(v[:,-1,1]-v[:,-1,0],axis=1); in_=ss(2.8,3.6,np.abs(e[:,1]))*ss(12.5,13.5,o[:,0])*ss(24.5,23.5,o[:,0])*ss(20.5,21.5,o[:,2])*ss(29.0,28.0,o[:,2]); k=np.nonzero((in_>.02)&(w>.016))[0]
+    if len(k): f=1-0.75*ss(0.3,1.,np.linspace(0,1,s_+1))*in_[k][:,None]; v[k]=c[k]+(v[k]-c[k])*f[...,None,None]; CV[i_]=v.reshape(-1,3); tp_n+=len(k)
+print('hairs tapered on his cheeks',tp_n)
 # where his crown turns into the nape no lock stands up behind his head (2975, 7943)
 up_=0
 for i_,(c0_,m_,s_) in enumerate(CI):
