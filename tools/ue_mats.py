@@ -36,7 +36,7 @@ try:
     if not L.does_asset_exist(D+'Material/M_OzzyHairB') or V.get('rebuild'):
         m,E,C,dz=mat('M_OzzyHairB',True); t=tex(E,'Ozzy/T_OzzyHair'); uv=E('TextureCoordinate'); s=E('TwoSidedSign'); S=lambda n,v:(E('ScalarParameter',parameter_name=n,default_value=v),'')
         lum='float l=dot(c,float3(.2126,.7152,.0722)); float w=smoothstep(.08,.25,l); '
-        put(m,C(lum+'float3 g=lerp(c,l.xxx,gray); return lerp(g*dark*float3(1.02,1.0,.92),c*white,w);',[('c',(t,'RGB')),('gray',S('Gray',.35)),('dark',S('DarkTint',.8)),('white',S('WhiteTint',.9))],3,'colour'),P.MP_BASE_COLOR)
+        put(m,C(lum+'float3 g=lerp(c,l.xxx,gray); return lerp(g*dark*float3(1.0,1.0,.97),c*white,w);',[('c',(t,'RGB')),('gray',S('Gray',.35)),('dark',S('DarkTint',.8)),('white',S('WhiteTint',.9))],3,'colour'),P.MP_BASE_COLOR)
         put(m,C(lum+'return c*w*k;',[('c',(t,'RGB')),('k',S('Through',.3))],3,'light through white fur'),P.MP_SUBSURFACE_COLOR); put(m,S('Thick',.93)[0],P.MP_OPACITY)
         put(m,C(lum+'return lerp(lerp(a,b,saturate(l*32.0)),d,w);',[('c',(t,'RGB')),('a',S('ShineGap',.02)),('b',S('ShineStrand',.16)),('d',S('ShineWhite',.2))],1,'shine only on the lighter strands'),P.MP_SPECULAR)
         put(m,C('return r;',[('r',S('Rough',.58))],1,'roughness'),P.MP_ROUGHNESS)
@@ -44,7 +44,7 @@ try:
         f=unreal.load_asset('/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA'); dh=E('MaterialFunctionCall'); dh.set_material_function(f); soft=C(lum+'return saturate((a-lo)/max(lerp(hi,hiw,w)-lo,.01));',[('c',(t,'RGB')),('hiw',S('SoftHiWhite',.42)),('a',(t,'A')),('lo',S('SoftLo',.10)),('hi',S('SoftHi',.62))],1,'soft hair edges'); assert M.connect_material_expressions(soft,'',dh,'Alpha Threshold') or M.connect_material_expressions(soft,'',dh,'')
         put(m,C('return min(a,d);',[('a',(dh,'')),('d',(dz,''))],1,'mask'),P.MP_OPACITY_MASK); done(m,'M_OzzyHairB')
         m,E,C,dz=mat('M_OzzySkinB',True); t=E('TextureSampleParameter2D',parameter_name='Color',texture=unreal.load_asset(D+'Ozzy/T_OzzyBody')); b=E('TextureSampleParameter2D',parameter_name='Bump',texture=unreal.load_asset(D+'Ozzy/T_OzzyFlat'),sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL); s=E('TwoSidedSign'); S=lambda n,v:(E('ScalarParameter',parameter_name=n,default_value=v),'')
-        put(m,C('float l=dot(c,float3(.2126,.7152,.0722)); return lerp(lerp(c,l*float3(1.03,1.0,.93),.8)*dark,c,smoothstep(.08,.25,l));',[('c',(t,'RGB')),('dark',S('DarkTint',.8))],3,'colour'),P.MP_BASE_COLOR); put(m,C('return n*float3(1,1,s);',[('n',(b,'RGB')),('s',(s,''))],3,'normal'),P.MP_NORMAL)
+        put(m,C('float l=dot(c,float3(.2126,.7152,.0722)); return lerp(lerp(c,l*float3(1.01,1.0,.97),.8)*dark,c,smoothstep(.08,.25,l));',[('c',(t,'RGB')),('dark',S('DarkTint',.8))],3,'colour'),P.MP_BASE_COLOR); put(m,C('return n*float3(1,1,s);',[('n',(b,'RGB')),('s',(s,''))],3,'normal'),P.MP_NORMAL)
         put(m,C('return c*smoothstep(.08,.25,dot(c,float3(.2126,.7152,.0722)))*k;',[('c',(t,'RGB')),('k',S('Through',.3))],3,'light through white fur'),P.MP_SUBSURFACE_COLOR); put(m,S('Thick',.93)[0],P.MP_OPACITY)
         put(m,S('Shine',.06)[0],P.MP_SPECULAR); put(m,S('Rough',.7)[0],P.MP_ROUGHNESS); put(m,dz,P.MP_OPACITY_MASK); done(m,'M_OzzySkinB')
     if not L.does_asset_exist(D+'Material/M_OzzyEyeB') or V.get('rebuild_eye'):
