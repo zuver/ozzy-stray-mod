@@ -1,7 +1,7 @@
 """idlepose.py: Stray's cat is modelled with its mouth hanging 2 cm open and every animation closes it (22 degrees standing, sitting and walking; 17.6 curled up and crouching).
 Ozzy is modelled as the photos show him, mouth shut. unpose() turns his finished mesh back by the reverse of the idle pose, so that in the game he ends up exactly as modelled.
 Without it the game closed his mouth twice: the chin went up into his nose and he had no chin. Reads the pose from the player's own copy of Stray (orig/Anim)."""
-import os,numpy as np; import animread as A
+import os,numpy as np; import animread as A, shorten
 OZ=os.environ['OZZY_HOME']; F3=np.diag([1,-1,1.]); CLOSE=21.0      # his mouth is shut at this angle: a hair closed at 22, a hair open at 17.6
 def mat(q,v):
     x,y,z,w=np.array(q,float)/np.linalg.norm(q); M=np.eye(4); M[:3,:3]=[[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]]; M[:3,3]=v; return M
@@ -29,7 +29,7 @@ def locals_(S,name,only_face=True,close=None,keep=(),k=0):
         if b not in P or (only_face and i not in fc): continue
         q,v=P[b]; r=np.array(S['local'][i][:4],float)
         if close and b=='jaw_JNT': d=np.degrees(2*np.arccos(min(1,abs(np.dot(q,r))))); print(f'jaw closes {d:.1f} degrees in {name}, modelled shut at {close}'); q=slerp(r,q,close/d)
-        L[i]=mat(q,S['local'][i][4:7] if b in keep else v)
+        L[i]=mat(q,S['local'][i][4:7] if b in keep else v+shorten.SHIFT.get(b,0))
     return L
 def moves(S,name='CAT_Stand_Idle',close=CLOSE):
     G0=glob(S['parents'],[mat(t[:4],t[4:7]) for t in S['local']]); G1=glob(S['parents'],locals_(S,name,close=close)); M=G1@np.linalg.inv(G0); f=np.diag([1,-1,1,1.]); return f@M@f      # in Blender's frame (left is +y)

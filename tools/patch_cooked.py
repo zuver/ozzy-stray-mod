@@ -58,14 +58,15 @@ edit(W+'SEQ_Intro',ren=OZ_,clone={'/Game/'+CC:'/Game/'+C0},use=(4,5)); edit('Map
 # ---- Ozzy's own fur and eyes wherever Stray names the player's by hand
 for f in ('Off','ON','ON_HDScreenshots'): edit(C+'Fur/M_Fur_2sidedshading_backpack'+f,ren={G+'Texture/export/Cat_furmesh_CO':G+'Ozzy/T_OzzyFur',G+'Texture/export/Cat_furmesh_FurGrowth':G+'Ozzy/T_OzzyFurGrowth'})
 EYE={G+'Material/MI_eye_cinematic':G+'Material/MI_OzzyEye'}; edit(CC,ren=EYE); edit('GUI/GameMenus/Gamemenu_anim',ren=EYE); edit('Map/_MainGame/HK_Project_MainStart',ren={G+'Material/MI_eye':G+'Material/MI_OzzyEye'},ext='.umap')
-# ---- the shared skeleton: let the trunk bones follow each mesh's own proportions (exactly 1x for Stray's own cats)
-import shorten; q='Character/Cat/Mesh/SKL_Cat'; MODE='EBoneTranslationRetargetingMode'; h,v=addref(X+'/'+q,{},more=[MODE+'::AnimationScaled']); _,N,_,_=parse(X+'/'+q+'.uasset'); N=list(N); v=bytearray(v)
+# ---- the shared skeleton: let the trunk bones follow each mesh's own proportions, and keep the ear joints where each mesh has them (nothing changes for Stray's own cats)
+import shorten; q='Character/Cat/Mesh/SKL_Cat'; MODE='EBoneTranslationRetargetingMode'; h,v=addref(X+'/'+q,{},more=[MODE+'::AnimationScaled',MODE+'::AnimationRelative']); _,N,_,_=parse(X+'/'+q+'.uasset'); N=list(N); v=bytearray(v)
 r_=v.find(struct.pack('<2ii',N.index('root'),0,-1)); nb=struct.unpack_from('<i',v,r_-4)[0]; bn=[(lambda a,z:N[a]+(f'_{z-1}' if z else ''))(*struct.unpack_from('<2i',v,r_+12*i)) for i in range(nb)]
 tag=struct.pack('<2i2i2i2i',N.index('TranslationRetargetingMode'),0,N.index('ByteProperty'),0,8,0,N.index(MODE),0)+b'\0'; at=[]; p=v.find(tag)
 while p>=0: at.append(p+len(tag)); p=v.find(tag,p+1)
 assert len(at)==nb==250 and all(struct.unpack_from('<2i',v,a)==(N.index(MODE+'::Animation'),0) for a in at)
-for b_ in shorten.BONES: struct.pack_into('<2i',v,at[bn.index(b_)],len(N),0)
-put(q,h,bytes(v)); print('skeleton: scaled bones',shorten.BONES)
+for k_,l_ in enumerate((shorten.BONES,shorten.EARS)):
+    for b_ in l_: struct.pack_into('<2i',v,at[bn.index(b_)],len(N)+k_,0)
+put(q,h,bytes(v)); print('skeleton: scaled bones',shorten.BONES,'moved joints',shorten.EARS)
 # ---- when his lighter coats come in: how much of the screen's height he fills. The import script cannot set this, so it goes into the cooked mesh
 SIZES=(1.,.50,.17); q=CK+'Character/Cat/Mesh/SKM_Cat'; _,N,_,_=parse(q+'.uasset'); N=list(N); v=bytearray(open(q+'.uexp','rb').read())
 for name,typ,off,vals in (('ScreenSize','StructProperty',53,SIZES),('LODHysteresis','FloatProperty',25,(.02,)*3)):

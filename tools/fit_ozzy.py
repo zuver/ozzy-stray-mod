@@ -69,10 +69,11 @@ fh,jw=six['face_Head_JNT'],six['jaw_JNT']; j=OW[:,oix['jaw']]; h=hd[:,0]>.5
 W[inner]=0; W[inner,fh]=1
 q=W.copy(); q[:,jw]=0; s=q.sum(1); q[s<.05]=0; q[s<.05,fh]=1; q/=q.sum(1,keepdims=True); q*=(1-j)[:,None]; q[:,jw]+=j; W[h]=q[h]
 def trim(W): k=np.argsort(-W,1)[:,8:]; W=W.copy(); np.put_along_axis(W,k,0,1); W[W<.004]=0; return W/W.sum(1,keepdims=True)
-# ears bend as one sheet: weights depend only on height up the ear, so no edge lags behind and folds
-eh,es=HW.earh(D['co']); ek=np.nonzero(~np.isnan(eh))[0]
+# ears bend as one sheet: weights depend only on height up the ear, so no edge lags behind and folds. the three small bones around its base lead over from his head to the ear
+eh,es=HW.earh(D['co']); ek=np.nonzero(~np.isnan(eh))[0]; JP=shorten.glob(S['parents'],S['local'])[:,:3,3]*FX
 for sd,c in ((1,'l'),(-1,'r')):
-    k=ek[es[ek]==sd]; t=np.clip(eh[k],0,1); tw=np.zeros((len(k),NB)); tw[:,six[f'ear_01_{c}_JNT']]=np.interp(t,[0,.25,.5,.7],[1,.8,.2,0]); tw[:,six[f'ear_05_{c}_JNT']]=np.interp(t,[.5,.7,.85,1],[0,.35,.8,.95]); tw[:,six[f'ear_03_{c}_JNT']]=1-tw.sum(1); b=(ss(.10,.85,t)**.85)[:,None]; W[k]=W[k]*(1-b)+tw*b; print('ear',c,len(k),'side check: ear_01 own weight',W[k][:,six[f'ear_01_{c}_JNT']].mean().round(2),'mean y',P[k][:,1].mean().round(1),'bone y',G[six[f'ear_01_{c}_JNT']].translation[1] if hasattr(G[0],'translation') else '')
+    k=ek[es[ek]==sd]; t=np.clip(eh[k],0,1); tw=np.zeros((len(k),NB)); tw[:,six[f'ear_01_{c}_JNT']]=np.interp(t,[0,.25,.5,.7],[1,.8,.2,0]); tw[:,six[f'ear_05_{c}_JNT']]=np.interp(t,[.5,.7,.85,1],[0,.35,.8,.95]); tw[:,six[f'ear_03_{c}_JNT']]=1-tw.sum(1)
+    b=ss(.05,.70,t)[:,None]; a=np.maximum(ss(.05,.40,t)[:,None],b); j_=[six[f'earBase_{x}_{c}_JNT'] for x in 'abc']; d=1/np.maximum(((P[k][:,None]-JP[j_][None])**2).sum(2),.3); W[k]=W[k]*(1-a)+tw*b; W[np.ix_(k,j_)]+=d/d.sum(1,keepdims=True)*(a-b); print('ear',c,len(k),'side check: ear_01 own weight',W[k][:,six[f'ear_01_{c}_JNT']].mean().round(2),'mean y',P[k][:,1].mean().round(1),'bone y',G[six[f'ear_01_{c}_JNT']].translation[1] if hasattr(G[0],'translation') else '')
 import eyerim; W=trim(eyerim.lidweights(P,trim(W),six,hs))
 # ---- assemble one mesh with Stray's five material slots
 V,F,U,MI,WW=[],[],[],[],[]; nv=0
