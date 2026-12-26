@@ -28,7 +28,7 @@ def paint(img,base,final):
     import eyeshape as ES; w=final(x,z); tr=gf(ES.inpoly(np.abs(w[...,0])-ES.EYE[0],w[...,2]-ES.EYE[2],ES.TEAR,.06).astype(float),.03*n/(X1-X0))[...,None]; print('tear corner texels on the nose patch',int((tr>.5).sum())); c=c+(np.array([.185,.160,.155])-c)*tr      # the tear corners reach onto this patch
     ax=np.abs(x); zc=np.interp(ax,[0,.30,.48,.60,.70,.77],[24.215,24.205,24.165,24.095,24.005,23.93]); dz=z-zc; edge=np.exp(-np.where(dz>0,dz/.115,dz/.050)**2)*ss(.80,.66,ax)      # the lit front edge of his nose: sharp below, fading into the bridge above
     strip=ss(.27,.17,ax)*ss(24.12,23.98,z); rib=np.exp(-((ax-.115)/.055)**2)*ss(24.05,23.85,z); wing=ss(.50,.62,ax)*ss(24.10,24.0,z)
-    t=1.02+.48*edge; t=t*(1-strip)+(1.10+.24*rib)*strip; t=t*(1+.35*wing); peb=gf(r.normal(size=(n,n)),1.6); t=t*(1+.10*peb/peb.std()*(1-.4*strip))
+    t=1.02+.95*edge; t=t*(1-strip)+(1.10+.24*rib)*strip; t=t*(1+.35*wing); peb=gf(r.normal(size=(n,n)),1.6); t=t*(1+.10*peb/peb.std()*(1-.4*strip))
     groove=np.exp(-(x/(.016+.014*ss(23.62,23.40,z)))**2)*ss(23.76,23.58,z)*ss(23.24,23.30,z); t=t*(1-.55*groove)
     c=c*(1-.35*np.clip(wide*1.3,0,1)*(1-lea)*(z<24.0)[...,None]); fade=ss(24.40,24.24,z)[...,None]; c=c+(lin(t)-c)*lea*(.25+.75*fade); c=c*(1-.42*ala[...,0]*(1-strip))[...,None]; c=c*(1-.90*nos)
     i=Image.new('L',(n*Q,n*Q)); d=ImageDraw.Draw(i)                                      # white flecks on the bridge
