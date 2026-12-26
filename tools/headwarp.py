@@ -57,7 +57,7 @@ def warp(p):
         # outline traced from front photos: the outer edge bows out at mid height, the inner edge runs in sooner, and the tip is round instead of a corner
         o=q*[sg,1,1]-(eT[1]+eT[2])/2; h=o@ax/H; k=np.nonzero((h>.33)&(h<1.25)&(q[:,0]*sg>1.5)&(q[:,1]<-15))[0]; v=[.33,.45,.55,.65,.75,.85,.95,1.02]; hh=h[k]; u=o[k]@ac
         lo,hi=np.interp(hh,v,[-1.2,-1.07,-.97,-.88,-.72,-.55,-.29,-.15]),np.interp(hh,v,[1.4,1.25,1.10,.90,.79,.70,.53,.48]); t=np.clip((u-lo)/(hi-lo),0,1)
-        q[k]+=((np.interp(hh,v,[0,.04,.11,.18,.16,.08,-.10,-.16])*(1-t)+np.interp(hh,v,[0,.07,.17,.26,.25,.17,.02,-.10])*t)[:,None]*ac-(.55*H*np.maximum(hh-.94,0)+.16*s_(.80,1.,hh)*(2*t-1)**2)[:,None]*ax)*[sg,1,1]
+        q[k]+=((np.interp(hh,v,[0,.04,.11,.19,.18,.11,-.04,-.08])*(1-t)+np.interp(hh,v,[0,.07,.17,.25,.23,.17,.17,.14])*t)[:,None]*ac-(.55*H*np.maximum(hh-.94,0)+.12*s_(.86,1.,hh)*(2*t-1)**2)[:,None]*ax)*[sg,1,1]
     return MO.mouth(q).reshape(s)
 def earh(q):
     """height up the ear, 0 at the base and 1 at the tip (nan elsewhere), and the side"""
