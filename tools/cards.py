@@ -284,7 +284,7 @@ def lockcell(k,c):      # the edges of a lock are darker than its middle, which 
 for t_,n_,wd_,sg_ in ((False,2,.68,5),(True,4,.40,9)):
     j_=np.repeat(np.nonzero(white[i][a_]==t_)[0],n_); k_=a_[j_]; g_=hang(biblocks(strands(j_,-.10,(.012,.050),.26,1.12),k_,.92 if t_ else .30)); gp_=(q[i][k_][:,2]<OFb.biblow(q[i][k_][:,0])+np.random.default_rng(1502).normal(-.15,.25,len(k_)))&t_; gp_=gp_|(t_&(q[i][k_][:,0]<-.9)&(q[i][k_][:,2]<14.)&(np.random.default_rng(1801).random(len(k_))<.5)); g_=np.where(gp_[:,None,None],g_[:,:1]+(g_-g_[:,:1])*np.minimum(1,np.random.default_rng(1506).uniform(1.6,3.0,len(k_))/np.maximum(ln_(g_),.1))[:,None,None],points(g_)) if t_ else neckcut(g_); w_=np.maximum(wB[k_]*wd_,.030); c_=np.where(gp_,np.random.default_rng(1503).choice([0,1,14,14],len(k_)),lockcell(k_,ce[k_])) if t_ else neckdark(ce[k_]); print('black hairs between the points of his bib',int(gp_.sum()))
     cards(g_,w_,c_,sg_,.08 if t_ else .20,nmix=.97 if t_ else .90,cap=np.ones(len(j_),bool),lay=.88,flow=fB[k_],tailm=tail[i][k_])
-    if t_: bibside(); rounded(LT.query(q[i][k_])[1],2.2,.8); thin(np.random.default_rng(2705).random(CI[-1][1])<0.62)      # flat in the middle, steep at the edges: soft grey valleys between the locks (7997)
+    if t_: bibside(); rounded(LT.query(q[i][k_])[1],2.2,.8); thin(np.random.default_rng(2705).random(CI[-1][1])<0.55)      # flat in the middle, steep at the edges: soft grey valleys between the locks (7997)
     stats['white bib' if t_ else 'black bib']=len(j_)
 # low on his chest long locks hang over all this in one piece, every hair of a lock with the same slow bend, down to the points (7997, 7943, 8722)
 keep=[(x,x.bit_generator.state) for x in (rg,crg,urg)]; hg=np.random.default_rng(1701); l_=np.repeat(np.nonzero((lc_[:,2]<18.2)&(lc_[:,2]>12.2)&(lc_[:,0]>-4.2)&(lc_[:,0]<3.2))[0],2); l_=np.r_[l_,l_[::2][lc_[l_[::2]][:,0]<-.8]]; m_=len(l_); PER=24; o_=np.repeat(np.arange(m_),PER); n_=len(o_); t_=np.linspace(0,1,10)[None]
@@ -635,6 +635,17 @@ g2_=points(g2_); cr2_=field(cw_,.45,12)+np.random.default_rng(2703).normal(0,.45
 cards(g2_,fr.uniform(0.024,0.046,n_),c2_,9,.18,nmix=.95,cap=np.ones(n_,bool),flow=np.ones(n_,bool),skip_tail=True,drape=False,taper=([0,.35,1],[.75,1,.32])); bibside(); rounded(ow_,1.8,.5); stats['bib locks']=n_; print('soft locks over his bib',mw_,'cream',int(cr2_.sum()))
 fr,lk_=frw,lkw
 for x,st in keepw: x.bit_generator.state=st
+# down the middle of his chest the white stands a little forward and its tips flick out, so from the side it runs as a soft band all the way to his forelegs (6273, 6536)
+keepf=[(x,x.bit_generator.state) for x in (rg,crg,urg)]; frw,lkw=fr,lk_; fr=np.random.default_rng(3001); lk_=np.random.default_rng(3002)
+cf_,nf2=evenly((tc[:,1]<-10.5)&(tc[:,2]>11.4)&(tc[:,2]<18.2)&(tc[:,0]>-2.3)&(tc[:,0]<.9)&(OFb.bib(tc)>.50)&~tin,32); mf_=len(cf_); of_=np.repeat(np.arange(mf_),22); n_=len(of_); t_=np.linspace(0,1,10)[None]
+df_=np.stack([fr.normal(0,.16,mf_),np.full(mf_,-.25),np.full(mf_,-1.)],1); df_-=(df_*nf2).sum(1,keepdims=True)*nf2; df_/=np.maximum(np.linalg.norm(df_,axis=1,keepdims=True),1e-6); sf_=np.cross(df_,nf2); hf_=tw_[cKDTree(cw_).query(cf_)[1]]
+os3_=fr.normal(0,1,n_)*fr.uniform(.22,.38,mf_)[of_]; Lf_=np.exp(fr.normal(np.log(2.7),0.16,mf_)).clip(1.9,3.8)[of_]*fr.uniform(.55,1.06,n_); ph3_=fr.uniform(0,6.28,mf_)[of_]+fr.normal(0,.16,n_); wa3_=fr.uniform(0.08,0.24,mf_)[of_]; wl3_=fr.uniform(2.0,3.4,mf_)[of_]
+q3_=cf_[of_]+sf_[of_]*os3_[:,None]+df_[of_]*fr.normal(0,.30,n_)[:,None]; sd3_=-fr.uniform(.55,.92,n_)[:,None]*os3_[:,None]*t_**.95+wa3_[:,None]*(np.sin(6.283*Lf_[:,None]*t_/wl3_[:,None]+ph3_[:,None])-np.sin(ph3_)[:,None])*t_**.75; g3_=q3_[:,None]+df_[of_][:,None]*(Lf_[:,None]*t_)[...,None]+sf_[of_][:,None]*sd3_[...,None]
+h3_=(hf_[of_]*fr.uniform(.80,1.05,n_))[:,None]*ss(0,.40,t_)+(fr.uniform(0.5,1.2,mf_)[of_]*fr.uniform(.5,1.15,n_))[:,None]*t_**1.5
+for _ in range(3): a_3,nn_=above(g3_); g3_=g3_+(h3_-a_3)[...,None]*nn_
+g3_=points(g3_); crf_=field(cf_,.45,12)+np.random.default_rng(3003).normal(0,.45,mf_)>.10; c3_=np.where(crf_,11,np.where(fr.random(mf_)<.5,9,10))[of_]; c3_=np.where(fr.random(n_)<.18,8,c3_); cards(g3_,fr.uniform(0.022,0.04,n_),c3_,9,.18,nmix=.95,cap=np.ones(n_,bool),flow=np.ones(n_,bool),skip_tail=True,drape=False,taper=([0,.35,1],[.75,1,.30])); bibside(); rounded(of_,1.6,.4); stats['front of his chest']=n_; print('white down the front of his chest',mf_)
+fr,lk_=frw,lkw
+for x,st in keepf: x.bit_generator.state=st
 # small bundles of dark curls fall from under his chin over the top of the white, so it has no straight upper edge (7997, 7943, 2975)
 keepv=[(x,x.bit_generator.state) for x in (rg,crg,urg)]; rv=np.random.default_rng(2801); mv_=64; xv_=np.r_[rv.uniform(-2.8,-.7,mv_-mv_//4-mv_//7),rv.uniform(-.7,1.5,mv_//7),rv.uniform(1.5,2.7,mv_//4)]; ov_=np.repeat(np.arange(mv_),rv.integers(3,8,mv_)); nv2=len(ov_); tv_=np.linspace(0,1,10)[None]      # most of them on his right; between the two the white reaches up to his chin
 av_=(rv.normal(0,.20,mv_)+.12*(xv_-.4))[ov_]+rv.normal(0,.08,nv2); Lv_=rv.uniform(1.3,3.0,mv_)[ov_]*rv.uniform(.45,1.08,nv2)*np.where(xv_[ov_]>1.2,.42,1.); hk_=(np.where(rv.random(mv_)<.6,-1,1)*rv.uniform(.05,.55,mv_))[ov_]*np.exp(rv.normal(0,.2,nv2)); fv_=(rv.uniform(0,6.28,mv_)[ov_]+rv.normal(0,.2,nv2))[:,None]
