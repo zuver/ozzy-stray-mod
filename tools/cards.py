@@ -358,11 +358,11 @@ import whiskers; wp,mw_,bw_=whiskers.make(D['co']); wt_=np.where(bw_,.027,.032)*
 # fine single hairs over the head, and velvet on the ears: they feather every outline
 fr=np.random.default_rng(71); hv=D['co']; tr_=tri; nS=np.zeros_like(hv); nf_=np.cross(hv[tr_[:,1]]-hv[tr_[:,0]],hv[tr_[:,2]]-hv[tr_[:,0]]); [np.add.at(nS,tr_[:,a_],nf_) for a_ in range(3)]; nS/=np.maximum(np.linalg.norm(nS,axis=1,keepdims=True),1e-9)
 eh_,_=HW.earh(hv)
-def earhair(n,sd,seed,full):
+def earhair(n,sd,seed,full,reach=(.88,1.36)):
     """hair inside one ear, in the ear's own frame: h runs from the inner corner to the tip, w to the outer corner, h+w=1 is the outer edge. Starts and directions traced from 2975 and 7997"""
     r=np.random.default_rng(seed+int(sd)); T_,a_,b_=HW.eT; nr=HW._nr(HW.eT)*1.; nr=nr*(1 if nr[1]<0 else -1); m_=[1,1,1] if sd>0 else [-1,1,1]; at_=lambda h,w:a_+(T_-a_)*h[:,None]+(b_-a_)*w[:,None]
     h=r.uniform(-.30,0.44 if full else .74,n); w=r.uniform(.02,.42,n)*(1-.55*h.clip(0,1)) if full else r.uniform(.0,1.0,n)*(1.0-h); ok=h+w<(.66 if full else .93); ok&=full|~((h<.06)&(w>.42)); h,w=h[ok],w[ok]; n=len(h)
-    sl=np.interp(h,[-.3,0,.3,.6],[0.68,0.72,0.6,0.4])*(1 if full else .8)+r.normal(0,.13,n); go=(r.uniform(.88,1.36,n) if full else np.minimum(h+w+r.uniform(.16,.40,n),1.04))-h-w; dh=go.clip(.12)/(1+sl); h1,w1=h+dh,w+dh*sl
+    sl=np.interp(h,[-.3,0,.3,.6],[0.68,0.72,0.6,0.4])*(1 if full else .8)+r.normal(0,.13,n); go=(r.uniform(*reach,n) if full else np.minimum(h+w+r.uniform(.16,.40,n),1.04))-h-w; dh=go.clip(.12)/(1+sl); h1,w1=h+dh,w+dh*sl
     t=np.linspace(0,1,10)[None,:,None]; r0=at_(h,w)+nr*(ss(.12,-.10,h)*.16)[:,None]; p1=at_(h1,w1)+nr*r.uniform(.0,.24 if full else .10,n)[:,None]; q_=(r0+p1)/2+nr*r.uniform(.02,.26 if full else .10,n)[:,None]+(T_-b_)/np.linalg.norm(T_-b_)*(r.normal(.05,.10,n))[:,None]
     g_=((1-t)**2)*r0[:,None]+2*t*(1-t)*q_[:,None]+t*t*p1[:,None]
     # the fold along the inner edge stands up to 6 mm proud: ride above whatever skin each hair crosses
@@ -377,7 +377,10 @@ def earride(p):
         g=x[:,0]*sd>0; v_=np.nonzero(~np.isnan(eh_)&(hv[:,0]*sd>0))[0]; w_=np.array([.35,.35,.35]); T3=cKDTree(np.c_[hv[v_]*w_,eh_[v_]*6]); o[g]=v_[T3.query(np.c_[x[g]*w_,h[g]*6])[1]]
     return o.reshape(p.shape[:2])
 def earface(g): n_=HW._nr(HW.eT)*1.; n_=n_*(1 if n_[1]<0 else -1); return np.where(g[:,:1,0]>0,n_,n_*[-1,1,1])
-for full,ne,wd_,tn in ((False,1500,(0.008, 0.014),(0.006, 0.02)),(True,175,(0.007, 0.012),(0.022, 0.115))): e2=np.concatenate([earhair(ne,sd,91+7*full,full) for sd in (1,-1)]); ua_=HW.eT[0]-(HW.eT[1]+HW.eT[2])/2; ua_=ua_/np.linalg.norm(ua_); ov_=((np.abs(e2)*[1,0,0]+e2*[0,1,1]-HW.eT[0])@ua_).max(1); e2=e2[ov_<(.02 if full else .06)]; k_=np.random.default_rng(2601).permutation(len(e2)); print('ear hairs to choose from',len(e2)); e2=e2[k_[:234 if full else 1745]]; cards(e2,rg.uniform(*wd_,len(e2)),np.full(len(e2),15),6,.50,drape=False,ride=earride,tone=np.exp(rg.uniform(*np.log(tn),len(e2))),face=earface(e2)); stats['ear strands' if full else 'ear fuzz']=len(e2)      # short brown fuzz on the skin, then single cream hairs that cross the whole opening
+for full,ne,wd_,tn in ((False,1500,(0.008, 0.014),(0.006, 0.02)),(True,175,(0.007, 0.012),(0.022, 0.115))): e2=np.concatenate([earhair(ne,sd,91+7*full,full) for sd in (1,-1)]); ua_=HW.eT[0]-(HW.eT[1]+HW.eT[2])/2; ua_=ua_/np.linalg.norm(ua_); ov_=((np.abs(e2)*[1,0,0]+e2*[0,1,1]-HW.eT[0])@ua_).max(1); e2=e2[ov_<(.02 if full else .06)]; k_=np.random.default_rng(2601).permutation(len(e2)); print('ear hairs to choose from',len(e2)); e2=e2[k_[:234 if full else 1745]]; cards(e2,rg.uniform(*wd_,len(e2)),np.where(full&(np.random.default_rng(2602).random(len(e2))<0.6),5,15),6,.50,drape=False,ride=earride,tone=np.exp(rg.uniform(*np.log(tn),len(e2))),face=earface(e2)); stats['ear strands' if full else 'ear fuzz']=len(e2)      # short brown fuzz on the skin, then single cream hairs that cross the whole opening
+# long silver hairs start at the inner corner, cross the whole ear and reach past its outer edge (7943, 7997)
+keepe=[(x,x.bit_generator.state) for x in (rg,crg,urg)]; re_=np.random.default_rng(2603); e3=np.concatenate([earhair(62,sd,811,True,(1.02, 1.42)) for sd in (1,-1)]); ov_=((np.abs(e3)*[1,0,0]+e3*[0,1,1]-HW.eT[0])@ua_).max(1); e3=e3[ov_<-.10]; e3=e3[re_.permutation(len(e3))[:80]]; n_=len(e3); cards(e3,re_.uniform(0.008,0.013,n_),np.full(n_,5),7,.45,drape=False,ride=earride,tone=np.exp(re_.uniform(np.log(0.07),np.log(0.34),n_)),face=earface(e3),taper=([0,.5,1],[.9,1,.35])); stats['silver ear hairs']=n_; print('silver ear hairs',n_)
+for x,st in keepe: x.bit_generator.state=st
 def earfringe(n,sd,seed):
     """the long thin hairs that reach out past the outer edge of his ears (7943)"""
     r=np.random.default_rng(seed+int(sd)); T_,a_,b_=HW.eT; nr=HW._nr(HW.eT)*1.; nr=nr*(1 if nr[1]<0 else -1); h=r.uniform(-.05,.62,n); w=(1-h)*r.uniform(.45,.93,n); p=a_+(T_-a_)*h[:,None]+(b_-a_)*w[:,None]; e=(b_-a_)/np.linalg.norm(b_-a_); up=(T_-a_)/np.linalg.norm(T_-a_)
