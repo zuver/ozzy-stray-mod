@@ -696,6 +696,14 @@ for i_,(c0_,m_,s_) in enumerate(CI):
     v=CV[i_].reshape(m_,s_+1,2,3); c=v.mean(2,keepdims=True); o=c[:,0,0]-hs; w=np.linalg.norm(v[:,:,1]-v[:,:,0],axis=2).max(1); k=np.nonzero((o[:,0]>15.5)&(o[:,0]<24.3)&(np.abs(o[:,1])<2.9)&(o[:,2]>27.9)&(w>.026))[0]
     if len(k): f=1-0.85*ss(0.05,1.,np.linspace(0,1,s_+1))*ss(27.9,28.6,o[k,2])[:,None]; v[k]=c[k]+(v[k]-c[k])*f[...,None,None]; CV[i_]=v.reshape(-1,3); tp_n+=len(k)
 print('hairs tapered on his crown',tp_n)
+# a long silky fringe hangs from his flanks and belly in uneven locks, longest behind the elbow, down to a hand's breadth above the ground (6273)
+rk_=np.random.default_rng(3101); ct_=np.stack([rk_.uniform(-10,9,170),rk_.choice([-1,1],170)*rk_.uniform(.5,7,170)],1); cf_=rk_.uniform(0.45,1.35,170); kt_s=cKDTree(ct_); sk_n=0
+for i_,(c0_,m_,s_) in enumerate(CI):
+    if m_<150: continue
+    v=CV[i_].reshape(m_,s_+1,2,3); c=v.mean(2)-hs; o,e=c[:,0],c[:,-1]; w=ss(10.2,11.2,o[:,2])*ss(19,16.5,o[:,2])*ss(14.8,12.6,e[:,2])*ss(.4,1.4,np.abs(o[:,1]))*np.interp(o[:,0],[-9,-5,0,4,6,8],[0, 2.2, 2.9, 3.6, 3.2, 0]); k=np.nonzero(w>.05)[0]
+    if not len(k): continue
+    a=np.r_['1',np.zeros((len(k),1)),np.cumsum(np.linalg.norm(np.diff(c[k],axis=1),axis=2),1)]; a/=np.maximum(a[:,-1:],1e-6); h=(w[k]*cf_[kt_s.query(o[k][:,:2])[1]])[:,None]*a**1.6; v[k,:,:,2]-=h[...,None]; v[k,:,:,0]-=.30*h[...,None]; CV[i_]=v.reshape(-1,3); sk_n+=len(k)
+print('hairs of his fringe lengthened',sk_n)
 # in the corner between his crown and each ear the hair is short and lies flat (2975, 7943): nothing stands up there
 tp_n=0
 for i_,(c0_,m_,s_) in enumerate(CI):
