@@ -57,7 +57,7 @@ hd_=up2(fld(((w3[:,1]<-16.5)&(w3[:,2]>20.3)).astype(float)),2); lo_=np.array([.0
 br_=up2(fld(((np.abs(w3[:,0])<1.2)&(w3[:,1]<-22)&(w3[:,2]>24.3)&(w3[:,2]<25.6)).astype(float)),1); fur=fur+(lo_-fur)*np.clip(br_*1.5,0,1)      # nothing pale on the bridge of his nose
 lipm=up2(fld(((np.abs(w3[:,0])<1.7)&(w3[:,1]<-23.4)&(w3[:,2]>20.9)&(w3[:,2]<22.55)).astype(float)),1.0); print('dark lip and chin texels',int((lipm>.5).sum())); fur=fur+(np.array([.088,.070,.060])-fur)*np.clip(lipm*1.3,0,1)      # lips and chin skin are dark: nothing pale shows between the hairs
 chm=up2(fld(((np.abs(w3[:,0])<1.4)&(w3[:,1]<-22.6)&(w3[:,2]>20.7)&(w3[:,2]<21.95)).astype(float)),2.0); fur=fur+(np.array([.168,.134,.118])-fur)*np.clip(chm*1.2,0,1)      # his chin is dark brown down to the skin
-for poly_,c_ in ((ES_.TEAR,(.395,.315,.297)),(ES_.OUTER,(.285,.228,.195))):
+for poly_,c_ in ((ES_.TEAR,(.350,.300,.310)),(ES_.OUTER,(.285,.228,.195))):
     k3=up2(fld((ES_.inpoly(eu,ev,poly_,.0)&ef).astype(float)),4.0); print('eye corner texels',int((k3>.5).sum())); fur=fur+(np.array(c_)-fur)*np.clip(k3,0,1)*.92
 # skin under black fur is as bright as the fur over it, or every tiny gap shows as a black fleck; his eye rims stay dark
 rim_=up2(fld(((eu/.86)**2+(ev/.65)**2<1)&ef),1.5); lk_=np.clip((.16-fur.max(2,keepdims=True))/.05,0,1)*(1-rim_); fur=fur+(np.array([.178,.158,.147])-fur)*lk_; print('skin under black fur lifted, texels',int((lk_>.5).sum()))
