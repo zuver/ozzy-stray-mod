@@ -22,6 +22,6 @@ def flow(p):
     """the way the hair lies: down the chin at the front, back along the jaw underneath"""
     return np.array([(-.35,.10,-.85),(-.10,.45,-.80),(.15,.90,-.25),(.0,.95,-.25)])[_near(p).argmax(0)]
 def spot(p):      # the white under his nose: two lobes as high as each other, the brighter on his left, joined below, with a dark seam between (2975, 7943, 7997)
-    x,y,z=p.T; e=lambda a,b,u,v,k:k*np.exp(-(((x-a)/u)**2+((z-b)/v)**2)**1.5); return np.maximum.reduce([e(.29,23.19,.21,.27,1.),e(-.14,23.20,.22,.27,.92),e(.07,22.99,.30,.24,.92)])*(1-.60*np.exp(-((x-.05)/.040)**2)*np.clip((z-23.06)/.20,0,1))*(y<-24.2)
+    x,y,z=p.T; e=lambda a,b,u,v,k:k*np.exp(-(((x-a)/u)**2+((z-b)/v)**2)**1.5); return np.maximum.reduce([e(.31,23.18,.25,.27,1.),e(-.18,23.19,.25,.27,.90),e(.08,22.96,.35,.27,.92)])*(1-.38*np.exp(-((x-.05)/.030)**2)*np.clip((z-23.10)/.16,0,1))*(y<-24.2)
 def spottone(p,r):      # his left lobe is white; the middle and his right one are greyer, and all of it greys toward the edge
     x=p[:,0]; return ((.075+.095*np.clip((x-.02)/.20,0,1)+.06*spot(p))*np.exp(5*r)).clip(.018,.40)
