@@ -426,8 +426,13 @@ def cheektips():
 cheektips()
 # the outline of his crown fades out in soft fuzz
 cz=hm&(tc[:,2]>27.3)&(np.abs(tc[:,0])<3.1)&(tn[:,2]>.25); cp,cn_=scatter(cz,1500); nn_=hr_[cKDTree(q[hr_]).query(cp,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fl_/=np.maximum(np.linalg.norm(fl_,axis=1,keepdims=True),1e-6)
-cu=tuft(cp,cn_,fl_,fr.uniform(.30,1.0,len(cp)),fr.uniform(.35,1.15,len(cp)),.55,.32); cards(cu,fr.uniform(.030,.040,len(cp)),np.full(len(cp),15),6,.5,nmix=.9,drape=False,taper=([0,.5,1],[1,.8,.35]),tone=fr.uniform(.0032,.0055,len(cp)),face=np.tile([0.,-1.,.25],(len(cp),1))); stats['crown fuzz']=len(cp)
+cu=tuft(cp,cn_,fl_,fr.uniform(0.5,1.35,len(cp)),fr.uniform(0.55,1.35,len(cp)),.55,.32); cards(cu,fr.uniform(0.011,0.018,len(cp)),np.full(len(cp),15),6,.5,nmix=.9,drape=False,taper=([0,.5,1],[1,.8,.35]),tone=fr.uniform(.0032,.0055,len(cp)),face=np.tile([0.,-1.,.25],(len(cp),1))); stats['crown fuzz']=len(cp)
 qp,qn=scatter((np.abs(tc[:,0])>2.8)&(tc[:,1]>-22.2)&(tc[:,1]<-15)&(tc[:,2]>21)&(tc[:,2]<27.2)&~tin,1200); nn_=hr_[cKDTree(q[hr_]).query(qp,k=4,workers=-1)[1]]; qf=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); qf=qf/np.maximum(np.linalg.norm(qf,axis=1,keepdims=True),1e-6)+[0,0,-.35]+fr.normal(0,.16,(len(qp),3)); cards(tuft(qp,qn,qf,fr.uniform(.9,2.3,len(qp)),fr.uniform(.20,.70,len(qp)),.35),fr.uniform(.036,.075,len(qp)),fr.choice([7,14,14],len(qp)),6,.8,nmix=.9,drape=False); stats['cheek wisps']=len(qp)      # loose fine hairs that soften his cheeks
+# and a close fringe of single hairs right where his crown ends against the light (2975, 7943)
+frw,fr=fr,np.random.default_rng(3103); keepc=[(x,x.bit_generator.state) for x in (rg,crg,urg)]; cp,cn_=scatter(hm&(tc[:,2]>28.5)&(np.abs(tc[:,0])<2.7)&(tc[:,1]>-22.6)&(tc[:,1]<-17),800); nn_=hr_[cKDTree(q[hr_]).query(cp,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fl_/=np.maximum(np.linalg.norm(fl_,axis=1,keepdims=True),1e-6)
+cu=tuft(cp,cn_,fl_,fr.uniform(0.45,1.05,800),fr.uniform(.8,1.9,800),.35,.26); cards(cu,fr.uniform(0.01,0.016,800),fr.choice([14,14,2,4],800),6,.5,nmix=.9,drape=False,taper=([0,.5,1],[1,.8,.35])); stats['crown fringe']=800; print('crown fringe',800)
+fr=frw
+for x,st in keepc: x.bit_generator.state=st
 # the long loose white tuft down the inside of his left foreleg
 lg_=(tc[:,0]>.5)&(tc[:,0]<2.3)&(tc[:,1]<-7.4)&(tc[:,1]>-13.5)&(tc[:,2]>10.6)&(tc[:,2]<14.2)&(tn[:,0]<-.05)&(tn[:,2]<.4); print('foreleg tuft skin',int(lg_.sum()))
 m_=190; gp,gn=scatter(lg_,m_); tw_=np.linspace(0,1,10)[None]; gl=fr.uniform(5.0,9.4,m_)*ss(9.8,13.,gp[:,2]).clip(.45,1); gt=gp[:,None]+np.stack([-(.18+fr.uniform(0,.55,m_))[:,None]*tw_**.6-fr.uniform(-.1,.35,m_)[:,None]*tw_**2+fr.uniform(.05,.30,m_)[:,None]*tw_**1.3*np.sin(fr.uniform(3,6,m_)[:,None]*tw_+fr.uniform(0,6.28,m_)[:,None]),-(.10+fr.uniform(0,.5,m_))[:,None]*tw_**.7+.12*np.sin(5*tw_+gp[:,:1]*3)*tw_,-gl[:,None]*tw_**1.08],2)
