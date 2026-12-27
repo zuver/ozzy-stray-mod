@@ -12,7 +12,10 @@
   "SoftHi": 0.62,
   "SoftHiWhite": 0.42,
   "Through": 0.3,
-  "Thick": 0.93
+  "Thick": 0.93,
+  "WhiskPx": 0.8,
+  "WhiskKeep": 0.3,
+  "WhiskDim": 0.85
  },
  "body": {
   "DarkTint": 0.75,
