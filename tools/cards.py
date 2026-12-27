@@ -709,6 +709,14 @@ for i_,(c0_,m_,s_) in enumerate(CI):
     v=CV[i_].reshape(m_,s_+1,2,3); c=v.mean(2,keepdims=True); o=c[:,0,0]-hs; w=np.linalg.norm(v[:,:,1]-v[:,:,0],axis=2).max(1); k=np.nonzero((o[:,0]>15.5)&(o[:,0]<24.3)&(np.abs(o[:,1])<2.9)&(o[:,2]>27.9)&(w>.026))[0]
     if len(k): f=1-0.85*ss(0.05,1.,np.linspace(0,1,s_+1))*ss(27.9,28.6,o[k,2])[:,None]; v[k]=c[k]+(v[k]-c[k])*f[...,None,None]; CV[i_]=v.reshape(-1,3); tp_n+=len(k)
 print('hairs tapered on his crown',tp_n)
+# his long coat hides where his ribs curve in toward the belly: hairs low on his sides are shaded as if they faced sideways and a little up, not down like the skin under them (6273)
+sd_n=0; sd_b,sd_a=[],[]
+for i_,(c0_,m_,s_) in enumerate(CI):
+    if m_<150: continue
+    v=CV[i_]-hs; w=ss(20.,17.,v[:,2])*ss(9.,10.5,v[:,2])*ss(2.2,3.4,np.abs(v[:,1]))*ss(-13.,-10.,v[:,0])*ss(10.,8.,v[:,0]); r_=np.repeat(v.reshape(m_,-1,3)[:,:2].mean(1),2*s_+2,0); w=w*ss(11.,12.5,r_[:,2]); k=np.nonzero(w>.02)[0]
+    if len(k)<200: continue
+    n_=CN[i_].astype(float); z_=np.clip((v[k,2]-9)//1,0,11).astype(int); b_=np.maximum(np.bincount(z_,minlength=12),1); mz=(np.bincount(z_,n_[k,2],12)/b_)[z_]; up_=np.clip(.22-mz,0,1.2)*w[k]; sd_b.append(n_[k,2]); n_[k,2]+=up_; n_[k,1]+=np.sign(v[k,1])*.30*w[k]*(up_>0); n_[k]/=np.linalg.norm(n_[k],axis=1,keepdims=True); sd_a.append(n_[k,2]); CN[i_]=n_.astype(CN[i_].dtype); sd_n+=len(k)
+print('points low on his sides turned to the light',sd_n,'height of their normals from %.2f to %.2f'%(np.concatenate(sd_b).mean(),np.concatenate(sd_a).mean()))
 # a long silky fringe hangs from his flanks and belly in uneven locks, longest behind the elbow, down to a hand's breadth above the ground (6273)
 rk_=np.random.default_rng(3101); ct_=np.stack([rk_.uniform(-10,9,170),rk_.choice([-1,1],170)*rk_.uniform(.5,7,170)],1); cf_=rk_.uniform(0.45,1.35,170); kt_s=cKDTree(ct_); sk_n=0
 for i_,(c0_,m_,s_) in enumerate(CI):
