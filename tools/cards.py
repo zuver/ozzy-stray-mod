@@ -746,7 +746,8 @@ print('hairs tapered on his crown',tp_n)
 keep=[(x,x.bit_generator.state) for x in (rg,crg,urg,hrg)]; fr_k=fr; fr=np.random.default_rng(3201)
 tm_=(np.abs(tc[:,0])<4.4)&(tc[:,1]>6.5)&(tc[:,1]<19.5)&(tc[:,2]>8.5)&(tc[:,2]<23.5)&(tn[:,0]*np.sign(tc[:,0])<.35)&(tn[:,2]<.30)&~tin; tp_,tn_=evenly(tm_,5200)
 tf_=np.tile([0,.30,-1.],(len(tp_),1))+fr.normal(0,.14,(len(tp_),3)); tf_-=(tf_*tn_).sum(1,keepdims=True)*tn_; tf_/=np.maximum(np.linalg.norm(tf_,axis=1,keepdims=True),1e-6); g_=tuft(tp_,tn_,tf_,fr.uniform(.9,1.7,len(tp_)),fr.uniform(.15,.45,len(tp_)),.30,.14)
-cards(g_,fr.uniform(.09,.16,len(g_)),fr.choice([0,1,14,14,4],len(g_)),4,.20,nmix=.93,drape=False,over=.08)
+w_,c_=fr.uniform(.09,.16,len(g_)),fr.choice([0,1,14,14,4],len(g_)); u_=(tp_[:,1]>16.8)&(tp_[:,2]>19.)      # those under his tail move with the skin they grow on; carried by a hind leg like the others they came through the root of his tail when he walked
+cards(g_[~u_],w_[~u_],c_[~u_],4,.20,nmix=.93,drape=False,over=.08); cards(g_[u_],w_[u_],c_[u_],4,.20,nmix=.93,drape=False)
 stats['inner thighs']=len(g_); print('hairs between his hind legs',len(g_)); # the root of his tail: short wavy tufts from the end of his back onto the tail, or the skin shows there as a smooth plate (4951)
 fr=np.random.default_rng(3202); c_,n0_=evenly((tc[:,1]>17.2)&(tc[:,1]<21.8)&(tc[:,2]>21.5)&(tn[:,2]>.25)&(np.abs(tc[:,0])<2.6),105); m_=len(c_); PER=26; o_=np.repeat(np.arange(m_),PER); n_=len(o_); tv_=np.linspace(0,1,12)[None]
 d_=np.tile([0,1.,0],(m_,1)); d_[:,0]+=.10*np.sign(c_[:,0])*ss(.2,1.5,np.abs(c_[:,0]))+fr.normal(0,.17,m_); d_-=n0_*(d_*n0_).sum(1,keepdims=True); d_/=np.maximum(np.linalg.norm(d_,axis=1,keepdims=True),1e-6); s_=np.cross(d_,n0_)
