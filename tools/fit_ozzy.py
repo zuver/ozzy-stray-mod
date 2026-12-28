@@ -122,6 +122,7 @@ while w_:
 k_=x_=None
 # ---- turn him back by the reverse of the game's idle face, so that the game shows him exactly as modelled here
 import idlepose as IP; IM=IP.moves(S); VM=V; V,CN_=IP.unpose(V,WW,IM,np.r_[np.zeros((CB,3)),CN]); CN=CN_[CB:]; P=IP.unpose(P,W,IM); print('idle pose taken out: moved at most %.2f cm, back again to within %.5f cm'%(np.linalg.norm(V-VM,axis=1).max(),np.abs(IP.pose(V,WW,IM)-VM).max()))
+import flank; flank.widen(S,V,WW.i.astype(int),WW.w,CB,CI,tri[~inner[tri].any(1)],more=(P,))
 import drape; drape.apply(S,V,CN,WW,CB,CI,tri[~inner[tri].any(1)])
 # ---- write scene
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sc.unit_settings.system='METRIC'; sc.unit_settings.scale_length=.01
