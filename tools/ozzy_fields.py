@@ -42,8 +42,7 @@ def white(p):
     x,y,z=p.T; n=noise(p,1.1)*.5+noise(p,2.6)*.35; w=np.zeros(len(p)); R=regions(p); body=1-R['head']
     w=np.maximum(w,socks(p))
     w=np.maximum(w,bib(p))
-    # white runs from the bib down inside the left foreleg, and in patches along the belly
-    arm=ss(.8,-.2,np.abs(x-1.9)-(1.0+.4*n))*ss(-12.6,-11.4,y)*ss(-7.0,-8.2,y)*ss(8.0,9.5,z)*ss(13.0,11.6,z); w=np.maximum(w,arm)
+    # white in patches along the belly
     bel=ss(14.2,13.0,z)*ss(.5,-.4,np.abs(x+.3)-(1.9+.8*n))*body*ss(-7,-5,y)*ss(12,10,y)*(noise(p,.55)>-.25); w=np.maximum(w,bel)
     return np.clip(w,0,1)
 def bib(p):
@@ -58,15 +57,12 @@ def biblow(x):
     return (POINTS[:,1]+3.6*(np.abs(np.asarray(x)[...,None]-POINTS[:,0])/WIDTH)**1.6).min(-1).clip(None,16.6)
 def chest(p): x,y,z=p.T; return (y<-9)&(y>-23.3)&(z>11.3)&(z<21.4)
 def throat(p): x,y,z=p.T; return (y<-9)&(y>-24.4)&(z>11.3)&(z<np.where(y<-20,22.4,21.6))
-def arm(p):
-    """the white streak down the inside of his left foreleg"""
-    x,y,z=p.T; return ss(1.0,.5,np.abs(x-1.75))*(y<-7.2)*ss(6.8,8.2,z)*ss(12.6,11.6,z)
 def under(p):
-    """the white underneath him: a fan on his lower belly, from a point between his hind legs to nearly half way to his forelegs, a little more on his left (8444, 8930, 9359, 4433); a large patch in his left armpit and on the inside of that arm, a small one in his right (IMG_0360, 7248, IMG_6968).
+    """the white underneath him: a fan on his lower belly, from a point between his hind legs to nearly half way to his forelegs, a little more on his left (8444, 8930, 9359, 4433); a large patch in his left armpit, on his chest and not on the leg, which is black all round (IMG_0360, 4922, 7989), a small one in his right (7248, IMG_6968).
     These are the places the hair grows from; it lies backward, so the fan is seen about 2 cm further back"""
     x,y,z=p.T; n=noise(p,1.1)*.5+noise(p,2.6)*.35; h=np.interp(y,[-1.5,1.2,2.4,4.,6.5,8.8,10.6,11.8],[1.8,2.7,3.1,3.3,3.0,1.9,.9,.4]); c=np.interp(y,[2,7,11],[.35,.3,.1])      # no wider than the skin that faces the ground, and narrow between his hind legs, or it shows in his groin when one of them swings back
     e=lambda a,b,c_,u,v,w:np.sqrt(((x-a)/u)**2+((y-b)/v)**2+((z-c_)/w)**2)+.28*n
-    return np.maximum.reduce([ss(.5,-.5,np.abs(x-c)-h-.7*n)*ss(-.5,.5,y+.6*n-1.5+2.4*np.exp(-((x-c)/2.4)**2))*ss(12.2,11.4,y)*ss(14.7,13.7,z)*(z>8.5),ss(1.15,.85,e(2.6,-6.1,11.7,2.0,2.8,2.3)),ss(1.15,.85,e(-2.6,-5.5,12.0,1.4,1.8,1.8))])
+    return np.maximum.reduce([ss(.5,-.5,np.abs(x-c)-h-.7*n)*ss(-.5,.5,y+.6*n-1.5+2.4*np.exp(-((x-c)/2.4)**2))*ss(12.2,11.4,y)*ss(14.7,13.7,z)*(z>8.5),ss(1.15,.85,e(1.75,-6.9,12.7,1.35,3.5,1.6))*ss(11.6,12.1,z),ss(1.15,.85,e(-2.6,-5.5,12.0,1.4,1.8,1.8))])
 def blaze(p):
     """chance that a hair on the face is white. Positions read off his photos:
     a salt-and-pepper wisp just above the eye line that thins out up the forehead, a greying bridge, and the patch under the nose"""

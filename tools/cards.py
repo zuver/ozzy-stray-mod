@@ -17,8 +17,9 @@ stk=np.zeros(len(q),bool); dark_=streak(q)>.05; print('streak hairs',int(stk.sum
 bx=qx-(.08-.14*np.clip((qz-25.8)/1.6,0,1)); wide=(qy<-19)&(qz>24.6)&(qz<30)&(cl.mean(1)>.2)&(np.random.default_rng(33).random(len(q))>np.exp(-(bx/np.interp(qz,[25.2,26.0,26.9,27.7],[.20,.29,.23,.12]))**2)); print('streak edge hairs turned black',int(wide.sum())); cl[wide]=(.012,.011,.010)      # a thin upright wisp, not a patch
 import sys; sys.path.insert(0,OZ+'/tools'); import ozzy_fields as OFb
 chm=OFb.chest(q)&~leg; bw_=OFb.bib(q)>.25+.5*np.random.default_rng(35).random(len(q)); was=cl.mean(1)>.2; print('chest hairs turned white',int((chm&bw_&~was).sum()),'turned black',int((chm&~bw_&was).sum())); cl[chm&bw_&~was]=(.60,.57,.52); cl[chm&~bw_&was]=(.012,.011,.010)
-in_=(qy<-6)&(qx>.7)&(qz>6)&(qz<12.6)&leg; aw_=OFb.arm(q)>.2+.6*np.random.default_rng(36).random(len(q)); was=cl.mean(1)>.2; print('inner foreleg hairs turned white',int((in_&aw_&~was).sum()),'black',int((in_&~aw_&was).sum())); cl[in_&aw_&~was]=(.60,.57,.52); cl[in_&~aw_&was]=(.012,.011,.010)
-un_=OFb.under(q)>.25+.5*np.random.default_rng(38).random(len(q)); uz_=(qy>-9)&(qy<13.5)&(qz>8.)&(qz<16)&~head&(np.abs(qx)<6.5); was=cl.mean(1)>.2; ub_=uz_&~un_&was&(qy>-5.5)&(OFb.arm(q)<.1)&(OFb.socks(q)<.2); print('hairs underneath him turned white',int((uz_&un_&~was).sum()),'black',int(ub_.sum())); cl[uz_&un_&~was]=(.60,.57,.52); cl[ub_]=(.012,.011,.010)
+# his left foreleg is black on the inside too, from the chest down to the white paw (video 0360 at 2 s, 4922 at 3 s, 9170, photos 7989, 3984); the white between his forelegs grows in the armpit
+in_=(ow['fl'][kt.query(q,workers=-1)[1]]>.5)&(qx>.7)&(qy<-4)&(qz>3.5)&(qz<13)&(OFb.bib(q)<.2)&(OFb.socks(q)<.2); was=cl.mean(1)>.2; print('foreleg hairs turned black',int((in_&was).sum())); cl[in_&was]=(.012,.011,.010)
+un_=OFb.under(q)>.25+.5*np.random.default_rng(38).random(len(q)); uz_=(qy>-9)&(qy<13.5)&(qz>8.)&(qz<16)&~head&~in_&(np.abs(qx)<6.5); was=cl.mean(1)>.2; ub_=uz_&~un_&was&(qy>-5.5)&(OFb.socks(q)<.2); print('hairs underneath him turned white',int((uz_&un_&~was).sum()),'black',int(ub_.sum())); cl[uz_&un_&~was]=(.60,.57,.52); cl[ub_]=(.012,.011,.010)
 sk_=OFb.socks(q)>.25+.5*np.random.default_rng(37).random(len(q)); was=cl.mean(1)>.2; lg_s=leg&(qz<np.where(qx>.7,6.,12.)); print('sock hairs turned white',int((lg_s&sk_&~was).sum()),'black',int((lg_s&~sk_&was).sum())); cl[lg_s&sk_&~was]=(.60,.57,.52); cl[lg_s&~sk_&was]=(.012,.011,.010)
 import nosepad; lea_=np.array(nosepad.LEA+[(-a_,b_) for a_,b_ in nosepad.LEA[::-1]]); fc_=np.nonzero(HW._co[:,1]<-24.6)[0]; lea3=np.stack([lea_[:,0],HW._co[fc_][cKDTree(HW._co[fc_][:,[0,2]]).query(lea_)[1]][:,1],lea_[:,1]],1); nosepad.OUT=HW.warp(lea3)[:,[0,2]]; print('nose leather',np.ptp(nosepad.OUT,axis=0).round(2)); okh=okh&~(nosepad.onleather(qx,qz,.02)&(qy<-24.9))
 # cheeks: long fur that makes his head as wide as in his photos
@@ -74,7 +75,7 @@ _lg=np.nonzero((P-HM)[:,2]<13.5)[0]; LGP,LGN=P[_lg],PN[_lg]; LGT=cKDTree(LGP)   
 def blend(cell,seed):      # one lock is not lighter than the next as a whole, that looks like straw: the lighter blacks are spread among its hairs, and their shading tells the locks apart (6536, 6273)
     u=np.random.default_rng(seed).random(len(cell)); return np.where(cell==3,np.select([u<0.45,u<0.75],[2,14],1),np.where(cell==2,np.select([u<0.55,u<0.85],[2,14],1),cell))
 def deep(cell,seed): return np.where(np.isin(cell,(1,2,3,4,6)),np.random.default_rng(seed).choice([0,0,14],len(cell)),cell)      # the broad hairs below the tufts stay in the dark
-def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,flow=None,skip_tail=False,tailm=None,tone=None,drape=True,ride=None,face=None,over=None,taper=None,v0=0.):
+def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,flow=None,skip_tail=False,tailm=None,tone=None,drape=True,ride=None,face=None,over=None,taper=None,v0=0.,hold=None):
     global cnv; cards.kept=slice(None)      # which of the hairs it was given it really drew
     cell=np.array(cell); r0_=g[:,0]; ch_b=np.isin(cell,(14,7,1,0))&(np.abs(r0_[:,0])<1.8)&(r0_[:,1]<-22.4)&(r0_[:,2]>20.6)&(r0_[:,2]<22.30-.17*np.minimum(np.abs(r0_[:,0]),1.3)); rr_=hrg.random(len(cell)); bw_r=ss(-5,1,r0_[:,1]+.60*(22-r0_[:,2]).clip(0,14))*ss(25.5,20.,r0_[:,2]); cell[(cell==4)&(rr_>.10+.90*bw_r)]=2; cell[(cell==2)&(rr_<.42*bw_r)]=4; cell[ch_b&(crg.random(len(cell))<.62)]=4      # head, neck and shoulders are a neutral black; his flanks, haunches, legs and tail have brown in them (6592, 3894, 6273), and his chin is a browner black
     h,k=place(g); m=len(h); t=np.linspace(0,9,seg+1); i0=np.minimum(t.astype(int),8); f=(t-i0)[None,:,None]; c=h[:,i0]*(1-f)+h[:,i0+1]*f
@@ -146,7 +147,10 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
             near_=np.zeros_like(wc[fk])
             for s_ in range(1,seg+1): kk_=TTK[TTT.query(c[fk,s_],k=6,workers=-1)[1]]; near_[:,s_]=W[kk_].mean(1)
             wc[fk]=trim((wc[fk]*(1-b_)+near_*b_).reshape(-1,NB)).reshape(len(fk),seg+1,NB); print('  tail fur that follows the tail',len(fk))
+    if hold is not None:      # (bone, share at the root): a loose tuft swings with this bone from its middle to its tip
+        b_=np.interp(np.linspace(0,1,seg+1),[0,.5],[hold[1],1])[None,:,None]; wc=wc*(1-b_); wc[...,six[hold[0]]]+=b_[...,0]; wc=trim(wc.reshape(-1,NB)).reshape(m,seg+1,NB); cards.held[len(CI)]=hold
     CWt.extend(slim.of(wc[a_:a_+5000].astype("f4").reshape(-1,NB)) for a_ in range(0,m,5000)); CN.append(nn); CI.append((cnv,m,seg)); cnv+=len(v)
+cards.held={}
 def lit(to,keep,on=None):      # shade the last hairs as if they faced this way more than their skin does: under his chin the skin looks straight down and white fur would come out black
     w=1. if on is None else on(CV[-1])[:,None]; CN[-1]=CN[-1]*(1-w*(1-keep))+np.array(to)*w; CN[-1]/=np.linalg.norm(CN[-1],axis=-1,keepdims=True)
 def thin(keep):      # takes hairs of the last layer away again that nobody sees; the layers after it stay as they are, to the last hair
@@ -490,12 +494,13 @@ frw,fr=fr,np.random.default_rng(3103); keepc=[(x,x.bit_generator.state) for x in
 cu=tuft(cp,cn_,fl_,fr.uniform(0.45,1.05,800),fr.uniform(.8,1.9,800),.35,.26); cards(cu,fr.uniform(0.01,0.016,800),fr.choice([14,14,2,4],800),6,.5,nmix=.9,drape=False,taper=([0,.5,1],[1,.8,.35])); stats['crown fringe']=800; print('crown fringe',800)
 fr=frw
 for x,st in keepc: x.bit_generator.state=st
-# the long loose white tuft down the inside of his left foreleg
-lg_=(tc[:,0]>.5)&(tc[:,0]<2.3)&(tc[:,1]<-7.4)&(tc[:,1]>-13.5)&(tc[:,2]>10.6)&(tc[:,2]<14.2)&(tn[:,0]<-.05)&(tn[:,2]<.4); print('foreleg tuft skin',int(lg_.sum()))
-m_=190; gp,gn=scatter(lg_,m_); tw_=np.linspace(0,1,10)[None]; gl=fr.uniform(5.0,9.4,m_)*ss(9.8,13.,gp[:,2]).clip(.45,1); gt=gp[:,None]+np.stack([-(.18+fr.uniform(0,.55,m_))[:,None]*tw_**.6-fr.uniform(-.1,.35,m_)[:,None]*tw_**2+fr.uniform(.05,.30,m_)[:,None]*tw_**1.3*np.sin(fr.uniform(3,6,m_)[:,None]*tw_+fr.uniform(0,6.28,m_)[:,None]),-(.10+fr.uniform(0,.5,m_))[:,None]*tw_**.7+.12*np.sin(5*tw_+gp[:,:1]*3)*tw_,-gl[:,None]*tw_**1.08],2)
-wt_=fr.uniform(.16,.30,m_); fr.choice(5,m_); r_=np.random.default_rng(615); j_=np.repeat(np.arange(m_),3); n_=len(j_)      # each wide lock as three fine hairs of mixed length and shade, so it ends softly and is no brighter than his bib (7997, 8190)
-tl_=np.linspace(0,1,gt.shape[1])[None]; g_=gt[j_]; g_=g_[:,:1]+(g_-g_[:,:1])*(r_.beta(3.2,1.6,n_)*1.12)[:,None,None]; g_[...,0]+=r_.normal(0,.16,n_)[:,None]*tl_; g_[...,1]+=r_.normal(0,.22,n_)[:,None]*tl_; lt_f=cKDTree(gp[r_.choice(m_,16,replace=False)]).query(gp)[1][j_]
-cards(g_,wt_[j_]*.42,r_.choice([8,8,9,10,12],n_),7,.20,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1][j_]); lit([.80,0,.35],.35); rounded(lt_f,1.6,.8); stats['foreleg tuft']=n_
+# the long loose white tuft in his left armpit: it grows on his chest and lies backward, so his leg stays black when he stands and the tuft hangs down between his forelegs when he sits (video 0360, photos 7248, 8930, 7997, 8190, 8264)
+r_=np.random.default_rng(620); d_=tc[:,:2]-np.array([1.45,-7.1]); ap_=((d_@np.array([.26,.97])/3.4)**2+(d_@np.array([.97,-.26])/1.0)**2<1)&(tc[:,2]>11.6)&(tc[:,2]<15)&(tn[:,2]<-.25)&(ow['fl'][tr_].mean(1)<.6); k_=np.nonzero(ap_)[0]; print('armpit tuft skin',len(k_))
+m_,nl_=300,26; k_=r_.choice(k_,m_,p=(lambda w_:w_/w_.sum())(ar[k_]*np.interp(tc[k_,1],[-9.5,-4],[1.7,.7]))); gp=(hv[tr_[k_]]*r_.dirichlet((1,1,1),m_)[...,None]).sum(1); lt_=cKDTree(gp[r_.choice(m_,nl_,replace=False)]).query(gp)[1]; j_=np.repeat(np.arange(m_),3); n_=len(j_); o_=lt_[j_]; t_=np.linspace(0,1,10)[None]
+mid_=np.abs(gp[j_][:,0]-1.5)/1.3; L_=(r_.uniform(14.2,17.8,nl_)[o_]*(.46+.60*r_.beta(2.6,1.7,n_))*np.interp(gp[j_][:,1],[-9.5,-4.5],[1.,.58])*(1-.30*np.clip(mid_,0,1.2)**2))[:,None]; to_=((1.5-gp[j_][:,0])*r_.uniform(.55,.95,n_))[:,None]; sx_=(r_.normal(-.06,.06,nl_)[o_]+r_.normal(0,.05,n_))[:,None]; ph_=r_.uniform(0,6.28,nl_)[o_][:,None]; wa_=r_.uniform(.06,.20,nl_)[o_][:,None]      # it runs to a point: the hairs lean to its middle, and those there are the longest
+g_=gp[j_][:,None]+np.stack([L_*sx_*t_+to_*t_**1.4+wa_*np.sin(5.5*t_+ph_)*t_,L_*t_*.95,-L_*(.10*t_+.15*t_**2)+wa_*.6*np.cos(5.5*t_+ph_)*t_-wa_*.6*np.cos(ph_)*t_],2)
+cards(g_,r_.uniform(.065,.125,n_),r_.choice([8,8,9,10,12],n_),7,.20,nmix=.9,drape=False,hold=('chest_btm_tweak3',.6),ride=(lambda v_:v_[cKDTree(hv[v_]).query(gp)[1]][j_])(np.nonzero((ow['fl']+ow['fr']<.35)&(hv[:,2]>11))[0]),taper=([0,.45,1],[.8,1,.4])); lit([.80,0,.35],.35); rounded(o_[cards.kept],1.6,.8); stats['armpit tuft']=n_
+chance.go_on('flanks',globals())      # as in v151
 # a few pale hairs of an old cat down the front of his black foreleg (video 8364)
 r_=np.random.default_rng(618); pl_=(tc[:,0]>1.5)&(tc[:,1]<-7)&(tc[:,2]>3.6)&(tc[:,2]<9.5)&(tn[:,1]<-.55); m_=np.nonzero(pl_)[0]; m_=r_.choice(m_,14,p=ar[m_]/ar[m_].sum()); gp,gn=tc[m_],tn[m_]; t_=np.linspace(0,1,10)[None]; L_=r_.uniform(.8,1.7,14)[:,None]; sd_=r_.normal(0,.45,14)[:,None]
 g_=gp[:,None]+gn[:,None]*(.16*np.sin(t_*2.6)+.05)[...,None]+np.stack([sd_*L_*t_,0*t_*L_,-L_*t_**1.1],2); cards(g_,r_.uniform(.028,.042,14),r_.choice([8,12,8],14),7,.2,nmix=.9,drape=False,ride=cKDTree(hv).query(gp)[1]); stats['pale foreleg hairs']=14
