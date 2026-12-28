@@ -35,9 +35,10 @@ SU,SV,SW_,SH=.012,.745,.164,.196      # the corner and size of the piece of the 
 def under(P,T): c=P[T].mean(1); n=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]); n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9); return (n[:,2]<-.45)&(c[:,2]<1.0)&(np.abs(c[:,1])<14)&(local(c)[0][:,1]<5.3)
 def sole_uv(p): l,_=local(p); return np.stack([SU+SW_*(l[:,0]+2.3)/4.6,1-(SV+SH*(l[:,1]+.15)/5.476)],1)
 def paint(im):
-    """draws the soles into a skin texture (rows from the top, sRGB 0 to 1): mauve-brown pads with a darker rim, pale skin between them. Brighter here than he looks: the skin material shows dark skin at a third to two thirds"""
+    """draws the soles into a skin texture (rows from the top, sRGB 0 to 1): mauve-brown pads with a darker rim, pale skin between them. Brighter here than he looks: the skin material shows dark skin at a third to two thirds.
+    Judge them in Stray while he runs (large pad a tenth, toe pads a sixth as bright as the white fur); in the lab no light comes from below and they are black"""
     N=len(im); y0,x0,h,w=[int(round(v*N)) for v in (SV,SU,SH,SW_)]; Y,X=np.mgrid[0:h,0:w]; l=np.stack([(X+.5)/w*4.6-2.3,(Y+.5)/h*5.476-.15],-1); d=pad(l); g=np.random.default_rng(77).random((h+8,w+8)); g=sum(g[i:i+h,j:j+w] for i in range(5) for j in range(5))/25-.5
-    p=np.where((toe_(l)<main_(l))[...,None],[.632,.536,.517],[.535,.459,.437])*(1+.9*g[...,None])*(1-.22*ss(-.10,.0,d))[...,None]; s=np.array([.66,.61,.57])*(1+.25*g[...,None])*(1-.18*ss(.16,.02,d))[...,None]; out=im.copy(); out[y0:y0+h,x0:x0+w]=p+(s-p)*ss(-.02,.05,d)[...,None]; return out
+    p=np.where((toe_(l)<main_(l))[...,None],[.508,.409,.392],[.434,.355,.332])*(1+.9*g[...,None])*(1-.22*ss(-.10,.0,d))[...,None]; s=np.array([.66,.61,.57])*(1+.25*g[...,None])*(1-.18*ss(.16,.02,d))[...,None]; out=im.copy(); out[y0:y0+h,x0:x0+w]=p+(s-p)*ss(-.02,.05,d)[...,None]; return out
 def refine(D,size=.19):
     """D: the arrays of his skin; every array with one row per point gets rows for the new points"""
     n0=len(D['co']); per=[k for k in D if D[k].ndim and len(D[k])==n0]; T,U=D['tri'],D['uv']
