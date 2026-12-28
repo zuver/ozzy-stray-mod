@@ -4,6 +4,7 @@ import os; OZ=os.environ['OZZY_HOME']      # folders come from env.sh and local.
 import bpy,sys,os,numpy as np
 R=OZ; sys.path.insert(0,R+'/tools')
 from cookedmesh import load
+import slim
 from mathutils import Matrix,Vector,Quaternion
 from mathutils.bvhtree import BVHTree
 S=load(R+'/orig/Mesh/SKM_Cat.uasset'); FX=np.array([1,-1,1.]); SN=S['names']; six={n:i for i,n in enumerate(SN)}; NB=len(SN)
@@ -68,7 +69,9 @@ for it in range(24): k=np.where(it<3,.5,.5*(1-ss(.3,.9,hd))); W=(1-k)*W+k*nbr(W)
 fh,jw=six['face_Head_JNT'],six['jaw_JNT']; j=OW[:,oix['jaw']]; h=hd[:,0]>.5
 W[inner]=0; W[inner,fh]=1
 q=W.copy(); q[:,jw]=0; s=q.sum(1); q[s<.05]=0; q[s<.05,fh]=1; q/=q.sum(1,keepdims=True); q*=(1-j)[:,None]; q[:,jw]+=j; W[h]=q[h]
-def trim(W): k=np.argsort(-W,1)[:,8:]; W=W.copy(); np.put_along_axis(W,k,0,1); W[W<.004]=0; return W/W.sum(1,keepdims=True)
+def trim(W):      # the eight strongest bones of each point; so many points at a time, for the sake of memory
+    if len(W)>20000: return np.concatenate([trim(W[a:a+20000]) for a in range(0,len(W),20000)])
+    k=np.argsort(-W,1)[:,8:]; W=W.copy(); np.put_along_axis(W,k,0,1); W[W<.004]=0; return W/W.sum(1,keepdims=True)
 # ears bend as one sheet: weights depend only on height up the ear, so no edge lags behind and folds. the three small bones around its base lead over from his head to the ear
 eh,es=HW.earh(D['co']); ek=np.nonzero(~np.isnan(eh))[0]; JP=shorten.glob(S['parents'],S['local'])[:,:3,3]*FX
 for sd,c in ((1,'l'),(-1,'r')):
@@ -112,8 +115,11 @@ for k in (2,3):      # Stray's own eyeballs and whiskers, moved to Ozzy's face
 import stretch; stretch.relax(CV,CI,CWt,S,trim)
 CB=nv; add(CV,CF,CU,4,None); WW.pop(); skins_=len(WW); WW+=CWt; CWt=None
 np.savez(R+'/build/headshift.npz',hs=hs)
-V=np.concatenate(V);F=np.concatenate(F);U=np.concatenate(U);MI=np.concatenate(MI); w_=WW; WW=np.empty((sum(map(len,w_[:skins_]))+2*sum(map(len,w_[skins_:])),NB),'f4'); at_=0      # 250 weights a point: the largest table by far, so in the model's own precision, never twice at once, and once for the two edges of a hair
-while w_: k_=w_.pop(0); skins_-=1; k_=k_ if skins_>=0 else np.repeat(k_,2,0); WW[at_:at_+len(k_)]=k_; at_+=len(k_)
+V=np.concatenate(V);F=np.concatenate(F);U=np.concatenate(U);MI=np.concatenate(MI); w_=WW; WW=slim.Slim(sum(map(len,w_[:skins_]))+2*sum(map(len,w_[skins_:])),NB); at_=0      # the weights of all points; once for the two edges of a hair
+while w_:
+    k_=w_.pop(0); skins_-=1
+    for a_ in range(0,len(k_),50000): x_=k_[a_:a_+50000]; x_=x_ if skins_>=0 else np.repeat(x_,2,0); WW[at_:at_+len(x_)]=x_; at_+=len(x_)
+k_=x_=None
 # ---- turn him back by the reverse of the game's idle face, so that the game shows him exactly as modelled here
 import idlepose as IP; IM=IP.moves(S); VM=V; V,CN_=IP.unpose(V,WW,IM,np.r_[np.zeros((CB,3)),CN]); CN=CN_[CB:]; P=IP.unpose(P,W,IM); print('idle pose taken out: moved at most %.2f cm, back again to within %.5f cm'%(np.linalg.norm(V-VM,axis=1).max(),np.abs(IP.pose(V,WW,IM)-VM).max()))
 import drape; drape.apply(S,V,CN,WW,CB,CI,tri[~inner[tri].any(1)])
@@ -126,14 +132,14 @@ for i,n in enumerate(SN):
     if S['parents'][i]>=0: e.parent=arm.edit_bones[SN[S['parents'][i]]]
 bpy.ops.object.mode_set(mode='OBJECT')
 def mk(name,V,F,U,MI,W,mats):
-    me=bpy.data.meshes.new(name); me.from_pydata(V.tolist(),[],F.tolist()); u=me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv',np.asarray(U,'f4').reshape(-1)); 
+    me=bpy.data.meshes.new(name); me.vertices.add(len(V)); me.vertices.foreach_set('co',np.asarray(V,'f4').reshape(-1)); F=np.asarray(F,'i4'); me.loops.add(F.size); me.loops.foreach_set('vertex_index',F.reshape(-1)); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start',np.arange(0,F.size,3,dtype='i4')); me.update(calc_edges=True); u=me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv',np.asarray(U,'f4').reshape(-1)); 
     for m in mats: me.materials.append(bpy.data.materials.get(m) or bpy.data.materials.new(m))
     me.polygons.foreach_set('material_index',np.asarray(MI,'i4')); me.polygons.foreach_set('use_smooth',np.ones(len(F),bool)); me.update(); o=bpy.data.objects.new(name,me); sc.collection.objects.link(o)
     for i,n in enumerate(SN):
-        g=o.vertex_groups.new(name=n); q=np.nonzero(W[:,i])[0]; q=q[np.argsort(W[q,i],kind='stable')]; w,at=np.unique(W[q,i],return_index=True)
+        g=o.vertex_groups.new(name=n); q,w=W.bone(i) if isinstance(W,slim.Slim) else (lambda q:(q,W[q,i]))(np.nonzero(W[:,i])[0]); z=np.argsort(w,kind='stable'); q=q[z]; w,at=np.unique(w[z],return_index=True)
         for v,x in zip(np.split(q,at[1:]),w): g.add(v.tolist(),float(x),'REPLACE')      # points of one weight together, much faster than one by one
     o.parent=rig; o.modifiers.new('Armature','ARMATURE').object=rig; return o
-cat=mk('SKM_Cat',V,F,U,MI,WW,['CAT_Body','CAT_Head','EYE','EYE_Trans','CAT_Mustache']); vn=np.array([v.vector[:] for v in cat.data.vertex_normals]); vn[CB:CB+len(CN)]=CN; cat.data.normals_split_custom_set_from_vertices(vn.tolist())
+cat=mk('SKM_Cat',V,F,U,MI,WW,['CAT_Body','CAT_Head','EYE','EYE_Trans','CAT_Mustache']); vn=np.empty((len(V),3),'f4'); cat.data.vertex_normals.foreach_get('vector',vn.reshape(-1)); vn[CB:CB+len(CN)]=CN; cat.data.normals_split_custom_set_from_vertices(vn.tolist())
 LOD=[]; [os.remove(f'{R}/build/{x}') for x in os.listdir(R+'/build') if x.startswith('SKM_Cat_LOD')]      # OZZY_LODS=0 leaves the lighter versions out, for quick looks
 if os.environ.get('OZZY_LODS')!='0': exec(open(R+'/tools/lods.py').read())
 fm=~inner[tri].any(1); fur=mk('Cat_Furmesh',P,tri[fm],D['uv'][fm],np.zeros(fm.sum()),W,['FurMat'])

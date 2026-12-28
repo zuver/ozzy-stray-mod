@@ -146,13 +146,13 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
             near_=np.zeros_like(wc[fk])
             for s_ in range(1,seg+1): kk_=TTK[TTT.query(c[fk,s_],k=6,workers=-1)[1]]; near_[:,s_]=W[kk_].mean(1)
             wc[fk]=trim((wc[fk]*(1-b_)+near_*b_).reshape(-1,NB)).reshape(len(fk),seg+1,NB); print('  tail fur that follows the tail',len(fk))
-    CWt.extend(wc[a_:a_+5000].astype("f4").reshape(-1,NB) for a_ in range(0,m,5000)); CN.append(nn); CI.append((cnv,m,seg)); cnv+=len(v)
+    CWt.extend(slim.of(wc[a_:a_+5000].astype("f4").reshape(-1,NB)) for a_ in range(0,m,5000)); CN.append(nn); CI.append((cnv,m,seg)); cnv+=len(v)
 def lit(to,keep,on=None):      # shade the last hairs as if they faced this way more than their skin does: under his chin the skin looks straight down and white fur would come out black
     w=1. if on is None else on(CV[-1])[:,None]; CN[-1]=CN[-1]*(1-w*(1-keep))+np.array(to)*w; CN[-1]/=np.linalg.norm(CN[-1],axis=-1,keepdims=True)
 def thin(keep):      # takes hairs of the last layer away again that nobody sees; the layers after it stay as they are, to the last hair
     global cnv; c0,m,seg=CI[-1]; nv=2*seg+2; K=np.nonzero(keep)[0]; vk=(K[:,None]*nv+np.arange(nv)).ravel(); f=CF[-1]-c0; fk=keep[f[:,0]//nv]; f=f[fk]; CF[-1]=(np.cumsum(keep)-1)[f//nv]*nv+f%nv+c0; CU[-1]=CU[-1][np.repeat(fk,CU[-1].shape[0]//len(fk))] if CU[-1].ndim==2 else CU[-1][fk]
     CV[-1]=CV[-1][vk]; CN[-1]=CN[-1][vk]; CI[-1]=(c0,len(K),seg); n=(m+4999)//5000
-    if len(CWt)>=n: w=np.concatenate(CWt[-n:]); assert len(w)==m*(seg+1); w=w.reshape(m,seg+1,-1)[K].reshape(-1,w.shape[1]); del CWt[-n:]; CWt.append(w)      # weights are kept once for each step of a hair
+    if len(CWt)>=n: w=slim.join(CWt[-n:]); assert len(w)==m*(seg+1); w=w.take((K[:,None]*(seg+1)+np.arange(seg+1)).ravel()); del CWt[-n:]; CWt.append(w)      # weights are kept once for each step of a hair
     cnv-=(m-len(K))*nv; print('  hidden hairs left out',m-len(K),'of',m)
 def rounded(l,amt,steep=0.):      # light falls across a lock as across anything round: hairs on one side of it face that way. shaded like the skin beneath, locks of one colour cannot be told apart
     m=len(l); v=CV[-1].reshape(m,-1,2,3).mean(2); S=v.shape[1]; n_=int(l.max())+1; ct=np.maximum(np.bincount(l,minlength=n_),1); mid=np.stack([np.bincount(l,v[:,a,b],n_)/ct for a in range(S) for b in range(3)],1).reshape(n_,S,3); o=v-mid[l]; tg=np.gradient(v,axis=1); tg/=np.maximum(np.linalg.norm(tg,axis=2,keepdims=True),1e-9); nn=CN[-1].reshape(m,S,2,3)[:,:,0]

@@ -15,7 +15,7 @@ def relax(CV,CI,CWt,S,trim):
     for c0,m,s in CI:
         done=0
         while done<m:
-            W=CWt[b]; n=len(W)//(s+1); assert n*(s+1)==len(W); a=c0+done*(2*s+2); c=CV[a:a+n*(2*s+2)].reshape(n,s+1,2,3).mean(2); g=np.nonzero((c[:,0,0]<HEAD)&(ln(c)>.6))[0]; done+=n; b+=1; total+=n
+            B=CWt[b]; W=B[:]; n=len(W)//(s+1); assert n*(s+1)==len(W); a=c0+done*(2*s+2); c=CV[a:a+n*(2*s+2)].reshape(n,s+1,2,3).mean(2); g=np.nonzero((c[:,0,0]<HEAD)&(ln(c)>.6))[0]; done+=n; b+=1; total+=n
             if not len(g): continue
             c=c[g]; w=W.reshape(n,s+1,-1)[g]; r=np.repeat(w[:,:1],s+1,1); L0=ln(c); fl=lambda q:q.reshape(-1,q.shape[-1]); sh=c.shape
             A=[(put(fl(c),fl(w),M).reshape(sh),put(fl(c),fl(r),M).reshape(sh)) for M in MM]; lam=np.ones(len(g)); todo=np.ones(len(g),bool)      # blending two sets of weights blends the two places they lead to
@@ -23,5 +23,5 @@ def relax(CV,CI,CWt,S,trim):
                 L=np.max([ln(p*(1-l)+q*l) for p,q in A],axis=0); ok=todo&((L<=LIMIT*L0)|(L-L0<=SLACK)); lam[ok]=l; todo&=~ok
                 if l==0: worst[0]=max(worst[0],(L-L0).max())
             worst[1]=max(worst[1],np.max([(ln(p*(1-lam[:,None,None])+q*lam[:,None,None])-L0).max() for p,q in A])); h=np.nonzero(lam>0)[0]; changed+=len(h)
-            if len(h): W.reshape(n,s+1,-1)[g[h]]=trim(fl(w[h]*(1-lam[h,None,None])+r[h]*lam[h,None,None])).reshape(len(h),s+1,-1)
+            if len(h): W.reshape(n,s+1,-1)[g[h]]=trim(fl(w[h]*(1-lam[h,None,None])+r[h]*lam[h,None,None])).reshape(len(h),s+1,-1); B[:]=W
     assert b==len(CWt); print('hairs that follow their roots more',changed,'of',total,'| most a hair is pulled longer: before %.1f cm, now %.1f cm'%tuple(worst))
