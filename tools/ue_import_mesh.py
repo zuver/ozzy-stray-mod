@@ -12,7 +12,7 @@ try:
     m=fbx('SKM_Cat',None,True); sk=m.skeleton; pa=m.physics_asset; log('skeleton',sk.get_path_name(),'phys',pa and pa.get_path_name())
     L.rename_asset(sk.get_path_name().split('.')[0],D+'Mesh/SKL_Cat')
     if pa: L.rename_asset(pa.get_path_name().split('.')[0],D+'Mesh/PA_Cat'); L.duplicate_asset(D+'Mesh/PA_Cat',D+'Mesh/PA_Shadow_Cat'); m.set_editor_property('physics_asset',unreal.load_asset(D+'Mesh/PA_Cat')); m.set_editor_property('shadow_physics_asset',unreal.load_asset(D+'Mesh/PA_Shadow_Cat'))
-    MI={'CAT_Body':'Material/MI_OzzyBody','CAT_Head':'Material/MI_OzzyHead','EYE':'Material/MI_OzzyEye','EYE_Trans':'Material/M_OzzyNone','CAT_Mustache':'Material/MI_OzzyHair'}
+    MI={'CAT_Body':'Material/MI_OzzyBody','CAT_Head':'Material/MI_OzzyHead','EYE':'Material/MI_OzzyEye','EYE_Trans':'Material/MI_OzzyFringe','CAT_Mustache':'Material/MI_OzzyHair'}
     def mic(p):
         if not L.does_asset_exist(D+p): a,b=(D+p).rsplit('/',1); T.create_asset(b,a,unreal.MaterialInstanceConstant,unreal.MaterialInstanceConstantFactoryNew())
         return unreal.load_asset(D+p)

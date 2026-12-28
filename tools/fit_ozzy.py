@@ -101,7 +101,7 @@ for n,b,uv in (('teethU','upTeeth_JNT',(1200/2048,1-100/2048)),('teethL','jaw_JN
         tj=[six[f'tongue_FK_0{i}_JNT'] for i in (1,2,3,4)]; xs=np.linspace(v[:,0].min(),v[:,0].max(),4); w=np.zeros((len(v),NB)); [w.__setitem__((slice(None),tj[i]),np.interp(v[:,0],xs,np.eye(4)[i])) for i in range(4)]
     add(v,f,u[f],1,w)
 exec(open(R+'/tools/cards.py').read())
-for k in (2,3):      # Stray's own eyeballs and whiskers, moved to Ozzy's face
+for k in (2,):      # Stray's own eyeballs, moved to Ozzy's face
     s=S['secs'][k]; a,b=s['bv'],s['bv']+s['nv']; v=SP[a:b].copy(); f=S['tri'][s['base']//3:s['base']//3+s['tris']]-a; n=S['nor'][a:b]*FX
     fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); 
     if (fn*n[f[:,0]]).sum()<0: f=f[:,::-1]
@@ -113,7 +113,10 @@ for k in (2,3):      # Stray's own eyeballs and whiskers, moved to Ozzy's face
         m=(v[:,1]>0)&(v[:,0]>v[v[:,1]>0][:,0].max()-.75); out,up_=v[m][:,1]-ES_.EYE[0],v[m][:,2]-hs[2]-ES_.EYE[2]; c_=np.linalg.lstsq(np.c_[out,up_,np.ones(m.sum())],uv[m],rcond=None)[0]; pu=np.linalg.solve(c_[:2].T,np.array([.5,.46])-c_[2]); np.savez(R+'/build/eyes.npz',uv=uv[m],out=out,up=up_,uvcm=np.abs(np.linalg.det(c_[:2]))**.5,pupil=pu); print('pupil sits',pu.round(3),'cm from the eye centre')
     uv[:,1]=1-uv[:,1]; add(v,f,uv[f],k,SW[a:b].astype(float))
 import stretch; stretch.relax(CV,CI,CWt,S,trim)
-CB=nv; add(CV,CF,CU,4,None); WW.pop(); skins_=len(WW); WW+=CWt; CWt=None
+MC=np.full(len(CF),4)      # Stray's slot for the see-through parts of the eye takes the hairs that are blended in; his whiskers come last, over the others
+for i_ in SOFT: MC[(CF[:,0]>=CI[i_][0])&(CF[:,0]<CI[i_][0]+CI[i_][1]*(CI[i_][2]+1)*2)]=3
+q_=np.argsort(np.where(MC==4,0,np.where(CU[:,0,0]<1,1,2)),kind='stable'); CF,CU,MC=CF[q_],CU[q_],MC[q_]; print('triangles blended in',int((MC==3).sum()))
+CB=nv; add(CV,CF,CU,MC,None); WW.pop(); skins_=len(WW); WW+=CWt; CWt=None
 np.savez(R+'/build/headshift.npz',hs=hs)
 V=np.concatenate(V);F=np.concatenate(F);U=np.concatenate(U);MI=np.concatenate(MI); w_=WW; WW=slim.Slim(sum(map(len,w_[:skins_]))+2*sum(map(len,w_[skins_:])),NB); at_=0      # the weights of all points; once for the two edges of a hair
 while w_:

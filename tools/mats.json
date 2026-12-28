@@ -12,10 +12,23 @@
   "SoftHi": 0.62,
   "SoftHiWhite": 0.42,
   "Through": 0.3,
-  "Thick": 0.93,
-  "WhiskPx": 0.8,
-  "WhiskKeep": 0.3,
-  "WhiskDim": 0.85
+  "Thick": 0.93
+ },
+ "fringe": {
+  "Gray": 0.35,
+  "DarkTint": 1.45,
+  "WhiteTint": 0.68,
+  "Shine": 0.0,
+  "Rough": 0.6,
+  "FringeLo": 0.04,
+  "FringeGain": 1.6,
+  "WhiskThick": 0.5,
+  "WhiskTip": 0.55,
+  "WhiskOpacity": 1.0,
+  "SingleThick": 0.0055,
+  "SingleTone": 0.55,
+  "FringeMark": 0.0045,
+  "Blue": 0.88
  },
  "body": {
   "DarkTint": 0.75,
