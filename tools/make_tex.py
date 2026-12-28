@@ -55,7 +55,9 @@ lz_=up2(fld(((w3[:,2]>1.3)&(w3[:,2]<np.where(w3[:,0]>.7,6.,11.))&(w3[:,1]>-14)&(
 # skin of his belly, sides and thighs, above his socks: black like the fur on it (6273). Left as it was, a pale strip along the middle showed between the hairs in a long step
 tz_=up2(fld(((w3[:,1]>-5.5)&(w3[:,1]<20)&(w3[:,2]>np.where(w3[:,0]>.7,6.4,11.3))&(F.socks(w3)<.2)).astype(float)),1)[...,0]
 def black(c): d_=np.median(c[(tz_>.9)&(c.max(2)<.30)],0); k_=np.clip((c.max(2)-d_.max())/.08-.5,0,1)*tz_; print('belly skin blackened, texels',int((k_>.5).sum()),'to',d_.round(3)); return c+(d_-c)*k_[...,None]
-fur=black(fur); save('T_OzzyBody',black(a))
+uw_=up2(fld(F.under(w3)),2)[...,0]; pink_=np.array([.74,.62,.58])      # where the hair underneath him is white his skin is pink (8444, 8930)
+def belly(c): return c+(pink_-c)*uw_[...,None]
+import paws; fur=paws.paint(belly(black(fur))); save('T_OzzyBody',paws.paint(belly(black(a))))      # his soles have a corner of their own
 # the skin of his head is as black as the fur on it, not blacker: any darker and the gaps between hairs show as specks
 hd_=up2(fld(((w3[:,1]<-16.5)&(w3[:,2]>20.3)).astype(float)),2); lo_=np.array([.090,.080,.076]); fur=np.where((fur.max(2,keepdims=True)<.30),fur+np.maximum(lo_-fur,0)*hd_,fur)
 br_=up2(fld(((np.abs(w3[:,0])<1.2)&(w3[:,1]<-22)&(w3[:,2]>24.3)&(w3[:,2]<25.6)).astype(float)),1); fur=fur+(lo_-fur)*np.clip(br_*1.5,0,1)      # nothing pale on the bridge of his nose

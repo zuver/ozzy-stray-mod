@@ -79,7 +79,7 @@ import eyerim; W=trim(eyerim.lidweights(P,trim(W),six,hs))
 V,F,U,MI,WW=[],[],[],[],[]; nv=0
 def add(v,f,uv,mi,w):
     global nv; V.append(v); F.append(np.asarray(f)+nv); U.append(uv); MI.append(np.broadcast_to(mi,len(f))); WW.append(w); nv+=len(v)
-import nosepad; nU=D['uv'].reshape(-1,3,2).copy(); nk=nosepad.pick(D['canon'],tri)&(ow['head'][tri].mean(1)>.5); nU[nk]=nosepad.uv(D['canon'][tri[nk]]); print('nose triangles',int(nk.sum()))
+import nosepad; nU=D['uv'].reshape(-1,3,2).copy(); nk=nosepad.pick(D['canon'],tri)&(ow['head'][tri].mean(1)>.5); nU[nk]=nosepad.uv(D['canon'][tri[nk]]); print('nose triangles',int(nk.sum())); pk_=paws.under(D['co'],tri); nU[pk_]=paws.sole_uv(D['co'][tri[pk_]].reshape(-1,3)).reshape(-1,3,2); print('sole triangles',int(pk_.sum()))
 def eyeball():      # Stray's own eyeballs, moved to Ozzy's face
     s=S['secs'][2]; v=SP[s['bv']:s['bv']+s['nv']].copy()
     for q,e in ((1,'L'),(-1,'R')): m=v[:,1]*q>0; c=ecL*[1,q,1]; v[m]=(v[m]-c)*(ER/1.06*.93)+EC[e]*[0,1,0]+c*[1,0,1]+[.0,0,0]; a_=np.radians(12)*q; pv=EC[e]*[0,1,0]+c*[1,0,1]; w_=v[m]-pv; v[m]=pv+np.stack([w_[:,0]*np.cos(a_)+w_[:,1]*np.sin(a_),-w_[:,0]*np.sin(a_)+w_[:,1]*np.cos(a_),w_[:,2]],1)

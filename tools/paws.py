@@ -22,12 +22,27 @@ def toes(l):
     return np.stack(out,-1)
 def groove(p): l,_=local(p); d=np.sort(toes(l),-1); return ss(.20,.03,d[:,1]-d[:,0])*ss(1.55,.95,l[:,1])*ss(1.55,1.15,l[:,2])*ss(.0,.25,l[:,2])      # 1 deep between two toes, only at the front of the paw: the top is one smooth dome (7997, 8264)
 def flow(p): l,_=local(p); a=np.array(TOES); k=toes(l).argmin(-1); return np.stack([a[k,0]*.16,-1+.75*ss(1.0,.2,l[:,1]),-.25-.55*ss(1.4,.3,l[:,1])-.7*ss(.9,.1,l[:,1])],1)      # the fur runs down along each toe and rounds its end
-def _solid(l): core=(np.linalg.norm((l-[0,2.35,.80])/[1.70,2.0,1.08],axis=-1)-1)*.95; d=np.concatenate([toes(l),core[...,None]],-1); k=.05; return -k*np.log(np.exp(-(d-d.min(-1,keepdims=True))/k).sum(-1))+d.min(-1)
+def _solid(l): core=(np.linalg.norm((l-[0,2.35,.80])/[1.70,2.0,1.08],axis=-1)-1)*.95; d=np.concatenate([toes(l),core[...,None]],-1); k=.07; return -k*np.log(np.exp(-(d-d.min(-1,keepdims=True))/k).sum(-1))+d.min(-1)
+# his soles from below: one large pad with three lobes behind, four toe pads in front of it, white skin and hair between them. Mauve-brown, the toe pads lighter than the large one, half covered by the hair (IMG_9170, 3412)
+MAIN=((0,2.02,.36),(0,2.45,.50),(-.50,2.58,.36),(.50,2.58,.36),(0,2.72,.34))      # side, back from the tip, radius
+TOEPAD=((-1.24,1.44,.30,.44),(-.46,.92,.33,.47),(.46,.92,.33,.47),(1.24,1.44,.30,.44))      # side, back, half width, half length
+def pad(l):
+    """distance in cm from the edge of the nearest pad, negative on a pad"""
+    return np.minimum(main_(l),toe_(l))
+def main_(l): m=np.stack([np.hypot(l[...,0]-x,l[...,1]-y)-r for x,y,r in MAIN],-1); return -.09*np.log(np.exp(-m/.09).sum(-1))
+def toe_(l): return np.stack([(np.hypot((l[...,0]-x)/a,(l[...,1]-y)/b)-1)*min(a,b) for x,y,a,b in TOEPAD],-1).min(-1)
+SU,SV,SW_,SH=.012,.745,.164,.196      # the corner and size of the piece of the texture that all four soles share (v from the top): 336 x 400 of its 2048 pixels
+def under(P,T): c=P[T].mean(1); n=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]); n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9); return (n[:,2]<-.45)&(c[:,2]<1.0)&(np.abs(c[:,1])<14)&(local(c)[0][:,1]<5.3)
+def sole_uv(p): l,_=local(p); return np.stack([SU+SW_*(l[:,0]+2.3)/4.6,1-(SV+SH*(l[:,1]+.15)/5.476)],1)
+def paint(im):
+    """draws the soles into a skin texture (rows from the top, sRGB 0 to 1): mauve-brown pads with a darker rim, pale skin between them. Brighter here than he looks: the skin material shows dark skin at a third to two thirds"""
+    N=len(im); y0,x0,h,w=[int(round(v*N)) for v in (SV,SU,SH,SW_)]; Y,X=np.mgrid[0:h,0:w]; l=np.stack([(X+.5)/w*4.6-2.3,(Y+.5)/h*5.476-.15],-1); d=pad(l); g=np.random.default_rng(77).random((h+8,w+8)); g=sum(g[i:i+h,j:j+w] for i in range(5) for j in range(5))/25-.5
+    p=np.where((toe_(l)<main_(l))[...,None],[.632,.536,.517],[.535,.459,.437])*(1+.9*g[...,None])*(1-.22*ss(-.10,.0,d))[...,None]; s=np.array([.66,.61,.57])*(1+.25*g[...,None])*(1-.18*ss(.16,.02,d))[...,None]; out=im.copy(); out[y0:y0+h,x0:x0+w]=p+(s-p)*ss(-.02,.05,d)[...,None]; return out
 def refine(D,size=.19):
     """D: the arrays of his skin; every array with one row per point gets rows for the new points"""
     n0=len(D['co']); per=[k for k in D if D[k].ndim and len(D[k])==n0]; T,U=D['tri'],D['uv']
     for _ in range(4):
-        P=D['co']; e=np.stack([T,np.roll(T,-1,1)],2); near=(P[:,2]<3.)&(local(P)[0][:,1]<3.1); cut=near[e].all(2)&(np.linalg.norm(P[e[...,0]]-P[e[...,1]],axis=2)>size)
+        P=D['co']; e=np.stack([T,np.roll(T,-1,1)],2); l_=local(P)[0][:,1]; near=(P[:,2]<3.)&(l_<3.1)|(P[:,2]<.8)&(l_<3.6); cut=near[e].all(2)&(np.linalg.norm(P[e[...,0]]-P[e[...,1]],axis=2)>size)
         if not cut.any(): break
         k=np.sort(e,2); key=k[...,0].astype(np.int64)*len(P)+k[...,1]; uq,first=np.unique(key[cut],return_index=True); a,b=k[cut][first].T; hit=np.searchsorted(uq,key).clip(0,len(uq)-1); ix=np.where(uq[hit]==key,len(P)+hit,-1)
         for n in per: D[n]=np.concatenate([D[n],D[n][a]&D[n][b] if D[n].dtype==bool else (D[n][a]+D[n][b])/2])
@@ -45,4 +60,7 @@ def shape(co):
     """move the skin of the front of each foot onto the toes, outward or inward from the inside of the foot"""
     l,_=local(co); i=np.nonzero(zone(co)>.001)[0]; O=np.array([0,2.9,.70]); d=l[i]-O; r0=np.linalg.norm(d,axis=1); d/=r0[:,None]; t=np.linspace(.3,4.6,130); f=_solid(O+d[:,None]*t[None,:,None]); j=(f<0)[:,::-1].argmax(1); j=(len(t)-1-j).clip(0,len(t)-2); a,b=f[np.arange(len(i)),j],f[np.arange(len(i)),j+1]; r=t[j]+(t[1]-t[0])*(a/(a-b)).clip(0,1)
     w=zone(co[i])*(1-ss(.35,.75,-d[:,2])); out=co.copy(); m=(d*(r-r0)[:,None])*w[:,None]; out[i]+=m; out[i,2]=np.maximum(out[i,2],np.minimum(co[i,2],.02)); print('toes shaped: skin moved out at most %.2f cm, in %.2f'%(((r-r0)*w).max(),-((r-r0)*w).min())); return out
-def make(D): find(D['co']); D=refine(D); D['co']=shape(D['co']); return D
+def relief(co,tri):
+    """the skin between his pads lies a little higher than they do"""
+    on=np.zeros(len(co),bool); on[tri[under(co,tri)].ravel()]=True; l,k=local(co); out=co.copy(); h=.15*ss(-.04,.15,pad(l))*ss(4.6,3.4,l[:,1])*ss(.75,.35,co[:,2])*on; out[:,2]+=h; print('between his pads the skin is up to %.2f cm higher, %d points'%(h.max(),(h>.01).sum())); return out
+def make(D): find(D['co']); D=refine(D); D['co']=shape(D['co']); D['co']=relief(D['co'],D['tri']); return D
