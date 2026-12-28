@@ -1,6 +1,6 @@
 """drape.py: long fur falls the way it would on a real cat. A hair is carried by up to eight bones; with those of the skin it grows on, the long fur of his thighs swings out like a skirt when he sits.
 Here every lock is laid out in a set of Stray's own poses: it slides over the posed skin and past an edge it hangs. Then the bone weights of its tip are fitted so that the game puts it there. Standing he stays as modelled."""
-import numpy as np, idlepose as IP, shorten
+import numpy as np, numba as nb, idlepose as IP, shorten
 from scipy.spatial import cKDTree
 from scipy.optimize import nnls
 ss=lambda a,b,x:(lambda y:y*y*(3-2*y))(np.clip((x-a)/(b-a),0,1))
@@ -8,10 +8,13 @@ POSES=(('CAT_Stand_Idle',0,3.),('CAT_Sit_Idle',0,1.6),('CAT_SitBalled_Idle',0,1.
 FLAT=(1.,2.)      # cm the tip of a hair stands off his skin: under the first it is left alone, over the second it hangs
 def moves(S,name,k):
     G0=IP.glob(S['parents'],[IP.mat(t[:4],t[4:7]) for t in S['local']]); G1=IP.glob(S['parents'],IP.locals_(S,name,False,keep=shorten.BONES,k=k)); f=np.diag([1,-1,1,1.]); return (f@G1@np.linalg.inv(G0)@f)[:,:3]
-def put(p,I,W,M):
-    o=np.zeros(p.shape)
-    for k in range(I.shape[1]):
-        j=np.nonzero(W[:,k]>0)[0]; m=M[I[j,k]]; o[j]+=W[j,k,None]*(np.einsum('vij,vj->vi',m[:,:,:3],p[j])+m[:,:,3])
+@nb.njit(parallel=True,cache=True)
+def put(p,I,W,M):      # points moved by the bones that hold them
+    o=np.zeros((len(p),3))
+    for i in nb.prange(len(p)):
+        for k in range(I.shape[1]):
+            if W[i,k]>0:
+                for a in range(3): m=M[I[i,k],a]; o[i,a]+=W[i,k]*(m[0]*p[i,0]+m[1]*p[i,1]+m[2]*p[i,2]+m[3])
     return o
 def normals(v,f):
     q=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); o=np.zeros_like(v); [np.add.at(o,f[:,a],q) for a in range(3)]; return o/np.maximum(np.linalg.norm(o,axis=1,keepdims=True),1e-9)
@@ -72,14 +75,15 @@ def apply(S,V,CN,WW,CB,CI,BF,sunk=.35):
     for i,sg,_,i0,w0,i1,w1,_ in K:
         n=len(i); f=am[at:at+n].copy(); tip=dn(q[at:at+n],x[at:at+n]); root=dn(i0,w0); at+=n; u=np.arange(1,sg+1)/sg; v=i[:,1:].reshape(-1,2); mid=V[v].mean(1).astype(float); o=WW[v[:,0]].astype(float); jo,wo=top(o); b=np.tile(ss(0,.75,u),n)[:,None]; g=np.repeat(root,sg,0)*(1-b)+np.repeat(tip,sg,0)*b
         A=np.einsum('nk,nkij->nij',wo,M[jo]); stand=np.einsum('nij,nj->ni',A[:,:,:3],mid)+A[:,:,3]; h0=[over(mid,jo,wo,k) for k in range(len(Ms))]
-        def carry(f):
-            F=np.repeat(f,sg)[:,None]; J,w=top(o*(1-F)+g*F); w=w/w.sum(1,keepdims=True); N=np.einsum('nk,nkij->nij',w,M[J]); assert np.linalg.det(N[:,:,:3]).min()>.2; return J,w,N,np.linalg.solve(N[:,:,:3],(stand-N[:,:,3])[...,None])[...,0]
-        for step in (.5,.5,0,None):      # a hair that would sink under his skin in any pose is carried half, a quarter, and in the end just as before
-            J,w,N,new=carry(f)
-            if step is None: break
-            low=np.zeros(n,bool)
-            for k in range(len(Ms)): h=over(new,J,w,k); low|=((h<.03)&(h<h0[k]-.03)).reshape(n,sg).mean(1)>sunk
+        def carry(f,r):
+            F=np.repeat(f,sg)[r,None]; J,w=top(o[r]*(1-F)+g[r]*F); w=w/w.sum(1,keepdims=True); N=np.einsum('nk,nkij->nij',w,M[J]); assert np.linalg.det(N[:,:,:3]).min()>.2; return J,w,N,np.linalg.solve(N[:,:,:3],(stand[r]-N[:,:,3])[...,None])[...,0]
+        r=np.arange(n*sg); J,w,N,new=carry(f,r)
+        for step in (.5,.5,0):      # a hair that would sink under his skin in any pose is carried half, a quarter, and in the end just as before. Only the hairs changed last are looked at again
+            h_=r[::sg]//sg; low=np.zeros(n,bool)
+            for k in range(len(Ms)): h=over(new[r],J[r],w[r],k); low[h_]|=((h<.03)&(h<h0[k][r]-.03)).reshape(len(h_),sg).mean(1)>sunk
             low&=f>.02; f[low]*=step; cnt[0 if step else 1]+=low.sum()
+            if not low.any(): break
+            r=(np.nonzero(low)[0][:,None]*sg+np.arange(sg)).reshape(-1); J[r],w[r],N[r],new[r]=carry(f,r)
         k=np.repeat(f>.02,sg); cnt[2]+=(f>.02).sum(); cnt[3]+=(f>.5).sum()
         if not k.any(): continue
         mv=max(mv,np.linalg.norm(new-mid,axis=1)[k].max())

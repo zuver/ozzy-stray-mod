@@ -1,15 +1,35 @@
 """thin.py (run from fit_ozzy.py): makes his finished coat lighter without changing how he looks. Hairs that cannot be seen from anywhere in Stray's poses go, and nearly straight hairs get fewer pieces. OZZY_THIN=0 leaves it out"""
-import os,time,numpy as np,numba as nb; from PIL import Image; import idlepose as IP, shorten, slim; from cookedmesh import load
+import os,time,numpy as np,numba as nb; from PIL import Image; import idlepose as IP, shorten, slim, drape; from cookedmesh import load
 R=os.environ['OZZY_HOME'].replace('\\','/'); nb.set_num_threads(min(nb.get_num_threads(),int(os.environ.get('OZZY_THREADS','8'))))
 POSES=(('CAT_Stand_Idle',0),('CAT_Sit_Idle',0),('CAT_WALK_NEUTRAL_SPEEDNORMAL_LOOP_L',4),('CAT_SitBalled_Idle',0)); HEAD=17.      # further forward than this is his face
 BODY=dict(px=.05,most=7,share=.25,off=.04); WHITE=dict(most=3,share=.10); FACE=dict(px=.02,off=.015); SINGLE=.02      # px: size of a dot in cm. Out goes what shows at most this many dots and less than this share of itself; in his face only what never shows; off: how far a hair may move when it gets fewer pieces
 def views():      # 42 directions, evenly round him
     g=(1+5**.5)/2; v=[(0,a,b*g) for a in(-1,1) for b in(-1,1)]; v+=[x[1:]+x[:1] for x in v]+[x[2:]+x[:2] for x in v]; v=np.array(v); v/=np.linalg.norm(v,axis=1,keepdims=True); e=np.array([v[i]+v[j] for i in range(12) for j in range(i) if v[i]@v[j]>.4]); d=np.concatenate([v,e/np.linalg.norm(e,axis=1,keepdims=True)])
     x=np.cross(np.where(np.abs(d[:,2:])<.9,[[0,0,1.]],[[1.,0,0]]),d); x/=np.linalg.norm(x,axis=1,keepdims=True); return [a.astype('f4') for a in (d,x,np.cross(d,x))]
-@nb.njit(parallel=True,fastmath=True)
+@nb.njit(parallel=True,fastmath=True,cache=True)
+def dots(v,F,one,uv,A,px):
+    """every dot of every piece of hair, holes in its drawing left out: where the dots of each piece begin, and their places. The same from every side, so it is worked out once for each pose"""
+    H,W=A.shape; at=np.zeros(len(F)+1,np.int64); P=np.empty((0,3),v.dtype)
+    for ps in range(2):
+        for t in nb.prange(len(F)):
+            p,q,s,u=v[F[t,0]],v[F[t,1]],v[F[t,2]],v[F[t,3]]; ka=min(int(np.sqrt(((u-p)**2).sum())/px)+1,90); kb=min(int(np.sqrt(((q-p)**2).sum())/px)+1,40); ua,ub,uc,ud=uv[F[t,0]],uv[F[t,1]],uv[F[t,2]],uv[F[t,3]]; k=0
+            for i in range(ka):
+                m=(i+.5)/ka
+                for j in range(kb):
+                    n=(j+.5)/kb; c0=(1-m)*(1-n); c1=(1-m)*n; c2=m*n; c3=m*(1-n)
+                    if not one[t]:
+                        U=c0*ua[0]+c1*ub[0]+c2*uc[0]+c3*ud[0]; T=1-(c0*ua[1]+c1*ub[1]+c2*uc[1]+c3*ud[1])
+                        if A[int(T*H)%H,int(U*W)%W]<.36: continue
+                    if ps:
+                        for a in range(3): P[at[t]+k,a]=c0*p[a]+c1*q[a]+c2*s[a]+c3*u[a]
+                    k+=1
+            if ps==0: at[t+1]=k
+        if ps==0: at=np.cumsum(at); P=np.empty((at[-1],3),v.dtype)
+    return at,P
+@nb.njit(parallel=True,fastmath=True,cache=True)
 def look(v,F,HF,one,uv,A,nh,B,BF,D,X,Y,c,wide,px):
     """most dots of every hair to be seen in one view, and how many dots it has. Holes in its drawing (A) let the hairs behind show"""
-    nd=len(D); best=np.zeros((nd,nh),np.int32); own=np.zeros((nd,nh),np.int32); H,W=A.shape; N=int(wide/px)
+    nd=len(D); best=np.zeros((nd,nh),np.int32); own=np.zeros((nd,nh),np.int32); N=int(wide/px); at,P=dots(v,F,one,uv,A,px)
     for d in nb.prange(nd):
         w=D[d]; x=X[d]; y=Y[d]; z=np.empty((N,N),np.float32); z[:]=-1e9; ox=wide/2-(c[0]*x[0]+c[1]*x[1]+c[2]*x[2]); oy=wide/2-(c[0]*y[0]+c[1]*y[1]+c[2]*y[2])
         for t in range(len(BF)):      # his skin hides hair too
@@ -20,20 +40,15 @@ def look(v,F,HF,one,uv,A,nh,B,BF,D,X,Y,c,wide,px):
                     if 0<=a<N and 0<=b<N and f>z[a,b]: z[a,b]=f
         for ps in range(2):
             for t in range(len(F)):
-                p,q,s,u=v[F[t,0]],v[F[t,1]],v[F[t,2]],v[F[t,3]]; ka=min(int(np.sqrt(((u-p)**2).sum())/px)+1,90); kb=min(int(np.sqrt(((q-p)**2).sum())/px)+1,40); ua,ub,uc,ud=uv[F[t,0]],uv[F[t,1]],uv[F[t,2]],uv[F[t,3]]; h=HF[t]
-                for i in range(ka):
-                    m=(i+.5)/ka
-                    for j in range(kb):
-                        n=(j+.5)/kb; c0=(1-m)*(1-n); c1=(1-m)*n; c2=m*n; c3=m*(1-n)
-                        if not one[t]:
-                            U=c0*ua[0]+c1*ub[0]+c2*uc[0]+c3*ud[0]; T=1-(c0*ua[1]+c1*ub[1]+c2*uc[1]+c3*ud[1])
-                            if A[int(T*H)%H,int(U*W)%W]<.36: continue
-                        e0=c0*p[0]+c1*q[0]+c2*s[0]+c3*u[0]; e1=c0*p[1]+c1*q[1]+c2*s[1]+c3*u[1]; e2=c0*p[2]+c1*q[2]+c2*s[2]+c3*u[2]; a=int((e0*x[0]+e1*x[1]+e2*x[2]+ox)/px); b=int((e0*y[0]+e1*y[1]+e2*y[2]+oy)/px); f=e0*w[0]+e1*w[1]+e2*w[2]
-                        if not(0<=a<N and 0<=b<N): continue
-                        if ps==0:
-                            own[d,h]+=1
-                            if f>z[a,b]: z[a,b]=f
-                        elif f>=z[a,b]-.004: best[d,h]+=1
+                h=HF[t]; o=0; g=0
+                for k in range(at[t],at[t+1]):
+                    e0,e1,e2=P[k,0],P[k,1],P[k,2]; a=int((e0*x[0]+e1*x[1]+e2*x[2]+ox)/px); b=int((e0*y[0]+e1*y[1]+e2*y[2]+oy)/px); f=e0*w[0]+e1*w[1]+e2*w[2]
+                    if not(0<=a<N and 0<=b<N): continue
+                    if ps==0:
+                        o+=1
+                        if f>z[a,b]: z[a,b]=f
+                    elif f>=z[a,b]-.004: g+=1
+                own[d,h]+=o; best[d,h]+=g
     return best,own
 def pieces(x,t,off):
     """which rings of every hair are needed so that none of the others is more than off away from where it was. x: hairs, rings, two edges; t: how far along its drawing"""
@@ -53,11 +68,9 @@ def coat(V,F,U,MI,CN,WW,CB,CI,SOFT,head,log=print):
     pale=np.concatenate(pale)>.45; IM=None
     S=dict(load(R+'/orig/Mesh/SKM_Cat.uasset')); S['local']=shorten.scaled(S,float(np.load(R+'/build/shorten.npz')['k'])); G0=IP.glob(S['parents'],[IP.mat(t[:4],t[4:7]) for t in S['local']]); f=np.diag([1,-1,1,1.]); best=np.zeros(h,int); own=np.zeros(h,int); tr=F[:nb_].astype('i4')
     for i,(n,fr) in enumerate(POSES):
-        M=(f@IP.glob(S['parents'],IP.locals_(S,n,False,keep=shorten.BONES,k=fr))@np.linalg.inv(G0)@f)[:,:3].astype('f4'); v=np.zeros((len(V),3),'f4')
-        for k in range(WW.i.shape[1]):
-            for a in range(0,len(V),400000): w=WW.w[a:a+400000,k]; g=M[WW.i[a:a+400000,k]]; v[a:a+400000]+=w[:,None]*(np.einsum('vij,vj->vi',g[:,:,:3],V[a:a+400000].astype('f4'))+g[:,:,3])
-        x=v[CB:]; b,o=look(x,Q,HF,one,VU[CB:],A,h,v[:CB],tr,D,X,Y,((v.min(0)+v.max(0))/2).astype('f4'),float(np.ptp(v,0).max()*1.2),BODY['px']); u=~face; best[u]=np.maximum(best[u],b.max(0)[u]); own[u]=np.maximum(own[u],o.max(0)[u])
-        if i<2: c=x[first[face]].mean(0); q=np.linalg.norm(x[Q[:,0]]-c,axis=1)<17; e=np.linalg.norm(v[tr[:,0]]-c,axis=1)<17; b,o=look(x,Q[q],HF[q],one[q],VU[CB:],A,h,v[:CB],tr[e],D,X,Y,c.astype('f4'),24.,FACE['px']); best[face]=np.maximum(best[face],b.max(0)[face]); own[face]=np.maximum(own[face],o.max(0)[face])
+        M=(f@IP.glob(S['parents'],IP.locals_(S,n,False,keep=shorten.BONES,k=fr))@np.linalg.inv(G0)@f)[:,:3].astype('f4'); v=drape.put(V,WW.i,WW.w,M.astype('f8')).astype('f4')
+        x=v[CB:]; b,o=look(x.astype('f8'),Q,HF,one,VU[CB:],A,h,v[:CB],tr,D,X,Y,((v.min(0)+v.max(0))/2).astype('f4'),float(np.ptp(v,0).max()*1.2),BODY['px']); u=~face; best[u]=np.maximum(best[u],b.max(0)[u]); own[u]=np.maximum(own[u],o.max(0)[u])
+        if i<2: c=x[first[face]].mean(0); q=np.linalg.norm(x[Q[:,0]]-c,axis=1)<17; e=np.linalg.norm(v[tr[:,0]]-c,axis=1)<17; b,o=look(x.astype('f8'),Q[q],HF[q],one[q],VU[CB:],A,h,v[:CB],tr[e],D,X,Y,c.astype('f4'),24.,FACE['px']); best[face]=np.maximum(best[face],b.max(0)[face]); own[face]=np.maximum(own[face],o.max(0)[face])
         log('seen in',n,'%.0f%% of his hairs, %.0fs'%(100*(best>0).mean(),time.time()-T0),flush=True)
     most,share=np.where(pale,WHITE['most'],BODY['most']),np.where(pale,WHITE['share'],BODY['share']); keep=single|np.where(face,best>0,(best>most)|((best>0)&(best>=share*own))); log('white hairs %.0f%%, of them kept %.0f%%'%(100*pale.mean(),100*keep[pale].mean())); np.savez(R+'/build/seen.npz',best=best,own=own,keep=keep,face=face); at=CB; h=0; v_,f_,u_,m_,n_,w_,ci,so=[V[:CB]],[],[],[],[],[WW.take(slice(0,CB))],[],[]
     for g,(a,m,s) in enumerate(CI):

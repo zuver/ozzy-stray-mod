@@ -2,6 +2,7 @@
 Ozzy is modelled as the photos show him, mouth shut. unpose() turns his finished mesh back by the reverse of the idle pose, so that in the game he ends up exactly as modelled.
 Without it the game closed his mouth twice: the chin went up into his nose and he had no chin. Reads the pose from the player's own copy of Stray (orig/Anim)."""
 import os,numpy as np; import animread as A, shorten
+import numba as nb, slim
 OZ=os.environ['OZZY_HOME']; F3=np.diag([1,-1,1.]); CLOSE=21.0      # his mouth is shut at this angle: a hair closed at 22, a hair open at 17.6
 def mat(q,v):
     x,y,z,w=np.array(q,float)/np.linalg.norm(q); M=np.eye(4); M[:3,:3]=[[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]]; M[:3,3]=v; return M
@@ -35,13 +36,25 @@ def moves(S,name='CAT_Stand_Idle',close=CLOSE):
     G0=glob(S['parents'],[mat(t[:4],t[4:7]) for t in S['local']]); G1=glob(S['parents'],locals_(S,name,close=close)); M=G1@np.linalg.inv(G0); f=np.diag([1,-1,1,1.]); return f@M@f      # in Blender's frame (left is +y)
 PART=100000      # points moved at a time: with 250 weights each, all two million at once would take 5 GB
 def parts(n): return [slice(a,a+PART) for a in range(0,n,PART)]
+def held(W,M):      # the movement of each point, mixed from those of its bones
+    if isinstance(W,slim.Slim): return _held(W.i,W.w.astype('f8'),M.astype('f8'))
+    return np.einsum('vb,bij->vij',W,M,optimize=True)
+@nb.njit(parallel=True,cache=True)
+def _held(I,W,M):
+    T=np.zeros((len(I),4,4))
+    for v in nb.prange(len(I)):
+        for k in range(I.shape[1]):
+            if W[v,k]!=0:
+                for a in range(4):
+                    for b in range(4): T[v,a,b]+=W[v,k]*M[I[v,k],a,b]
+    return T
 def unpose(V,W,M,N=None):
     if len(V)>PART:
-        r=[unpose(V[s],W[s],M,None if N is None else N[s]) for s in parts(len(V))]; return np.concatenate(r) if N is None else tuple(np.concatenate(x) for x in zip(*r))
-    T=np.einsum('vb,bij->vij',W,M,optimize=True); R=T[:,:3,:3]; d=np.linalg.det(R); assert d.min()>.5,('the pose folds the mesh',d.min())
+        r=[unpose(V[s],W.take(s) if isinstance(W,slim.Slim) else W[s],M,None if N is None else N[s]) for s in parts(len(V))]; return np.concatenate(r) if N is None else tuple(np.concatenate(x) for x in zip(*r))
+    T=held(W,M); R=T[:,:3,:3]; d=np.linalg.det(R); assert d.min()>.5,('the pose folds the mesh',d.min())
     o=np.linalg.solve(R,(V-T[:,:3,3])[...,None])[...,0]
     if N is None: return o
     n=np.einsum('vji,vj->vi',R,N); return o,n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
 def pose(V,W,M):
-    if len(V)>PART: return np.concatenate([pose(V[s],W[s],M) for s in parts(len(V))])
-    T=np.einsum('vb,bij->vij',W,M,optimize=True); return np.einsum('vij,vj->vi',T[:,:3,:3],V)+T[:,:3,3]
+    if len(V)>PART: return np.concatenate([pose(V[s],W.take(s) if isinstance(W,slim.Slim) else W[s],M) for s in parts(len(V))])
+    T=held(W,M); return np.einsum('vij,vj->vi',T[:,:3,:3],V)+T[:,:3,3]

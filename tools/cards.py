@@ -75,6 +75,7 @@ _lg=np.nonzero((P-HM)[:,2]<13.5)[0]; LGP,LGN=P[_lg],PN[_lg]; LGT=cKDTree(LGP)   
 def blend(cell,seed):      # one lock is not lighter than the next as a whole, that looks like straw: the lighter blacks are spread among its hairs, and their shading tells the locks apart (6536, 6273)
     u=np.random.default_rng(seed).random(len(cell)); return np.where(cell==3,np.select([u<0.45,u<0.75],[2,14],1),np.where(cell==2,np.select([u<0.55,u<0.85],[2,14],1),cell))
 def deep(cell,seed): return np.where(np.isin(cell,(1,2,3,4,6)),np.random.default_rng(seed).choice([0,0,14],len(cell)),cell)      # the broad hairs below the tufts stay in the dark
+import slim; SKW=slim.of(W)      # the weights of his skin
 def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,flow=None,skip_tail=False,tailm=None,tone=None,drape=True,ride=None,face=None,over=None,taper=None,v0=0.,hold=None):
     global cnv; cards.kept=slice(None)      # which of the hairs it was given it really drew
     cell=np.array(cell); r0_=g[:,0]; ch_b=np.isin(cell,(14,7,1,0))&(np.abs(r0_[:,0])<1.8)&(r0_[:,1]<-22.4)&(r0_[:,2]>20.6)&(r0_[:,2]<22.30-.17*np.minimum(np.abs(r0_[:,0]),1.3)); rr_=hrg.random(len(cell)); bw_r=ss(-5,1,r0_[:,1]+.60*(22-r0_[:,2]).clip(0,14))*ss(25.5,20.,r0_[:,2]); cell[(cell==4)&(rr_>.10+.90*bw_r)]=2; cell[(cell==2)&(rr_<.42*bw_r)]=4; cell[ch_b&(crg.random(len(cell))<.62)]=4      # head, neck and shoulders are a neutral black; his flanks, haunches, legs and tail have brown in them (6592, 3894, 6273), and his chin is a browner black
@@ -133,23 +134,23 @@ def cards(g,wid,cell,seg,roll,nmix=.75,cap=None,keepface=False,lay=1.,lift=0.,fl
         u0,u1=(ce%8+xt_)/8,(ce%8+xt_+TW_/_w)/8
     u0,u1=np.where(mir,u1,u0),np.where(mir,u0,u1); v0_=np.broadcast_to(np.asarray(v0,float),(m,))[:,None]; vv=(ce//8)[:,None]*.5+.5*(.022+.956*(v0_+(1-v0_)*np.linspace(0,1,seg+1)[None]));      # v0: how much of the dark root is left out, for fur that lies flat
     uvv=np.stack([np.stack([np.repeat(u0[:,None],seg+1,1),1-vv],2),np.stack([np.repeat(u1[:,None],seg+1,1),1-vv],2)],2).reshape(-1,2)
-    CV.append(v); CF.append(F_+cnv); CU.append(uvv[F_]); wc=W[ride(np.stack([c[...,1]-hs[1],hs[0]-c[...,0],c[...,2]-hs[2]],2))].copy() if callable(ride) else np.repeat((W[k] if ride is None else W[ride])[:,None],seg+1,1)
+    CV.append(v); CF.append(F_+cnv); CU.append(uvv[F_]); wc=SKW.take(np.asarray(ride(np.stack([c[...,1]-hs[1],hs[0]-c[...,0],c[...,2]-hs[2]],2))).reshape(-1) if callable(ride) else np.repeat(k if ride is None else ride,seg+1)); steps=lambda f_:(np.asarray(f_)[:,None]*(seg+1)+np.arange(seg+1)).reshape(-1)      # the weights of every step of every hair, as slim.py keeps them
     fk=np.nonzero((r0e_[:,2]>25.5)&(np.abs(r0e_[:,1])>.8)&(r0e_[:,0]<24.5))[0] if seg<9 and flow is None and ride is None else []
     if len(fk):      # near his ears every hair moves with the skin it lies over, so none is left standing when he turns or folds them
-        near_=W[EAK[EAT.query(c[fk],k=3,workers=-1)[1]]].mean(2); b_=ss(0,.6,np.linspace(0,1,seg+1))[None,:,None]; wc[fk]=trim((wc[fk]*(1-b_)+near_*b_).reshape(-1,NB)).reshape(len(fk),seg+1,NB)
-    if over is not None: wc=trim(W[_lg[LGT.query(c.reshape(-1,3),k=3,workers=-1)[1]]].mean(1)).reshape(m,seg+1,NB)      # and bends with it, toe by toe
+        wc.give(steps(fk),slim.blend(wc.take(steps(fk)),np.tile(ss(0,.6,np.linspace(0,1,seg+1)),len(fk)),EAK[EAT.query(c[fk],k=3,workers=-1)[1]].reshape(-1,3),SKW))
+    if over is not None: wc=slim.blend(wc,np.ones(len(wc)),_lg[LGT.query(c.reshape(-1,3),k=3,workers=-1)[1]],SKW)      # and bends with it, toe by toe
     if flow is not None:      # long fur moves with the body it lies on, so locks do not spike when he curls up
-        fk=np.nonzero(flow)[0]; near_=np.zeros_like(wc[fk])
-        for s_ in range(1,seg+1): kk_=TRK[TRT.query(c[fk,s_],k=6,workers=-1)[1]]; hk_=np.nonzero(np.asarray(flow).astype(int)[fk]==2)[0]; kk_[hk_]=TRH[TRHT.query(c[fk[hk_],s_],k=6,workers=-1)[1]] if len(hk_) else 0; near_[:,s_]=W[kk_].mean(1)
-        b_=ss(0,.75,np.linspace(0,1,seg+1))[None,:,None]; wc[fk]=trim((wc[fk]*(1-b_)+near_*b_).reshape(-1,NB)).reshape(len(fk),seg+1,NB); print('  fur that follows the body',len(fk))
+        fk=np.nonzero(flow)[0]; kn_=np.zeros((len(fk),seg+1,6),int)
+        for s_ in range(1,seg+1): kk_=TRK[TRT.query(c[fk,s_],k=6,workers=-1)[1]]; hk_=np.nonzero(np.asarray(flow).astype(int)[fk]==2)[0]; kk_[hk_]=TRH[TRHT.query(c[fk[hk_],s_],k=6,workers=-1)[1]] if len(hk_) else 0; kn_[:,s_]=kk_
+        b_=ss(0,.75,np.linspace(0,1,seg+1)); len(fk) and wc.give(steps(fk),slim.blend(wc.take(steps(fk)),np.tile(b_,len(fk)),kn_.reshape(-1,6),SKW)); print('  fur that follows the body',len(fk))
         fk=np.zeros(0,int) if skip_tail else np.nonzero(tail[i] if tailm is None else tailm)[0]
         if len(fk):      # the same along his tail, which wraps round him when he sleeps
-            near_=np.zeros_like(wc[fk])
-            for s_ in range(1,seg+1): kk_=TTK[TTT.query(c[fk,s_],k=6,workers=-1)[1]]; near_[:,s_]=W[kk_].mean(1)
-            wc[fk]=trim((wc[fk]*(1-b_)+near_*b_).reshape(-1,NB)).reshape(len(fk),seg+1,NB); print('  tail fur that follows the tail',len(fk))
+            kn_=np.zeros((len(fk),seg+1,6),int)
+            for s_ in range(1,seg+1): kn_[:,s_]=TTK[TTT.query(c[fk,s_],k=6,workers=-1)[1]]
+            wc.give(steps(fk),slim.blend(wc.take(steps(fk)),np.tile(b_,len(fk)),kn_.reshape(-1,6),SKW)); print('  tail fur that follows the tail',len(fk))
     if hold is not None:      # (bone, share at the root): a loose tuft swings with this bone from its middle to its tip
-        b_=np.interp(np.linspace(0,1,seg+1),[0,.5],[hold[1],1])[None,:,None]; wc=wc*(1-b_); wc[...,six[hold[0]]]+=b_[...,0]; wc=trim(wc.reshape(-1,NB)).reshape(m,seg+1,NB); cards.held[len(CI)]=hold
-    CWt.extend(slim.of(wc[a_:a_+5000].astype("f4").reshape(-1,NB)) for a_ in range(0,m,5000)); CN.append(nn); CI.append((cnv,m,seg)); cnv+=len(v)
+        b_=np.tile(np.interp(np.linspace(0,1,seg+1),[0,.5],[hold[1],1]),m)[:,None]; w_=wc[:]*(1-b_); w_[:,six[hold[0]]]+=b_[:,0]; wc=slim.of(trim(w_)); cards.held[len(CI)]=hold
+    CWt.extend(wc.take(slice(a_*(seg+1),(a_+5000)*(seg+1))) for a_ in range(0,m,5000)); CN.append(nn); CI.append((cnv,m,seg)); cnv+=len(v)
 cards.held={}
 def lit(to,keep,on=None):      # shade the last hairs as if they faced this way more than their skin does: under his chin the skin looks straight down and white fur would come out black
     w=1. if on is None else on(CV[-1])[:,None]; CN[-1]=CN[-1]*(1-w*(1-keep))+np.array(to)*w; CN[-1]/=np.linalg.norm(CN[-1],axis=-1,keepdims=True)
