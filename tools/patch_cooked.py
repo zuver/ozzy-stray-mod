@@ -67,12 +67,10 @@ assert len(at)==nb==250 and all(struct.unpack_from('<2i',v,a)==(N.index(MODE+'::
 for k_,l_ in enumerate((shorten.BONES,shorten.EARS)):
     for b_ in l_: struct.pack_into('<2i',v,at[bn.index(b_)],len(N)+k_,0)
 put(q,h,bytes(v)); print('skeleton: scaled bones',shorten.BONES,'moved joints',shorten.EARS)
-# ---- when his lighter coats come in: how much of the screen's height he fills. The import script cannot set this, so it goes into the cooked mesh
-SIZES=(1.,.50,.17); q=CK+'Character/Cat/Mesh/SKM_Cat'; _,N,_,_=parse(q+'.uasset'); N=list(N); v=bytearray(open(q+'.uexp','rb').read())
-for name,typ,off,vals in (('ScreenSize','StructProperty',53,SIZES),('LODHysteresis','FloatProperty',25,(.02,)*3)):
-    tag=struct.pack('<4i',N.index(name),0,N.index(typ),0); at=[]; p=v.find(tag,0,1<<20)
-    while p>=0: at.append(p+off); p=v.find(tag,p+1,1<<20)
-    old=[round(struct.unpack_from('<f',v,a)[0],3) for a in at]; assert len(at)==len(SIZES) and all(0<=x<=1 for x in old),(name,old)
-    for a,x in zip(at,vals): struct.pack_into('<f',v,a,x)
-    print('lighter coats:',name,old,'->',vals)
-open(q+'.uexp','wb').write(v)
+# ---- without the lists only tessellation would read, his model is a good deal smaller on disk and on the graphics card. And his hairs (materials 3 and 4) cast no shadow, his skin does that for them (hull.py): the import script cannot set this
+import cookedlods; from lod import parse as skel; q=CK+'Character/Cat/Mesh/SKM_Cat'; at=skel(q+'.uasset')[3]; ex=parse(q+'.uasset')[3]; k=max(range(len(ex)),key=lambda i:ex[i][3])+1; saved=[]
+def light(d,nid):
+    r,c=cookedlods.no_neighbours(d,at-ex[k-1][4]); b=bytearray(r); S=[x for x in cookedlods.walk(r,at-ex[k-1][4])[0][0] if x[0] in (3,4)]; assert len(S)==2
+    for x in S: assert struct.unpack_from('<i',b,x[3])[0]==1; struct.pack_into('<i',b,x[3],0)
+    saved.append(c); return bytes(b)
+h,v=addref(q,data={k:light}); open(q+'.uasset','wb').write(h); open(q+'.uexp','wb').write(v); print('lighter model: neighbour lists out, %.0f MB of %.0f, his hairs cast no shadow'%(saved[0]/1e6,(len(v)+saved[0])/1e6))

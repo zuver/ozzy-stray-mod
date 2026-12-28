@@ -127,6 +127,8 @@ k_=x_=None
 import idlepose as IP; IM=IP.moves(S); VM=V; V,CN_=IP.unpose(V,WW,IM,np.r_[np.zeros((CB,3)),CN]); CN=CN_[CB:]; P=IP.unpose(P,W,IM); print('idle pose taken out: moved at most %.2f cm, back again to within %.5f cm'%(np.linalg.norm(V-VM,axis=1).max(),np.abs(IP.pose(V,WW,IM)-VM).max()))
 import flank; flank.widen(S,V,WW.i.astype(int),WW.w,CB,CI,tri[~inner[tri].any(1)],more=(P,))
 import drape; drape.apply(S,V,CN,WW,CB,CI,tri[~inner[tri].any(1)])
+if os.environ.get('OZZY_THIN')!='0': import thin; V,F,U,MI,CN,WW,CI,SOFT=thin.coat(V,F,U,MI,CN,WW,CB,CI,SOFT,HM)
+import hull; hull.bake(V,CB,CI,SOFT)
 # ---- write scene
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sc.unit_settings.system='METRIC'; sc.unit_settings.scale_length=.01
 arm=bpy.data.armatures.new('Armature'); rig=bpy.data.objects.new('Armature',arm); sc.collection.objects.link(rig); bpy.context.view_layer.objects.active=rig; bpy.ops.object.mode_set(mode='EDIT')
@@ -144,13 +146,11 @@ def mk(name,V,F,U,MI,W,mats):
         for v,x in zip(np.split(q,at[1:]),w): g.add(v.tolist(),float(x),'REPLACE')      # points of one weight together, much faster than one by one
     o.parent=rig; o.modifiers.new('Armature','ARMATURE').object=rig; return o
 cat=mk('SKM_Cat',V,F,U,MI,WW,['CAT_Body','CAT_Head','EYE','EYE_Trans','CAT_Mustache']); vn=np.empty((len(V),3),'f4'); cat.data.vertex_normals.foreach_get('vector',vn.reshape(-1)); vn[CB:CB+len(CN)]=CN; cat.data.normals_split_custom_set_from_vertices(vn.tolist())
-LOD=[]; [os.remove(f'{R}/build/{x}') for x in os.listdir(R+'/build') if x.startswith('SKM_Cat_LOD')]      # OZZY_LODS=0 leaves the lighter versions out, for quick looks
-if os.environ.get('OZZY_LODS')!='0': exec(open(R+'/tools/lods.py').read())
 fm=~inner[tri].any(1); fur=mk('Cat_Furmesh',P,tri[fm],D['uv'][fm],np.zeros(fm.sum()),W,['FurMat'])
 bpy.context.view_layer.objects.active=fur; d=fur.modifiers.new('d','DECIMATE'); d.ratio=16500/fm.sum(); bpy.ops.object.modifier_move_to_index(modifier='d',index=0); bpy.ops.object.modifier_apply(modifier='d')
 import bmesh; bm=bmesh.new(); bm.from_mesh(fur.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); bm.to_mesh(fur.data); bm.free(); print('cat tris',len(F),'fur tris',len(fur.data.polygons))
 WW=VM=CN_=CN=None      # the model holds its own copy now; the export needs the room
-for o in (cat,fur,*LOD):
+for o in (cat,fur):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); rig.select_set(True)
     bpy.ops.export_scene.fbx(filepath=f'{R}/build/{o.name}.fbx',use_selection=True,object_types={'ARMATURE','MESH'},add_leaf_bones=False,bake_anim=False,mesh_smooth_type='FACE',use_tspace=True,use_armature_deform_only=False,armature_nodetype='NULL')
 bpy.ops.wm.save_as_mainfile(filepath=R+'/build/fitted.blend')
