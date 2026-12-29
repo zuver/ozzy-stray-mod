@@ -1,8 +1,9 @@
 """His lower jaw from the side. Five side views (two photos, three moments of a video), each with its camera solved on brow, nose and eye, agree: from the lip his outline runs
-back to the throat in one smooth line, the chin is small, its edge 0.6 cm higher and 0.3 cm further back than mouth.py leaves it, and the fur on it is short.
+back to the throat in one smooth line, the chin is small and its edge higher than mouth.py leaves it. Seen from the front (8722, 2975, 7997, 7943) it is a round, upright dome 1.2 to 1.6 cm tall below his lip,
+so it stays as far forward as mouth.py has it, about 0.8 cm behind the lip (6536): 0.3 cm further back it leaned away, lay in the shadow of the lip and looked thin, with a strong overbite.
 Works on the finished head with the mouth shut (cm: forward, left, up from the head's origin), on skin, teeth and hairs alike, so everything stays together"""
 import numpy as np; from scipy.spatial import cKDTree; from lipstreak import streak
-UP,BACK=.60,.30
+UP,BACK=.42,.0
 _s=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
 def shift(o):
     f,l,u=o.T; w=_s(2.6,1.4,np.abs(l))*_s(20.9,22.6,f)*_s(18.3,19.7,u); d=np.zeros_like(o); d[:,2]=UP*w*_s(22.55,21.15,u); d[:,0]=-BACK*w*_s(22.45,21.75,u)*_s(23.4,24.6,f); return d
@@ -17,11 +18,21 @@ def hairs(CV,CI,P,hs,seed=4101):
         if not len(k): continue
         g=v[k]; own=_s(22.95,22.35,q[k,2])[:,None,None,None]; g=g+shift((g-hs).reshape(-1,3)).reshape(g.shape)*own
         a=g[:,0].mean(1)-hs; e=_s(22.0,22.8,a[:,0])*_s(2.5,1.7,np.abs(a[:,1]))*_s(22.42,22.15,a[:,2])      # how much this root belongs to the chin
-        far=np.where(r.random(len(k))<.22,r.uniform(.30,.80,len(k)),r.uniform(.12,.28,len(k)))+.55*_s(23.6,22.4,a[:,0])+.42*np.clip(streak(np.stack([q[k,1],-q[k,0],q[k,2]],1)),0,1); c0_=g[:,:1].mean(2,keepdims=True)
+        far=np.where(r.random(len(k))<np.interp(q[k,2],[21.3,22.2],[.60,.30]),r.uniform(.35,1.05,len(k)),r.uniform(.15,.40,len(k)))      # nearly half stay long, most of them at the lower edge: they fan out over it, so his chin ends round and soft, not in a straight line (8722, 7997)
+        far=far+.55*_s(23.6,22.4,a[:,0])+.42*np.clip(streak(np.stack([q[k,1],-q[k,0],q[k,2]],1)),0,1); c0_=g[:,:1].mean(2,keepdims=True)
         for _ in range(3):
             d=T.query(g.mean(2).reshape(-1,3))[0].reshape(len(k),s+1).max(1); f=1-e*(1-np.minimum(1,far/np.maximum(d,1e-6))); w=(g[:,:,:1]-g[:,:,1:])/2; c=g.mean(2,keepdims=True); c=c0_+(c-c0_)*f[:,None,None,None]; g=np.concatenate([c+w,c-w],2)
         n+=int((f*e<.999*e).sum()); v[k]=g; CV[i]=v.reshape(-1,3)
     print('chin fur kept short',n); return CV
+def lip(CV,CI,P,hs,seed=4102):
+    """the hair of his upper lip ends at his mouth, it does not hang down over his chin: the mouth starts 0.85 cm below his nose (8722, 2975, 7997). MOUTH: height of the mouth line at each distance from the middle, from mouth.py. A few reach a little past it, so the mouth is no drawn line"""
+    r=np.random.default_rng(seed); n=0
+    for i,(c0,m,s) in enumerate(CI):
+        v=np.asarray(CV[i],float).reshape(m,s+1,2,3); c=v.mean(2)-hs; q=c[:,0]; a=np.abs(q[:,1]); z=np.interp(a,[0,.5,1.,1.5,2.],[22.30,22.20,22.07,22.02,22.10]); L=np.linalg.norm(np.diff(c,axis=1),axis=2).sum(1); low=c[...,2].min(1)
+        k=np.nonzero((a<1.9)&(q[:,0]>np.interp(a,[0,1.,1.9],[25.3,25.0,24.3]))&(q[:,2]>z+.03)&(q[:,2]<23.6)&(L<2.4)&(low<z-.04))[0]
+        if not len(k): continue
+        f=np.clip((q[k,2]-z[k]+np.where(r.random(len(k))<.3,r.uniform(.07,.22,len(k)),r.uniform(-.03,.07,len(k))))/np.maximum(q[k,2]-low[k],1e-6),.25,1)[:,None,None,None]; b=v[k][:,:1].mean(2,keepdims=True); w=v[k]-v[k].mean(2,keepdims=True); v[k]=b+(v[k].mean(2,keepdims=True)-b)*f+w; CV[i]=v.reshape(-1,3); n+=len(k)
+    print('lip hairs that end at his mouth now',n); return CV
 def fall(CV,CI,P,hs,k=.55,a=.12):
     """the hair of his throat hangs. Lifting the chin lifts the tips of what grows behind it, and some of it ran level under his jaw, seen from the side as hairs that stick out of his neck (6273, 6536 show none): here nothing goes forward faster than it falls, what is too much goes down instead"""
     o=P-hs; T=cKDTree(P[(o[:,0]>14)&(o[:,2]>14)&(o[:,2]<24.5)]); n=0

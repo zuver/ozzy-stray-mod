@@ -913,7 +913,7 @@ for i_,(c0_,m_,s_) in enumerate(CI):
     c=v[k].mean(2); L=np.linalg.norm(np.diff(c,axis=1),axis=2).sum(1); f=1-w[k]*(1-np.minimum(1,np.interp(o[k,2],[24.2,25.3],[.12,.30])/np.maximum(L,1e-6))); v[k]+=((c-c[:,:1])*(f-1)[:,None,None])[:,:,None]; t=nS[cKDTree(hv).query(np.stack([o[k,1],-o[k,0],o[k,2]],1))[1]]; t=np.stack([-t[:,1],t[:,0],t[:,2]],1)[:,None,None]; u=.55*w[k][:,None,None,None]; q=n[k]*(1-u)+t*u; n[k]=q/np.maximum(np.linalg.norm(q,axis=3,keepdims=True),1e-6); CV[i_],CN[i_]=v.reshape(-1,3),n.reshape(-1,3); nv_+=len(k)
 print('short velvet on the bridge of his nose',nv_)
 import comb; comb.comb(CV,CN,CU,CF,CI,hs,POS,set(SOFT)|set(cards.held))
-import chin; P=chin.move(P,hs); CV=chin.hairs(list(CV),CI,P,hs); CV=chin.fall(CV,CI,P,hs)
+import chin; P=chin.move(P,hs); CV=chin.hairs(list(CV),CI,P,hs); CV=chin.lip(CV,CI,P,hs); CV=chin.fall(CV,CI,P,hs)
 CV,CF,CU,CN=map(np.concatenate,(CV,CF,CU,CN)); print('cards',stats,'tris',len(CF))
 import os
 print('cards per kind of lock',dict(enumerate(USED.tolist())))
