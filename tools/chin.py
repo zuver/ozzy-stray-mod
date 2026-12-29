@@ -22,3 +22,13 @@ def hairs(CV,CI,P,hs,seed=4101):
             d=T.query(g.mean(2).reshape(-1,3))[0].reshape(len(k),s+1).max(1); f=1-e*(1-np.minimum(1,far/np.maximum(d,1e-6))); w=(g[:,:,:1]-g[:,:,1:])/2; c=g.mean(2,keepdims=True); c=c0_+(c-c0_)*f[:,None,None,None]; g=np.concatenate([c+w,c-w],2)
         n+=int((f*e<.999*e).sum()); v[k]=g; CV[i]=v.reshape(-1,3)
     print('chin fur kept short',n); return CV
+def fall(CV,CI,P,hs,k=.55,a=.12):
+    """the hair of his throat hangs. Lifting the chin lifts the tips of what grows behind it, and some of it ran level under his jaw, seen from the side as hairs that stick out of his neck (6273, 6536 show none): here nothing goes forward faster than it falls, what is too much goes down instead"""
+    o=P-hs; T=cKDTree(P[(o[:,0]>14)&(o[:,2]>14)&(o[:,2]<24.5)]); n=0
+    for i,(c0,m,s) in enumerate(CI):
+        v=np.asarray(CV[i],float).reshape(m,s+1,2,3); q=v[:,0].mean(1)-hs; j=np.nonzero((q[:,0]>16)&(q[:,0]<22.4)&(np.abs(q[:,1])<3.4)&(q[:,2]>16)&(q[:,2]<21.7))[0]
+        if not len(j): continue
+        c=v[j].mean(2); drop=lambda c:np.maximum.accumulate((c[:,:1,2]-c[...,2]).clip(0),1); ex=c[...,0]-c[:,:1,0]-a-k*drop(c); off=T.query(c.reshape(-1,3))[0].reshape(len(j),-1); h=((ex>.05)&(off>.45)).any(1)
+        if not h.any(): continue
+        j,c=j[h],c[h]; e=np.maximum(ex[h],0); e=np.maximum.accumulate(e,1); d=np.zeros(c.shape); d[...,0]=-e; d[...,2]=-.85*e; v[j]+=d[:,:,None]; n+=len(j); CV[i]=v.reshape(-1,3)
+    print('throat hairs that hang now',n); return CV
