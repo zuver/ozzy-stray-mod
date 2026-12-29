@@ -101,6 +101,7 @@ for n,b,uv in (('teethU','upTeeth_JNT',(1200/2048,1-100/2048)),('teethL','jaw_JN
         tj=[six[f'tongue_FK_0{i}_JNT'] for i in (1,2,3,4)]; xs=np.linspace(v[:,0].min(),v[:,0].max(),4); w=np.zeros((len(v),NB)); [w.__setitem__((slice(None),tj[i]),np.interp(v[:,0],xs,np.eye(4)[i])) for i in range(4)]
     add(v,f,u[f],1,w)
 exec(open(R+'/tools/cards.py').read())
+V[:]=[chin.move(v,hs) for v in V]      # skin, teeth and tongue go with the fur of his chin
 for k in (2,):      # Stray's own eyeballs, moved to Ozzy's face
     s=S['secs'][k]; a,b=s['bv'],s['bv']+s['nv']; v=SP[a:b].copy(); f=S['tri'][s['base']//3:s['base']//3+s['tris']]-a; n=S['nor'][a:b]*FX
     fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); 

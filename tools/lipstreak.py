@@ -1,12 +1,12 @@
 """The white strip under Ozzy's chin, on his own left (+x). Traced from a photo taken from below: a solid piece starts just under the corner of his lower lip and runs
-down over the edge of the chin, then inward toward the middle of his throat, greyer and narrower; after a short dark gap white curls go on into the top of his bib (IMG_6993, seen from below, 1171). Seen from the front only its first part shows.
+down over the edge of the chin, then inward toward the middle of his throat, greyer and narrower; after a short dark gap white curls go on into the top of his bib (IMG_6993, seen from below, 1171). Seen from the front, also with his head raised, only a pale fringe shows at the left edge of his chin and no line runs across it (6344, 8722): the strip lies on the side of the chin.
 Works in the reshaped head's frame (cm)"""
 import numpy as np
 #      from                  to                    half width      strength
 PATH=[((1.18,-24.50,21.96),(1.27,-24.23,21.70),.17,.27,.75),
-      ((1.26,-24.25,21.72),(1.18,-23.55,21.20),.42,.40,1.),
-      ((1.12,-23.45,21.15),(.78,-22.65,21.00),.36,.22,.80),
-      ((.66,-22.38,20.94),(.34,-21.20,20.70),.24,.40,1.)]
+      ((1.27,-24.25,21.72),(1.30,-23.55,21.20),.40,.34,1.),
+      ((1.28,-23.40,21.15),(1.08,-22.65,21.00),.28,.18,.60),
+      ((.92,-22.30,20.94),(.45,-21.20,20.70),.20,.34,.80)]
 def snap(co):
     """put the path on the given skin points"""
     from scipy.spatial import cKDTree
@@ -21,7 +21,13 @@ def streak(p): return _near(p).max(0)
 def flow(p):
     """the way the hair lies: down the chin at the front, back along the jaw underneath"""
     return np.array([(-.35,.10,-.85),(-.20,.50,-.75),(-.40,.85,-.25),(-.25,.95,-.25)])[_near(p).argmax(0)]
-def spot(p):      # the white under his nose: two lobes as high as each other, the brighter on his left, joined below, with a dark seam between (2975, 7943, 7997)
-    x,y,z=p.T; e=lambda a,b,u,v,k:k*np.exp(-(((x-a)/u)**2+((z-b)/v)**2)**1.5); return np.maximum.reduce([e(.31,23.18,.25,.27,1.),e(-.18,23.19,.25,.27,.90),e(.08,22.96,.35,.27,.92)])*(1-.38*np.exp(-((x-.05)/.030)**2)*np.clip((z-23.10)/.16,0,1))*(y<-24.2)
+# the white under his nose, laid flat from six photos (2975, 7943, 7997, 8722, 3984, 6538) and averaged: share of full white, a column every 2 mm from his right to his left, a row every 1.5 mm from the top
+SX,SZ=np.arange(-.9,.91,.2),np.arange(23.6,22.39,-.15)
+SPOT=np.array([[0,0,0,.01,.03,.03,.08,.04,0,0],[0,0,.03,.08,.03,.08,.45,.15,.05,0],[0,.02,.10,.32,.14,.40,.86,.30,.08,0],[0,.03,.16,.46,.33,.74,1.,.32,.05,0],[0,.05,.21,.50,.47,.80,.96,.28,.04,0],
+[0,.05,.17,.41,.47,.74,.88,.33,.05,0],[0,.04,.09,.24,.34,.57,.66,.25,.04,0],[0,.02,.04,.08,.13,.24,.25,.08,.02,0],[0,0,.01,.02,.06,.08,.04,.02,0,0]])
+def white(p):
+    from scipy.ndimage import map_coordinates; x,y,z=np.asarray(p,float).T; return map_coordinates(SPOT,[(SZ[0]-z)/.15,(x-SX[0])/.2],order=1,mode='constant')*(y<-23.9)*(1-.60*np.exp(-((x+.02)/.05)**2)*np.clip((z-23.0)/.2,0,1))
+def spot(p):      # where white hair grows: nearly everywhere the photos show more than a third of full white, thinning out toward the edge
+    return np.clip(white(p)*1.9,0,1)
 def spottone(p,r):      # his left lobe is white; the middle and his right one are greyer, and all of it greys toward the edge
-    x=p[:,0]; return ((.075+.095*np.clip((x-.02)/.20,0,1)+.06*spot(p))*np.exp(5*r)).clip(.018,.40)
+    return ((.014+.26*white(p)**1.7)*np.exp(6*r)).clip(.014,.40)
