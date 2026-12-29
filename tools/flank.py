@@ -1,16 +1,16 @@
 """flank.py: sitting, his sides run in one line from his shoulders to his seat (4645, 5696). Stray's slim cat folds in there between ribs and haunches, and no bone moves its waist sideways: a point is as far out when he sits as when he stands.
 So his body and coat are made a little wider together, smoothly, just where they come to lie in that dip. No hair is added and no bone weight changes: he moves as before."""
-import numpy as np, drape
+import numpy as np, drape, plant
 from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
-ss=drape.ss; LINE=([3,7,12,16,20,23],[7.2,8.15,7.85,7.65,7.2,5.5])      # height over his seat, seen from behind and a little from above, and how wide each side should be there, cm
+ss=drape.ss; LINE=([0,4,9,13,17,20],[7.2,8.15,7.85,7.65,7.2,5.5])      # height over the underside of his seat, seen from behind and a little from above, and how wide each side should be there, cm
 MOST=1.3; FADE=(20.,24.);      # his flanks only: higher up, on the edge of his back, it made a hump
 UP=np.array([np.sin(.35),0,np.cos(.35)])
 def seat(S,V,q,w): y=drape.put(V,q,w,drape.moves(S,'CAT_Sit_Idle',0)); return y,(y-[0,0,y[:,2].min()])@UP
 def widen(S,V,q,w,CB,CI,BF,more=(),rounds=3):
     """V: all points of the finished cat, q and w: the bones of each, the first CB his skin; more: other sets of points in the same place. Changes them in place"""
-    step(V,CB,CI,BF); nm=S['names']; bad=np.array([any(x in n for x in ('ail_','head','JNT','neck','elbow','wrist','hand','finger','arm','index','middle','ring','pinkie','thumb','Ankle','Toe','_Set')) for n in nm]); at=np.concatenate([CB+c+2*np.arange(m*(s+1)) for c,m,s in CI if s<10]); at=at[(w[at]*bad[q[at]]).sum(1)<.3]; skin=drape.put(V[:CB],q[:CB],w[:CB],drape.moves(S,'CAT_Sit_Idle',0)); low=skin[:,2].min()
-    X,Z=np.arange(-20,13,.5),np.arange(4,32,.5); H=np.arange(3,25,.5); D=np.zeros((2,len(X),len(Z))); y,_=seat(S,V[at],q[at],w[at]); h=(y-[0,0,low])@UP; r=V[at]; ix=((r[:,0]-X[0])/.5).round().astype(int).clip(0,len(X)-1),((r[:,2]-Z[0])/.5).round().astype(int).clip(0,len(Z)-1)
+    step(V,CB,CI,BF); nm=S['names']; bad=np.array([any(x in n for x in ('ail_','head','JNT','neck','elbow','wrist','hand','finger','arm','index','middle','ring','pinkie','thumb','Ankle','Toe','_Set')) for n in nm]); at=np.concatenate([CB+c+2*np.arange(m*(s+1)) for c,m,s in CI if s<10]); at=at[(w[at]*bad[q[at]]).sum(1)<.3]; skin=drape.put(V[:CB],q[:CB],w[:CB],drape.moves(S,'CAT_Sit_Idle',0)); fore=plant.legs(S); low=skin[(w[:CB]*np.isin(q[:CB],fore)).sum(1)<.05][:,2].min()      # not from his forepaws: how deep they stand changes with plant.py
+    X,Z=np.arange(-20,13,.5),np.arange(4,32,.5); H=np.arange(0,22,.5); D=np.zeros((2,len(X),len(Z))); y,_=seat(S,V[at],q[at],w[at]); h=(y-[0,0,low])@UP; r=V[at]; ix=((r[:,0]-X[0])/.5).round().astype(int).clip(0,len(X)-1),((r[:,2]-Z[0])/.5).round().astype(int).clip(0,len(Z)-1)
     far=lambda o,s:np.array([np.percentile((o[k]*s)[o[k]*s>0],96) for t in H for k in [abs(h-t)<.6]]); side=y[:,1]>0; add=np.zeros(len(at)); B=[far(y[:,1],s) for s in (1,-1)]
     for _ in range(rounds):
         o=y[:,1]+np.where(side,1,-1)*add

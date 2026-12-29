@@ -24,13 +24,13 @@ def face(S):
 def slerp(a,b,t):
     a,b=np.array(a,float),np.array(b,float); b=b if a@b>=0 else -b; w=np.arccos(np.clip(a@b,-1,1)); return a if w<1e-6 else (np.sin((1-t)*w)*a+np.sin(t*w)*b)/np.sin(w)
 def locals_(S,name,only_face=True,close=None,keep=(),k=0):
-    """each bone's matrix in its parent: the model pose, with the animation's pose for the face (or for the whole cat). keep: bones that hold their own length"""
+    """each bone's matrix in its parent: the model pose, with the animation's pose for the face (or for the whole cat). keep: bones that are shorter than Stray's by a fixed share, in every pose, as the game does it (AnimationScaled, see patch_cooked.py)"""
     P=read(name,k); L=[mat(t[:4],t[4:7]) for t in S['local']]; fc=set(face(S))
     for i,b in enumerate(S['names']):
         if b not in P or (only_face and i not in fc): continue
         q,v=P[b]; r=np.array(S['local'][i][:4],float)
         if close and b=='jaw_JNT': d=np.degrees(2*np.arccos(min(1,abs(np.dot(q,r))))); print(f'jaw closes {d:.1f} degrees in {name}, modelled shut at {close}'); q=slerp(r,q,close/d)
-        L[i]=mat(q,S['local'][i][4:7] if b in keep else v+shorten.SHIFT.get(b,0))
+        L[i]=mat(q,v*shorten.SCALE.get(b,1.) if b in keep else v+shorten.SHIFT.get(b,0))
     return L
 def moves(S,name='CAT_Stand_Idle',close=CLOSE):
     G0=glob(S['parents'],[mat(t[:4],t[4:7]) for t in S['local']]); G1=glob(S['parents'],locals_(S,name,close=close)); M=G1@np.linalg.inv(G0); f=np.diag([1,-1,1,1.]); return f@M@f      # in Blender's frame (left is +y)

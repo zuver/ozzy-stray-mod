@@ -22,17 +22,27 @@ def of(x): o=Slim(len(x),x.shape[1]); o[:]=x; return o
 def join(L):
     k=max(x.i.shape[1] for x in L); f=lambda x:np.pad(x,((0,0),(0,k-x.shape[1]))); o=Slim(0,L[0].b); o.i=np.concatenate([f(x.i) for x in L]); o.w=np.concatenate([f(x.w) for x in L]); return o
 
+FIRST=[np.zeros(0,'i8'),np.zeros(0,'i8')]      # bones that keep their place among the eight, and the bones on whose points they do (set by plant.py)
+def rank(W):      # how strongly each bone holds each point when the eight are picked
+    if not len(FIRST[0]): return W
+    W=W.copy(); o=np.nonzero(W[:,FIRST[1]].sum(1)>.3)[0]
+    for b in FIRST[0]: W[o,b]+=W[o,b]>=.004
+    return W
 import numba as nb
 @nb.njit(parallel=True,cache=True)
-def _blend(PI,PW,share,K,VI,VW,bones,least):
+def _blend(PI,PW,share,K,VI,VW,bones,least,first,on):
     n=len(PI); OI=np.zeros((n,8),np.int16); OW=np.zeros((n,8),np.float32); c=K.shape[1]
     for i in nb.prange(n):
         s=np.zeros(bones); a=share[i]
         for k in range(PI.shape[1]): s[PI[i,k]]+=PW[i,k]*(1-a)
         for j in range(c):
             for k in range(VI.shape[1]): s[VI[K[i,j],k]]+=VW[K[i,j],k]*a/c
-        t=np.zeros(8,np.int64); m=0
-        for _ in range(8):      # the eight strongest, as trim() in fit_ozzy.py picks them
+        t=np.zeros(8,np.int64); m=0; e=0.
+        for b in on: e+=s[b]
+        if e>.3:
+            for b in first:
+                if s[b]>=least: t[m]=b; m+=1; OW[i,m-1]=s[b]; s[b]=0.
+        for _ in range(8-m):      # the eight strongest, as trim() in fit_ozzy.py picks them
             b=-1; x=0.
             for k in range(bones):
                 if s[k]>x:
@@ -45,4 +55,4 @@ def _blend(PI,PW,share,K,VI,VW,bones,least):
     return OI,OW
 def blend(o,share,K,v,least=.004):
     """o: weights of some points; each takes this share from the mean of the skin points K instead. v: weights of the skin -> new weights, at most eight bones each"""
-    r=Slim(0,o.b); r.i,r.w=_blend(o.i,o.w.astype('f8'),np.asarray(share,'f8'),np.asarray(K,'i8'),v.i,v.w.astype('f8'),o.b,least); return r
+    r=Slim(0,o.b); r.i,r.w=_blend(o.i,o.w.astype('f8'),np.asarray(share,'f8'),np.asarray(K,'i8'),v.i,v.w.astype('f8'),o.b,least,*FIRST); return r
