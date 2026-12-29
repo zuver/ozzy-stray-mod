@@ -8,7 +8,7 @@ def add(p,d,sym=True):
     if sym and abs(p[0])>1e-6: A.append(p*[-1,1,1]); D.append(d*[-1,1,1])
 _l=_co[(_co[:,0]>.3)&(_co[:,1]<-15)]; snap=lambda p:_l[np.argmin(np.linalg.norm(_l-p,axis=1))]
 _h=_l[(_l[:,0]>1.5)&(_l[:,0]<1.75)&(_l[:,1]<-17)]; jn=_h[_h[:,2].argmax()]; print('ear/crown junction',jn.round(2))
-eS=np.array([_l[_l[:,2].argmax()],jn,snap(_I[_n.index('ob')])]); eT=np.array([_S[_n.index(n)] for n in ('tip','ib','ob')]); eT[1,2]-=.25; eT[0,0]+=.2; eT[2,0]+=.12
+eS=np.array([_l[_l[:,2].argmax()],jn,snap(_I[_n.index('ob')])]); eT=np.array([_S[_n.index(n)] for n in ('tip','ib','ob')]); eT[1,2]-=.25; eT[0,0]+=.2; eT[2,0]+=.12; eT[2]+=np.array([.12,1.3,-.4])      # the outer corner sits further back than the front photos can tell: from the side the opening of his ear is as wide as in 6273 and 6536
 _nr=lambda Q:(lambda v:v/np.linalg.norm(v))(np.cross(Q[1]-Q[0],Q[2]-Q[0])); _B=lambda Q:np.stack([Q[1]-Q[0],Q[2]-Q[0],_nr(Q)],1); _M=_B(eT)@np.linalg.inv(_B(eS)); earmap=lambda p:(p-eS[0])@_M.T+eT[0]
 for p,q in zip(eS,eT): add(p,q-p)
 _e=_l[(_l[:,2]>30.6)&(_l[:,0]>2.3)&(_l[:,1]>-21.6)]; _r=np.random.default_rng(1)
@@ -77,6 +77,9 @@ def earacross(q):
 def earwithin(Wc):
     """0..1 per vertex: where the brown skin begins. The raised fold along the inner edge, next to his crown, is covered with short black fur (2975, 7943)"""
     t=np.clip((earacross(Wc)-.05)/.15,0,1); return t*t*(3-2*t)
+def earrim(q):
+    """1 on the thin black rim along the outer edge of each ear and all over its tip, 0 where the brown skin shows (2975, 7997)"""
+    h=np.nan_to_num(earh(q)[0],nan=0.); o=np.interp(h,[.15,.45,.55,.65,.75,.85,.95],[.86,.64,.57,.51,.43,.335,.24])-earacross(q); s_=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); return np.maximum(s_(.12,.03,o)*s_(.10,.25,h),s_(.66,.86,h))
 def strands(G):          # move each hair with its root, following only part of the bend so hairs keep their shape
     r=warp(G[:,0]); o=G+(r-G[:,0])[:,None]; k=np.nonzero(G[:,0,1]<-15)[0]; g=G[k]; e=.12; J=np.stack([(warp(g[:,0]+np.eye(3)[a]*e)-warp(g[:,0]-np.eye(3)[a]*e))/(2*e) for a in range(3)],2)
     u,_,v=np.linalg.svd(J); Q=u@v; bad=np.linalg.det(Q)<0; Q[bad]=np.eye(3); o[k]=r[k][:,None]+np.einsum('nij,npj->npi',Q,g-g[:,:1]); return o      # turn each hair with the skin under it

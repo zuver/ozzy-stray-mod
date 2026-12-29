@@ -100,7 +100,9 @@ for n,b,uv in (('teethU','upTeeth_JNT',(1200/2048,1-100/2048)),('teethL','jaw_JN
     if n=='tongue':
         tj=[six[f'tongue_FK_0{i}_JNT'] for i in (1,2,3,4)]; xs=np.linspace(v[:,0].min(),v[:,0].max(),4); w=np.zeros((len(v),NB)); [w.__setitem__((slice(None),tj[i]),np.interp(v[:,0],xs,np.eye(4)[i])) for i in range(4)]
     add(v,f,u[f],1,w)
-exec(open(R+'/tools/cards.py').read())
+ns_=dict(globals())      # his fur is made among names of its own: what it needed on the way (about 1.5 GB) is let go before the model is put together
+exec(open(R+'/tools/cards.py').read(),ns_)
+CV,CF,CU,CN,CI,CWt,SOFT,P,chin=(ns_[k] for k in ('CV','CF','CU','CN','CI','CWt','SOFT','P','chin')); ns_=None; import gc,os,slim; gc.collect()
 V[:]=[chin.move(v,hs) for v in V]      # skin, teeth and tongue go with the fur of his chin
 for k in (2,):      # Stray's own eyeballs, moved to Ozzy's face
     s=S['secs'][k]; a,b=s['bv'],s['bv']+s['nv']; v=SP[a:b].copy(); f=S['tri'][s['base']//3:s['base']//3+s['tris']]-a; n=S['nor'][a:b]*FX
@@ -150,7 +152,7 @@ cat=mk('SKM_Cat',V,F,U,MI,WW,['CAT_Body','CAT_Head','EYE','EYE_Trans','CAT_Musta
 fm=~inner[tri].any(1); fur=mk('Cat_Furmesh',P,tri[fm],D['uv'][fm],np.zeros(fm.sum()),W,['FurMat'])
 bpy.context.view_layer.objects.active=fur; d=fur.modifiers.new('d','DECIMATE'); d.ratio=16500/fm.sum(); bpy.ops.object.modifier_move_to_index(modifier='d',index=0); bpy.ops.object.modifier_apply(modifier='d')
 import bmesh; bm=bmesh.new(); bm.from_mesh(fur.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); bm.to_mesh(fur.data); bm.free(); print('cat tris',len(F),'fur tris',len(fur.data.polygons))
-WW=VM=CN_=CN=None      # the model holds its own copy now; the export needs the room
+WW=VM=CN_=CN=V=F=U=MI=CV=CF=CU=MC=q_=vn=None; gc.collect()      # the model holds its own copy now; the export needs the room
 for o in (cat,fur):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); rig.select_set(True)
     bpy.ops.export_scene.fbx(filepath=f'{R}/build/{o.name}.fbx',use_selection=True,object_types={'ARMATURE','MESH'},add_leaf_bones=False,bake_anim=False,mesh_smooth_type='FACE',use_tspace=True,use_armature_deform_only=False,armature_nodetype='NULL')

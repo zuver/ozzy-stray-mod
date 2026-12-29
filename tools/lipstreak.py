@@ -3,10 +3,10 @@ down over the edge of the chin, then inward toward the middle of his throat, gre
 Works in the reshaped head's frame (cm)"""
 import numpy as np
 #      from                  to                    half width      strength
-PATH=[((1.18,-24.50,21.96),(1.27,-24.23,21.70),.17,.27,.75),
-      ((1.27,-24.25,21.72),(1.30,-23.55,21.20),.40,.34,1.),
-      ((1.28,-23.40,21.15),(1.08,-22.65,21.00),.28,.18,.60),
-      ((.92,-22.30,20.94),(.45,-21.20,20.70),.20,.34,.80)]
+PATH=[((1.24,-24.05,21.66),(1.30,-23.90,21.55),.10,.18,.12),
+      ((1.32,-23.90,21.50),(1.32,-23.20,21.12),.26,.32,1.),
+      ((1.28,-23.10,21.08),(1.08,-22.55,20.98),.24,.16,.55),
+      ((.92,-22.30,20.94),(.45,-21.20,20.70),.18,.28,.55)]
 def snap(co):
     """put the path on the given skin points"""
     from scipy.spatial import cKDTree
