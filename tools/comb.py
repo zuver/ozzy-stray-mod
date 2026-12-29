@@ -10,7 +10,7 @@ def angle(o):
     a=lambda v,g:np.clip(np.interp(v,g[::-1],np.arange(len(g))[::-1]),0,len(g)-1); from scipy.ndimage import map_coordinates; return np.radians(map_coordinates(ANG,[a(o[:,2],AU),a(o[:,0],AF)],order=1))
 def where(o):      # o: roots (forward, left, up) from the head's origin; forward 22 is his face, -10 the root of his tail
     f,l,u=o.T; return _s(17.5,13.5,f)*_s(-13.,-9.5,f)*_s(1.0,2.4,np.abs(l))*np.maximum(_s(11.5,14.,u),0)
-def comb(CV,CN,CU,CF,CI,hs,POS,skip=(),course=.5,steer=1.,gather=.55,shade=.6,tone=.75,near=.85,locks=70,round_=.55,seed=5201):
+def comb(CV,CN,CU,CF,CI,hs,POS,skip=(),course=.5,steer=1.,gather=.55,shade=.6,tone=.75,near=.85,locks=70,round_=.55,low=.5,seed=5201):
     inv={int(p):c for c,p in enumerate(POS)}; r=np.random.default_rng(seed); N=8; t=np.linspace(0,1,N+1); A=[]
     for i,(c0,m,s) in enumerate(CI):
         if i in skip or s>9 or m<30: continue
@@ -28,9 +28,10 @@ def comb(CV,CN,CU,CF,CI,hs,POS,skip=(),course=.5,steer=1.,gather=.55,shade=.6,to
     dt=flat(np.stack([-np.cos(th),np.zeros(n),-np.sin(th)],1)); dm=flat(_u((D2*L[...,None]).sum(1))); dm=flat((dm[jj]*g[...,None]).sum(1)); ph=np.arctan2((np.cross(dm,dt)*NN).sum(1),(dm*dt).sum(1)); ph=ph*steer*W*_s(.15,.5,np.linalg.norm(np.stack([-np.cos(th),0*th,-np.sin(th)],1)-(np.stack([-np.cos(th),0*th,-np.sin(th)],1)*NN).sum(1,keepdims=True)*NN,axis=1))
     ph=ph[:,None,None]*np.linspace(.75,1,N)[None,:,None]; K=NN[:,None]; D2=D2*np.cos(ph)+np.cross(np.broadcast_to(K,D2.shape),D2)*np.sin(ph)+K*(K*D2).sum(2,keepdims=True)*(1-np.cos(ph))
     Q=np.concatenate([E[:,:1],E[:,:1]+np.cumsum(D2*L[...,None],1)],1); print('turned to the way it lies in 6273 by %.0f degrees on average'%np.degrees(np.abs(ph[:,-1,0])[W>.5].mean()))
+    # low: on his ribs and behind his elbow the locks are larger than along his back (6273)
     # locks: hairs that grow around one spot run together toward their tips, share one black (never one of the two lightest: a whole lock of those looks grey) and are lit as one round strand
-    mid=lambda e:e[:,0]*.6+e[:,3]*.4; lk=r.choice(n,max(n//locks,1),replace=False,p=W/W.sum()); own=cKDTree(np.c_[mid(Q)[lk],np.sign(Q[lk,0,1])*4]).query(np.c_[mid(Q),np.sign(Q[:,0,1])*4])[1]; nl=len(lk); cn=np.maximum(np.bincount(own,W,nl),1e-6); C=np.stack([np.bincount(own,W*Q[:,a,b],nl)/cn for a in range(N+1) for b in range(3)],1).reshape(nl,N+1,3)
-    of=Q-C[own]; T=_u(np.gradient(C,axis=1))[own]; of-=(of*T).sum(2,keepdims=True)*T; far=np.linalg.norm(of[:,0],axis=1); amt=gather*W*_s(2.2,1.2,far); Q=Q-of*(amt[:,None]*_s(0,1.,t)[None])[...,None]; NN=_u(NN+round_*(of[:,3]-(of[:,3]*NN).sum(1,keepdims=True)*NN)/.6)
+    mid=lambda e:e[:,0]*.6+e[:,3]*.4; lo_=_s(18.5,15.,o[:,2]); de=W*(1-low*lo_); lk=r.choice(n,max(int(n/locks*de.sum()/W.sum()),1),replace=False,p=de/de.sum()); own=cKDTree(np.c_[mid(Q)[lk],np.sign(Q[lk,0,1])*4]).query(np.c_[mid(Q),np.sign(Q[:,0,1])*4])[1]; nl=len(lk); cn=np.maximum(np.bincount(own,W,nl),1e-6); C=np.stack([np.bincount(own,W*Q[:,a,b],nl)/cn for a in range(N+1) for b in range(3)],1).reshape(nl,N+1,3)
+    of=Q-C[own]; T=_u(np.gradient(C,axis=1))[own]; of-=(of*T).sum(2,keepdims=True)*T; far=np.linalg.norm(of[:,0],axis=1); amt=(gather+.2*low*lo_)*W*_s(2.2,1.2,far); Q=Q-of*(amt[:,None]*_s(0,1.,t)[None])[...,None]; NN=_u(NN+round_*(of[:,3]-(of[:,3]*NN).sum(1,keepdims=True)*NN)/.6)
     col=r.choice(CE[(W>.5)&~np.isin(CE,(3,6))],nl); new=np.where(r.random(n)<tone*W,col[own],CE); p=0
     for i,k,w,c,ce,h,uv in A:
         c0,m,s=CI[i]; q=slice(p,p+len(k)); p+=len(k); v=np.asarray(CV[i],float).reshape(m,s+1,2,3).copy(); x=np.linspace(0,N,s+1); a=np.minimum(x.astype(int),N-1); f=(x-a)[None,:,None]; d=(Q[q]-E[q]); v[k]+=(d[:,a]*(1-f)+d[:,a+1]*f)[:,:,None]; CV[i]=v.reshape(-1,3)

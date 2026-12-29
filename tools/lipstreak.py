@@ -31,3 +31,10 @@ def spot(p):      # where white hair grows: nearly everywhere the photos show mo
     return np.clip(white(p)*1.9,0,1)
 def spottone(p,r):      # his left lobe is white; the middle and his right one are greyer, and all of it greys toward the edge
     return ((.014+.26*white(p)**1.7)*np.exp(6*r)).clip(.014,.40)
+_ft=np.random.default_rng(6002); _FA=np.cumsum(_ft.uniform(.6,1.4,25)); _FA=(_FA-_FA[0])/(_FA[-1]-_FA[0])*2.7-1.35; _FV=np.arange(25)%2*1.
+def fan(p):
+    """where a hair lies in the fan of white under his nose: its angle from straight down, and how far from the point where they all start, cm"""
+    x,y,z=np.asarray(p,float).T; dx,dz=x-.05,(23.46-z).clip(.02); return np.arctan2(dx,dz),np.hypot(dx,dz)
+def gaps(a,d,p):
+    """1 in a tuft, 0 in the black between two: twelve tufts of uneven width, closed near his nose, open toward the edge, and more open on his right, where the white is thin (2975, 7943)"""
+    r=np.asarray(p)[:,0]<-.05; v=np.clip((np.interp(a,_FA,_FV)-np.where(r,.34,.22))/.22,0,1); o=np.clip((d-.12)/.26,0,1)*np.where(r,1.,.85); return 1-o*(1-v)
