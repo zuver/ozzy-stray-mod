@@ -60,3 +60,8 @@ def mask(CV,CU,CF,CI,POS,hs,seed=4203):
         sh=np.stack([(POS[d]%8-POS[c]%8)/8.,-(POS[d]//8-POS[c]//8)*.5],1)
         if np.abs(sh).any(): CU[i]=(uv+sh[h][:,None]).reshape(np.asarray(CU[i]).shape)
     print('hairs of his forehead lighter %d, below his eyes darker %d'%tuple(cnt)); return CU
+def wisps(CV,CI,hs,w,seed=4204):
+    """the thin wisps his belly ends in (layer w) reach up to 1.2 cm below the locks around them. Measured on the finished coat, for the fur behind his elbow is made longer late, and some wisps hung to the ground like strings"""
+    e=np.concatenate([np.asarray(CV[i]).reshape(m,s+1,2,3)[:,[-1,0]].mean(2).reshape(-1,6) for i,(c0,m,s) in enumerate(CI) if m>300 and i!=w])-np.r_[hs,hs]; e=e[(np.abs(e[:,1])>3)&(e[:,2]>4.4)&(e[:,5]>10.5)]
+    F=np.arange(-14,14,1.); lo=np.maximum([np.percentile(z,3) if len(z:=e[np.abs(e[:,0]-f)<1,2])>50 else 6. for f in F],4.8); c0,m,s=CI[w]; v=np.asarray(CV[w],float).reshape(m,s+1,2,3); r=v[:,:1].mean(2,keepdims=True); c=v.mean(2)-hs; L=np.linalg.norm(np.diff(c,axis=1),axis=2).sum(1)
+    to=np.interp(c[:,-1,0],F,lo)-np.random.default_rng(seed).uniform(0,1.2,m); k=np.clip((c[:,0,2]-to)/np.maximum(c[:,0,2]-c[:,-1,2],.5),.25,np.maximum(1,np.minimum(1.7,9./L)))[:,None,None,None]; b=v.mean(2,keepdims=True); CV=list(CV); CV[w]=(r+(b-r)*k+(v-b)).reshape(-1,3); print('wisps under his belly',m,'lowest',round(float((CV[w][:,2]-hs[2]).min()),1)); return CV

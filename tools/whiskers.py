@@ -70,10 +70,19 @@ def make(skin,n=10):
 def thinner(g,b):
     """how many steps thinner than the thickest each whisker is, a fifth each: the long ones are the thickest, and no two neighbours are alike (2975, 7997). Those over his eyes stand so close together that the game blurs them into one band unless they are half as thick"""
     l=np.linalg.norm(np.diff(g,axis=1),axis=2).sum(1); return np.where(b,3+(l<3.),1+(l<6.5)+(l<4.)+(np.arange(len(g))%3==1))
-def fine(skin,n=10):
-    """the fine ones. returns them, how many steps thinner they are, and for each the point of his head it moves with: those on his chin go with his jaw, which chin.py puts .4 cm higher later on. They are the thinnest: two or three of them lie side by side and look like one stroke, which was 1.4 times as wide and twice as bright as in 2975"""
+def fan(seed=4301,n=7):
+    """the faint hairs that fan out over his chin, n on each side, from below his mouth down and outward (7943, 7997; fewer of them show in 2975 and 8722). They start at any height and bend either way: in one row they looked like a brush"""
+    r=np.random.default_rng(seed); o=[]
+    for s in (0,1):
+        t=[]
+        for x in r.permutation(n):
+            x=(x+r.uniform(0,1))/n*.95+.02; a=np.radians(4+48*x+r.normal(0,14)); L=r.uniform(.6,1.4); b=r.normal(.05,.28)*L; z=22.0-.16*x-r.uniform(0,.75); l=np.linspace(0,1,5); t.append([(x+L*q*np.sin(a)+b*q*q*np.cos(a),z-L*q*np.cos(a)+b*q*q*np.sin(a)) for q in l])
+        o.append(t)
+    return o
+def fine(skin,n=10,chin=False):
+    """chin: the fan of faint ones over his chin instead. the fine ones. returns them, how many steps thinner they are, and for each the point of his head it moves with: those on his chin go with his jaw, which chin.py puts .4 cm higher later on. They are the thinnest: two or three of them lie side by side and look like one stroke, which was 1.4 times as wide and twice as bright as in 2975"""
     g=[]; k=[]; o=[]; f=np.nonzero(skin[:,1]<-21.)[0]
-    for s,side in ((1,LEFT_FINE),(-1,RIGHT_FINE)):
+    for s,side in zip((1,-1),fan() if chin else (LEFT_FINE,RIGHT_FINE)):
         for t in side:
             p,l=trace(t,n); c=p[0,0]<.97 and p[0,1]<22.2; d=np.hypot(skin[f,0]-s*p[0,0],skin[f,2]-p[0,1]+(.42 if c else 0)); q=f[np.argsort(d)[:6]]; q=q[np.argmin(skin[q,1])]; g.append(np.stack([s*p[:,0],skin[q,1]+.03-.24*l,p[:,1]],1)); k.append(6 if c else 4); o.append(q)
     return np.array(g),np.array(k),np.array(o)
