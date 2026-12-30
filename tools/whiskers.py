@@ -71,11 +71,11 @@ def thinner(g,b):
     """how many steps thinner than the thickest each whisker is, a fifth each: the long ones are the thickest, and no two neighbours are alike (2975, 7997). Those over his eyes stand so close together that the game blurs them into one band unless they are half as thick"""
     l=np.linalg.norm(np.diff(g,axis=1),axis=2).sum(1); return np.where(b,3+(l<3.),1+(l<6.5)+(l<4.)+(np.arange(len(g))%3==1))
 def fine(skin,n=10):
-    """the fine ones. returns them, how many steps thinner they are, and for each the point of his head it moves with: those on his chin go with his jaw, which chin.py puts .4 cm higher later on"""
+    """the fine ones. returns them, how many steps thinner they are, and for each the point of his head it moves with: those on his chin go with his jaw, which chin.py puts .4 cm higher later on. They are the thinnest: two or three of them lie side by side and look like one stroke, which was 1.4 times as wide and twice as bright as in 2975"""
     g=[]; k=[]; o=[]; f=np.nonzero(skin[:,1]<-21.)[0]
     for s,side in ((1,LEFT_FINE),(-1,RIGHT_FINE)):
         for t in side:
-            p,l=trace(t,n); c=p[0,0]<.97 and p[0,1]<22.2; d=np.hypot(skin[f,0]-s*p[0,0],skin[f,2]-p[0,1]+(.42 if c else 0)); q=f[np.argsort(d)[:6]]; q=q[np.argmin(skin[q,1])]; g.append(np.stack([s*p[:,0],skin[q,1]+.03-.24*l,p[:,1]],1)); k.append(3 if c and l[-1]>1.2 else 4); o.append(q)
+            p,l=trace(t,n); c=p[0,0]<.97 and p[0,1]<22.2; d=np.hypot(skin[f,0]-s*p[0,0],skin[f,2]-p[0,1]+(.42 if c else 0)); q=f[np.argsort(d)[:6]]; q=q[np.argmin(skin[q,1])]; g.append(np.stack([s*p[:,0],skin[q,1]+.03-.24*l,p[:,1]],1)); k.append(6 if c else 4); o.append(q)
     return np.array(g),np.array(k),np.array(o)
 def seat(v,skin,hs):
     """on the finished face (forward, left, up) every fine one starts at the skin again"""
