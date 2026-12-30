@@ -56,7 +56,8 @@ def mask(CV,CU,CF,CI,POS,hs,seed=4203):
         q=np.asarray(CV[i]).reshape(m,s+1,2,3)[:,(s+1)//2].mean(1)-hs; a=np.abs(q[:,1]); up=_s(3.1,2.3,a)*_s(27.3,28.3,q[:,2])*(.35*_s(18.5,20.,q[:,0])+.65*_s(20.8,22.4,q[:,0])); lo=_s(.95,1.3,a)*_s(3.6,2.7,a)*_s(25.4,25.0,q[:,2])*_s(22.7,23.3,q[:,2])*_s(21.,22.,q[:,0])
         if not (up+lo>.05).any(): continue
         h=(np.asarray(CF[i])[:,0]-c0)//(2*s+2); uv=np.asarray(CU[i]).reshape(len(h),-1,2); n=np.maximum(np.bincount(h,minlength=m),1); u=np.stack([np.bincount(h,uv.mean(1)[:,j],m)/n for j in (0,1)],1); c=INV[(np.floor(u[:,0]%1*8)+8*np.floor((1-u[:,1]%1)*2)).astype(int).clip(0,15)]
-        x,y=r.random(m),r.random(m); bl=np.isin(c,(0,1,2,3,4,6,14))&(u[:,0]<1); U,L=bl&(x<up),bl&(x<.80*lo); d=c.copy(); d[U]=np.array([0,2,4,3,6])[np.searchsorted([.22,.55,.72,.95],y[U])]; d[L]=np.array([0,1,14])[np.searchsorted([.40,.80],y[L])]; cnt[0]+=int(U.sum()); cnt[1]+=int(L.sum())
+        x,y=r.random(m),r.random(m); bl=np.isin(c,(0,1,2,3,4,6,14))&(u[:,0]<1); U,L=bl&(x<up),bl&(x<.80*lo); d=c.copy(); d[U]=np.array([0,2,4,3,6])[np.searchsorted([.22,.55,.72,.95],y[U])]; e=np.asarray(CV[i],float).reshape(m,s+1,2,3); wd=U&(np.linalg.norm(e[:,:,0]-e[:,:,1],axis=2).max(1)>.075); d[wd]=np.array([14,2,4,3])[np.searchsorted([.10,.55,.90],y[wd])];      # a ribbon of many hairs gets a middle tone: with a tone of its own each looked like a short thick dash
+        d[L]=np.array([0,1,14])[np.searchsorted([.40,.80],y[L])]; cnt[0]+=int(U.sum()); cnt[1]+=int(L.sum())
         sh=np.stack([(POS[d]%8-POS[c]%8)/8.,-(POS[d]//8-POS[c]//8)*.5],1)
         if np.abs(sh).any(): CU[i]=(uv+sh[h][:,None]).reshape(np.asarray(CU[i]).shape)
     print('hairs of his forehead lighter %d, below his eyes darker %d'%tuple(cnt)); return CU
