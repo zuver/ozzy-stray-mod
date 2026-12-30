@@ -59,17 +59,18 @@ def fall(CV,CI,P,hs,k=.55,a=.12):
     print('throat hairs that hang now',n); return CV
 def shade(CV,CN,CI,cells,one,hs,seed=4103):
     """how dark his chin is, and the shadow under it. In photos 8722, 7997 and 7943 the fur of his chin is as black as his cheeks or a little blacker, the fur right below it at most half as light; it came out 2.6 times lighter, and the
-    pale hairs on it made a grey patch. The long silver hairs, which are drawn singly, stay as light as they are: they stand out from the black in every photo. cells: the kind of each hair, layer by layer; one: which are drawn singly. -> the new kinds, and the way hairs look: under the chin black fur faces down, away from the light"""
-    r=np.random.default_rng(seed); nc=[]; cnt=np.zeros(3,int)
+    pale hairs on it made a grey patch. The long silver hairs, which are drawn singly, stay as light as they are: they stand out from the black in every photo. His mouth is a dark line in all four photos, .2 to .4 of his cheeks, with the lighter chin below it (.4 to .8); it came out .8 to 1, the same black from lip to throat, so his mouth could not be seen. cells: the kind of each hair, layer by layer; one: which are drawn singly. -> the new kinds, and the way hairs look: under the chin black fur faces down, away from the light"""
+    r=np.random.default_rng(seed); nc=[]; cnt=np.zeros(3,int); gap=0
     for i,(c0,m,s) in enumerate(CI):
         c=np.array(cells[i]); o=one[i]; nc.append(c); v=np.asarray(CV[i],float).reshape(m,s+1,2,3).mean(2)-hs; q=v[:,(s+1)//2]; w=_s(2.7,2.0,np.abs(q[:,1])); mo=22.30-.17*np.minimum(np.abs(q[:,1]),1.6)+LIFT*_s(2.3,.7,np.abs(q[:,1]))
-        ch=w*_s(21.6,22.5,q[:,0])*_s(mo+.05,mo-.12,q[:,2])*_s(20.7,21.0,q[:,2]); un=w*_s(17.3,18.8,q[:,0])*_s(25.,24.4,q[:,0])*_s(21.15,20.9,q[:,2])*_s(18.9,19.7,q[:,2]); k=np.nonzero((ch+un>.02)&(streak(np.stack([v[:,0,1],-v[:,0,0],v[:,0,2]],1))<.05))[0]
+        ch=w*_s(21.6,22.5,q[:,0])*_s(mo+.05,mo-.12,q[:,2])*_s(20.7,21.0,q[:,2]); un=w*_s(17.3,18.8,q[:,0])*_s(25.,24.4,q[:,0])*_s(21.15,20.9,q[:,2])*_s(18.9,19.7,q[:,2]); bd=_s(2.05,1.55,np.abs(q[:,1]))*_s(21.3,22.2,q[:,0])*_s(-.30,-.12,q[:,2]-mo)*_s(.17,.03,q[:,2]-mo); k=np.nonzero((ch+un+bd>.02)&(streak(np.stack([v[:,0,1],-v[:,0,0],v[:,0,2]],1))<.05))[0]
         if not len(k): continue
         u,a,b=r.random(len(k)),r.random(len(k)),r.random(len(k)); ck=c[k]; C,U=u<ch[k],u<un[k]; bl=np.isin(ck,(1,2,3,4,6,7,14)); pa=np.isin(ck,(5,15))&~o[k]; n=ck.copy()
         kp=KEEP*_s(1.40,.65,np.abs(q[k,1]+.05))*_s(20.95,21.25,q[k,2]); n=np.where(bl&C,np.where(b<kp,4,np.where(a<.72,14,0)),n); n=np.where(bl&U,np.where(a<.75,0,14),n); n=np.where(pa&C&(b<.50),np.where(a<.5,6,4),n); n=np.where(pa&U&(b<.75),np.where(a<.4,4,14),n); c[k]=n
-        cnt+=[int((bl&C).sum()),int((bl&U).sum()),int((pa&(C|U)&(n!=ck)).sum())]; d=k[bl&(un[k]>.05)]
-        if len(d): N=np.array(CN[i],float).reshape(m,s+1,2,3); t=.6*un[d][:,None,None,None]; g=N[d]*(1-t)+np.array([.25,0,-.97])*t; N[d]=g/np.maximum(np.linalg.norm(g,axis=3,keepdims=True),1e-6); CN[i]=N.reshape(-1,3)
-    print('darker on his chin %d, under it %d, pale hairs turned dark %d'%tuple(cnt)); return nc,CN
+        M=(np.random.default_rng(seed+i).random(len(k))<bd[k])&~o[k]&np.isin(n,(1,2,3,4,5,6,14,15)); n=np.where(M,0,n); c[k]=n; gap+=int(M.sum())      # his mouth: a dark line below his upper lip, out and down to both sides
+        cnt+=[int((bl&C).sum()),int((bl&U).sum()),int((pa&(C|U)&(n!=ck)).sum())]; dn=np.maximum(un,1.25*bd); d=k[(bl|M)&(dn[k]>.05)]
+        if len(d): N=np.array(CN[i],float).reshape(m,s+1,2,3); t=.6*dn[d][:,None,None,None]; g=N[d]*(1-t)+np.array([.25,0,-.97])*t; N[d]=g/np.maximum(np.linalg.norm(g,axis=3,keepdims=True),1e-6); CN[i]=N.reshape(-1,3)
+    print('darker on his chin %d, under it %d, pale hairs turned dark %d, in the line of his mouth %d'%(*cnt,gap)); return nc,CN
 def recolour(CV,CN,CU,CF,CI,POS,hs):
     """shade() for the layers as cards.py holds them, where a hair's kind is the part of the texture it shows"""
     INV=np.argsort(POS); H,ce,on=[],[],[]
