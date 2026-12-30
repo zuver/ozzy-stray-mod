@@ -26,9 +26,9 @@ def paint(img,base,final):
     lea=mask([P(LEA,1),P(LEA,-1)],.022); wide=mask([P(LEA,1),P(LEA,-1)],.055); nos=mask([P(NOS,1),P(NOS,-1)],.022); ala=mask([P(ALA,1),P(ALA,-1)],.034); c=base(x,z)
     sk=np.array([.178,.158,.147]); c=np.where((z>24.3)[...,None],sk,np.maximum(c,sk))      # as black as the fur over it, not blacker, and nothing pale on the bridge but the flecks below
     import eyeshape as ES; w=final(x,z); tr=gf(ES.inpoly(np.abs(w[...,0])-ES.EYE[0],w[...,2]-ES.EYE[2],ES.TEAR,.06).astype(float),.03*n/(X1-X0))[...,None]; print('tear corner texels on the nose patch',int((tr>.5).sum())); c=c+(np.array([.185,.160,.155])-c)*tr      # the tear corners reach onto this patch
-    ax=np.abs(x); zc=np.interp(ax,[0,.30,.48,.62,.76,.86],[24.215,24.205,24.170,24.110,24.030,23.95]); dz=z-zc; edge=np.exp(-np.where(dz>0,dz/.115,dz/.050)**2)*ss(.90,.66,ax)      # the lit front edge of his nose: sharp below, fading into the bridge above
+    ax=np.abs(x); zc=np.interp(ax,[0,.30,.48,.62,.76,.86],[24.215,24.205,24.170,24.110,24.030,23.95]); dz=z-zc; edge=np.exp(-np.where(dz>0,dz/.20,dz/.050)**2)*ss(.93,.76,ax)      # the lit front edge of his nose, out to its wings: sharp below, where his nose turns dark, and above it a light band .35 cm wide that fades into the bridge (8722, 2975, 7997, 7943)
     strip=ss(.27,.17,ax)*ss(24.12,23.98,z); rib=np.exp(-((ax-.115)/.055)**2)*ss(24.05,23.85,z); wing=ss(.50,.62,ax)*ss(.86,.70,ax)*ss(24.10,24.0,z)
-    t=1.02+.95*edge; t=t*(1-strip)+(1.10+.24*rib)*strip; t=t*(1+.35*wing); peb=gf(r.normal(size=(n,n)),1.6); t=t*(1+.10*peb/peb.std()*(1-.4*strip))
+    t=.62+1.50*edge; t=t*(1-strip)+(.66+.20*rib)*strip; t=t*(1+.60*wing); peb=gf(r.normal(size=(n,n)),1.6); t=t*(1+.10*peb/peb.std()*(1-.4*strip))
     groove=np.exp(-(x/(.016+.014*ss(23.62,23.40,z)))**2)*ss(23.76,23.58,z)*ss(23.24,23.30,z); t=t*(1-.55*groove)
     c=c*(1-.35*np.clip(wide*1.3,0,1)*(1-lea)*(z<24.0)[...,None]); fade=ss(24.40,24.24,z)[...,None]; c=c+(lin(t)-c)*lea*(.25+.75*fade); c=c*(1-.42*ala[...,0]*(1-strip))[...,None]; c=c*(1-.90*nos)
     i=Image.new('L',(n*Q,n*Q)); d=ImageDraw.Draw(i)                                      # white flecks on the bridge
