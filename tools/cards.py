@@ -913,8 +913,15 @@ for i_,(c0_,m_,s_) in enumerate(CI):
     if not len(k): continue
     c=v[k].mean(2); L=np.linalg.norm(np.diff(c,axis=1),axis=2).sum(1); f=1-w[k]*(1-np.minimum(1,np.interp(o[k,2],[24.2,25.3],[.12,.30])/np.maximum(L,1e-6))); v[k]+=((c-c[:,:1])*(f-1)[:,None,None])[:,:,None]; t=nS[cKDTree(hv).query(np.stack([o[k,1],-o[k,0],o[k,2]],1))[1]]; t=np.stack([-t[:,1],t[:,0],t[:,2]],1)[:,None,None]; u=.55*w[k][:,None,None,None]; q=n[k]*(1-u)+t*u; n[k]=q/np.maximum(np.linalg.norm(q,axis=3,keepdims=True),1e-6); CV[i_],CN[i_]=v.reshape(-1,3),n.reshape(-1,3); nv_+=len(k)
 print('short velvet on the bridge of his nose',nv_)
+# between eye and ear his fur lies in small pointed tufts like on his cheeks; combed evenly it was one smooth plate in the sun (6536, 6273)
+keep=[(x,x.bit_generator.state) for x in (rg,crg,urg,hrg)]; rt_=np.random.default_rng(3301); ax_=np.abs(tc[:,0]); c_,n0_=evenly((ax_>2.5)&(ax_<5.4)&(tc[:,1]<-17.7)&(tc[:,1]>-22.2)&(tc[:,2]>25.9)&(tc[:,2]<28.9)&(tn[:,2]>-.1)&~tin&~tear,96); m_=len(c_); o_=np.repeat(np.arange(m_),15); n_=len(o_); t_=np.linspace(0,1,10)[None]
+hk_=np.nonzero(okh&head&~white)[0]; d_=(G0[hk_][:,-1]-G0[hk_][:,0])[cKDTree(G0[hk_][:,0]).query(c_,k=12)[1]].mean(1)+rt_.normal(0,.22,(m_,3)); d_-=(d_*n0_).sum(1,keepdims=True)*n0_; d_/=np.maximum(np.linalg.norm(d_,axis=1,keepdims=True),1e-6); s_=np.cross(d_,n0_); os_=rt_.normal(0,.17,n_); L_=rt_.uniform(.85,1.5,m_)[o_]*rt_.uniform(.70,1.06,n_)
+g_=(c_[o_]+s_[o_]*os_[:,None]+d_[o_]*rt_.normal(0,.13,n_)[:,None])[:,None]+d_[o_][:,None]*(L_[:,None]*t_)[...,None]+s_[o_][:,None]*(-.9*os_[:,None]*t_**.9+(rt_.uniform(-.22,.22,m_)[o_]*L_)[:,None]*t_**2)[...,None]; hg_=rt_.uniform(.20,.32,n_)[:,None]*ss(0,.4,t_)+rt_.uniform(-.04,.16,m_)[o_][:,None]*t_**2
+for _ in range(3): hh_,nn_=above(g_); g_=g_+(hg_-hh_)[...,None]*nn_
+cards(g_,rt_.uniform(.040,.070,n_),blend(rt_.choice([0,0,1,14],m_)[o_],3302),5,.40,nmix=.82,lay=.99,flow=np.ones(n_,bool),skip_tail=True,drape=False,taper=([0,.35,1],[.75,1,.35])); rounded(o_,1.3); stats['temple tufts']=n_; print('tufts on his temples',m_)
+for x_,st_ in keep: x_.bit_generator.state=st_
 import comb; comb.comb(CV,CN,CU,CF,CI,hs,POS,set(SOFT)|set(cards.held))
-import chin; fine_=np.array(CV[FINE]); P=chin.move(P,hs); CV=chin.hairs(list(CV),CI,P,hs); P=chin.face(P,hs); CV=chin.facehairs(CV,CI,hs); CV=chin.lip(CV,CI,P,hs); CV=chin.fall(CV,CI,P,hs); CV[FINE]=whiskers.seat(fine_.reshape(CI[FINE][1],-1,2,3),P,hs).reshape(-1,3); CN,CU=chin.recolour(CV,list(CN),list(CU),CF,CI,POS,hs)
+import chin,sides; fine_=np.array(CV[FINE]); P=chin.move(P,hs); CV=chin.hairs(list(CV),CI,P,hs); P=chin.face(P,hs); CV=chin.facehairs(CV,CI,hs); CV=chin.lip(CV,CI,P,hs); CV=chin.fall(CV,CI,P,hs); one_=sides.singles(CU,CF,CI); CV=sides.jaw(CV,CI,one_,hs); CV=sides.bib(CV,CI,one_,hs); CV[FINE]=whiskers.seat(fine_.reshape(CI[FINE][1],-1,2,3),P,hs).reshape(-1,3); CN,CU=chin.recolour(CV,list(CN),list(CU),CF,CI,POS,hs); CN=sides.temple(CV,CN,CI,one_,hs)
 CV,CF,CU,CN=map(np.concatenate,(CV,CF,CU,CN)); print('cards',stats,'tris',len(CF))
 import os
 print('cards per kind of lock',dict(enumerate(USED.tolist())))
