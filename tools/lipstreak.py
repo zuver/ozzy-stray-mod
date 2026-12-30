@@ -32,7 +32,7 @@ def white(p):
 def spot(p):      # where white hair grows: nearly everywhere the photos show more than a third of full white, thinning out toward the edge
     return np.clip(white(p)*1.9,0,1)
 def spottone(p,r):      # his left lobe is white; the middle and his right one are greyer, and all of it greys toward the edge
-    return ((.014+.26*white(p)**1.7)*np.exp(6*r)).clip(.014,.40)
+    return ((.014+.19*white(p)**1.7)*np.exp(6*r)).clip(.014,.40)
 _ft=np.random.default_rng(6002); _FA=np.cumsum(_ft.uniform(.6,1.4,25)); _FA=(_FA-_FA[0])/(_FA[-1]-_FA[0])*2.7-1.35; _FV=np.arange(25)%2*1.
 def fan(p):
     """where a hair lies in the fan of white under his nose: its angle from straight down, and how far from the point where they all start, cm"""

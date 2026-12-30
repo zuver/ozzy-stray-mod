@@ -3,7 +3,7 @@ back to the throat in one smooth line, the chin is small and its edge higher tha
 so it stays as far forward as mouth.py has it, about 0.8 cm behind the lip (6536): 0.3 cm further back it leaned away, lay in the shadow of the lip and looked thin, with a strong overbite.
 Works on the finished head with the mouth shut (cm: forward, left, up from the head's origin), on skin, teeth and hairs alike, so everything stays together"""
 import numpy as np; from scipy.spatial import cKDTree; from lipstreak import streak
-UP,BACK=.42,.0; LIFT=.21      # LIFT: how much higher his mouth sits than mouth.py puts it, in the middle; measured in 8722, 2975, 7997 and 7943 (.28, .12, .32, .14), the edge of his chin was right in all four
+UP,BACK=.42,.0; LIFT=.21; KEEP=.28      # KEEP: how much of the warm brown black stays in the middle of his chin, so that it is seen (8722); LIFT: how much higher his mouth sits than mouth.py puts it, in the middle; measured in 8722, 2975, 7997 and 7943 (.28, .12, .32, .14), the edge of his chin was right in all four
 _s=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
 def shift(o):
     f,l,u=o.T; w=_s(2.6,1.4,np.abs(l))*_s(20.9,22.6,f)*_s(18.3,19.7,u); d=np.zeros_like(o); d[:,2]=UP*w*_s(22.55,21.15,u); d[:,0]=-BACK*w*_s(22.45,21.75,u)*_s(23.4,24.6,f); return d
@@ -57,3 +57,28 @@ def fall(CV,CI,P,hs,k=.55,a=.12):
         if not h.any(): continue
         j,c=j[h],c[h]; e=np.maximum(ex[h],0); e=np.maximum.accumulate(e,1); d=np.zeros(c.shape); d[...,0]=-e; d[...,2]=-.85*e; v[j]+=d[:,:,None]; n+=len(j); CV[i]=v.reshape(-1,3)
     print('throat hairs that hang now',n); return CV
+def shade(CV,CN,CI,cells,one,hs,seed=4103):
+    """how dark his chin is, and the shadow under it. In photos 8722, 7997 and 7943 the fur of his chin is as black as his cheeks or a little blacker, the fur right below it at most half as light; it came out 2.6 times lighter, and the
+    pale hairs on it made a grey patch. cells: the kind of each hair, layer by layer; one: its step of lightness if it is drawn singly, else -1. -> the new kinds and steps, and the way hairs look: under the chin black fur faces down, away from the light"""
+    r=np.random.default_rng(seed); nc,no=[],[]; cnt=np.zeros(4,int)
+    for i,(c0,m,s) in enumerate(CI):
+        c=np.array(cells[i]); o=np.array(one[i]); nc.append(c); no.append(o); v=np.asarray(CV[i],float).reshape(m,s+1,2,3).mean(2)-hs; q=v[:,(s+1)//2]; w=_s(2.7,2.0,np.abs(q[:,1])); mo=22.30-.17*np.minimum(np.abs(q[:,1]),1.6)+LIFT*_s(2.3,.7,np.abs(q[:,1]))
+        ch=w*_s(21.6,22.5,q[:,0])*_s(mo+.05,mo-.12,q[:,2])*_s(20.7,21.0,q[:,2]); un=w*_s(17.3,18.8,q[:,0])*_s(25.,24.4,q[:,0])*_s(21.15,20.9,q[:,2])*_s(18.9,19.7,q[:,2]); k=np.nonzero((ch+un>.02)&(streak(np.stack([v[:,0,1],-v[:,0,0],v[:,0,2]],1))<.05))[0]
+        if not len(k): continue
+        u,a,b=r.random(len(k)),r.random(len(k)),r.random(len(k)); ck=c[k]; C,U=u<ch[k],u<un[k]; bl=np.isin(ck,(1,2,3,4,6,7,14)); pa=np.isin(ck,(5,15))&(o[k]<0); si=o[k]>=0; n=ck.copy()
+        kp=KEEP*_s(1.40,.65,np.abs(q[k,1]+.05))*_s(20.95,21.25,q[k,2]); n=np.where(bl&C,np.where(b<kp,4,np.where(a<.72,14,0)),n); n=np.where(bl&U,np.where(a<.75,0,14),n); n=np.where(pa&C&(b<.50),np.where(a<.5,6,4),n); n=np.where(pa&U&(b<.75),np.where(a<.4,4,14),n); c[k]=n; o[k]=np.where(si&(C|U),np.maximum(o[k]-np.where(U,2,1),0),o[k])
+        cnt+=[int((bl&C).sum()),int((bl&U).sum()),int((pa&(C|U)&(n!=ck)).sum()),int((si&(C|U)).sum())]; d=k[bl&(un[k]>.05)]
+        if len(d): N=np.array(CN[i],float).reshape(m,s+1,2,3); t=.6*un[d][:,None,None,None]; g=N[d]*(1-t)+np.array([.25,0,-.97])*t; N[d]=g/np.maximum(np.linalg.norm(g,axis=3,keepdims=True),1e-6); CN[i]=N.reshape(-1,3)
+    print('darker on his chin %d, under it %d, pale hairs turned dark %d, silver hairs dimmed %d'%tuple(cnt)); return nc,no,CN
+def recolour(CV,CN,CU,CF,CI,POS,hs):
+    """shade() for the layers as cards.py holds them, where a hair's kind is the part of the texture it shows"""
+    INV=np.argsort(POS); H,ce,on=[],[],[]
+    for i,(c0,m,s) in enumerate(CI):
+        h=(np.asarray(CF[i])[:,0]-c0)//(2*s+2); uv=np.asarray(CU[i]).reshape(len(h),-1,2).mean(1); n=np.maximum(np.bincount(h,minlength=m),1); u=np.stack([np.bincount(h,uv[:,j],m)/n for j in (0,1)],1); si=u[:,0]>=4; H.append(h)
+        on.append(np.where(si,-np.floor(u[:,1]+1e-4),-1).astype(int)); ce.append(INV[(np.floor(u[:,0]%1*8)+8*np.floor((1-u[:,1]%1)*2)).astype(int).clip(0,15)])
+    nc,no,CN=shade(CV,CN,CI,ce,on,hs)
+    for i,h in enumerate(H):
+        d,e=POS[nc[i]],POS[ce[i]]; sh=np.stack([(d%8-e%8)/8.,-(d//8-e//8)*.5+np.where(on[i]>=0,on[i]-no[i],0)],1)
+        if np.abs(sh).any(): u=np.asarray(CU[i]); CU[i]=(u.reshape(len(h),-1,2)+sh[h][:,None]).reshape(u.shape)
+    return CN,CU
+
