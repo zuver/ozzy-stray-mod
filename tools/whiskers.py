@@ -68,8 +68,8 @@ def make(skin,n=10):
             g.append(np.stack([s*p[:,0],y0+(0 if brow else .10)-out,p[:,1]],1)); w.append(np.interp(l[-1],[2,8],[.75,1.15])); b.append(brow)
     return np.array(g),np.array(w),np.array(b,bool)
 def thinner(g,b):
-    """how many steps thinner than the thickest each whisker is, a fifth each: the long ones are the thickest, and no two neighbours are alike (2975, 7997)"""
-    l=np.linalg.norm(np.diff(g,axis=1),axis=2).sum(1); return np.where(b,1+(l<3.),1+(l<6.5)+(l<4.)+(np.arange(len(g))%3==1))
+    """how many steps thinner than the thickest each whisker is, a fifth each: the long ones are the thickest, and no two neighbours are alike (2975, 7997). Those over his eyes stand so close together that the game blurs them into one band unless they are half as thick"""
+    l=np.linalg.norm(np.diff(g,axis=1),axis=2).sum(1); return np.where(b,3+(l<3.),1+(l<6.5)+(l<4.)+(np.arange(len(g))%3==1))
 def fine(skin,n=10):
     """the fine ones. returns them, how many steps thinner they are, and for each the point of his head it moves with: those on his chin go with his jaw, which chin.py puts .4 cm higher later on"""
     g=[]; k=[]; o=[]; f=np.nonzero(skin[:,1]<-21.)[0]
