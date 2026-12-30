@@ -39,3 +39,12 @@ def temple(CV,CN,CI,one,hs):
         if not len(k): continue
         N=np.asarray(CN[i],float).reshape(m,s+1,2,3); g=N[k]; t=(.72*w[k])[:,None,None,None]*_s(.05,.45,g[...,2:]); aim=np.stack([np.full(len(k),.30),.95*np.sign(q[k,1]),np.full(len(k),-.05)],1)[:,None,None]; g=g*(1-t)+aim*t; N[k]=g/np.maximum(np.linalg.norm(g,axis=3,keepdims=True),1e-6); CN[i]=N.reshape(-1,3); n+=len(k)
     print('hairs on his temples turned from the sky',n); return CN
+def nape(CV,CN,CI,hs,tufts):
+    """behind his ears light tufts lie over a deep black ground (6536, 6273); lit alike the two ran together into one even brown. tufts: the layers that stay in the light"""
+    n=0
+    for i,(c0,m,s) in enumerate(CI):
+        if i in tufts: continue
+        v=np.asarray(CV[i]).reshape(m,s+1,2,3)-hs; q=v[:,0].mean(1); a=np.abs(q[:,1]); ear=_s(16.8,17.8,q[:,0])*_s(2.2,2.8,a)*_s(27.5,28.5,q[:,2]); w=_s(9.5,12.5,q[:,0])*_s(19.6,17.8,q[:,0])*_s(6.4,5.2,a)*_s(24.,25.5,q[:,2])*(1-ear); k=np.nonzero(w>.03)[0]
+        if not len(k): continue
+        N=np.asarray(CN[i],float).reshape(m,s+1,2,3); g=N[k]; t=(.80*w[k])[:,None,None,None]*_s(.0,.45,g[...,2:]); sd=_s(.2,2.2,a[k])*np.sign(q[k,1]); aim=np.stack([-.45-.5*(1-np.abs(sd)),.85*sd,np.full(len(k),-.02)],1)[:,None,None]; g=g*(1-t)+aim*t; N[k]=g/np.maximum(np.linalg.norm(g,axis=3,keepdims=True),1e-6); CN[i]=N.reshape(-1,3); n+=len(k)
+    print('hairs behind his ears turned from the sky',n); return CN
