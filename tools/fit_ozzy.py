@@ -103,7 +103,7 @@ for n,b,uv in (('teethU','upTeeth_JNT',(1200/2048,1-100/2048)),('teethL','jaw_JN
 ns_=dict(globals())      # his fur is made among names of its own: what it needed on the way (about 1.5 GB) is let go before the model is put together
 exec(open(R+'/tools/cards.py').read(),ns_)
 CV,CF,CU,CN,CI,CWt,SOFT,P,chin=(ns_[k] for k in ('CV','CF','CU','CN','CI','CWt','SOFT','P','chin')); ns_=None; import gc,os,slim; gc.collect()
-V[:]=[chin.move(v,hs) for v in V]      # skin, teeth and tongue go with the fur of his chin
+V[:]=[chin.face(chin.move(v,hs),hs) for v in V]      # skin, teeth and tongue go with the fur of his chin
 for k in (2,):      # Stray's own eyeballs, moved to Ozzy's face
     s=S['secs'][k]; a,b=s['bv'],s['bv']+s['nv']; v=SP[a:b].copy(); f=S['tri'][s['base']//3:s['base']//3+s['tris']]-a; n=S['nor'][a:b]*FX
     fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); 

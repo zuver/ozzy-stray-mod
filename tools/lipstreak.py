@@ -26,7 +26,9 @@ SX,SZ=np.arange(-.9,.91,.2),np.arange(23.6,22.39,-.15)
 SPOT=np.array([[0,0,0,.01,.03,.03,.08,.04,0,0],[0,0,.03,.08,.03,.08,.45,.15,.05,0],[0,.02,.10,.32,.14,.40,.86,.30,.08,0],[0,.03,.16,.46,.33,.74,1.,.32,.05,0],[0,.05,.21,.50,.47,.80,.96,.28,.04,0],
 [0,.05,.17,.41,.47,.74,.88,.33,.05,0],[0,.04,.09,.24,.34,.57,.66,.25,.04,0],[0,.02,.04,.08,.13,.24,.25,.08,.02,0],[0,0,.01,.02,.06,.08,.04,.02,0,0]])
 def white(p):
-    from scipy.ndimage import map_coordinates; x,y,z=np.asarray(p,float).T; return map_coordinates(SPOT,[(SZ[0]-z)/.15,(x-SX[0])/.2],order=1,mode='constant')*(y<-23.9)*(1-.60*np.exp(-((x+.02)/.05)**2)*np.clip((z-23.0)/.2,0,1))
+    """share of full white; the map is in the photos' place, so it is read where the hair ends up once chin.py has set his nose and lip right"""
+    from scipy.ndimage import map_coordinates; import chin; p=np.asarray(p,float); x,y,z=p.T; z=chin.face(np.stack([-y,x,z],-1),np.zeros(3))[:,2]
+    return map_coordinates(SPOT,[(SZ[0]-z)/.15,(x-SX[0])/.2],order=1,mode='constant')*(y<-23.9)*(1-.60*np.exp(-((x+.02)/.05)**2)*np.clip((z-23.0)/.2,0,1))
 def spot(p):      # where white hair grows: nearly everywhere the photos show more than a third of full white, thinning out toward the edge
     return np.clip(white(p)*1.9,0,1)
 def spottone(p,r):      # his left lobe is white; the middle and his right one are greyer, and all of it greys toward the edge
