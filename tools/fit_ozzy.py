@@ -130,6 +130,7 @@ k_=x_=None
 import idlepose as IP; IM=IP.moves(S); VM=V; V,CN_=IP.unpose(V,WW,IM,np.r_[np.zeros((CB,3)),CN]); CN=CN_[CB:]; P=IP.unpose(P,W,IM); print('idle pose taken out: moved at most %.2f cm, back again to within %.5f cm'%(np.linalg.norm(V-VM,axis=1).max(),np.abs(IP.pose(V,WW,IM)-VM).max()))
 import flank; flank.widen(S,V,WW.i.astype(int),WW.w,CB,CI,tri[~inner[tri].any(1)],more=(P,))
 import drape; drape.apply(S,V,CN,WW,CB,CI,tri[~inner[tri].any(1)])
+import pale,ozzy_fields; q_=np.argsort(-W,1)[:,:8]; pale.settle(V,CN,WW,CB,CI,set(SOFT),hs,lambda a,k:drape.moves(S,a,k),drape.put,(np.asarray(P,float),q_,np.take_along_axis(np.asarray(W,float),q_,1)),ozzy_fields.bib(D['co'])<.15)      # the white hairs on his sides, last of all, on the coat as he stands
 if os.environ.get('OZZY_THIN')!='0': import thin; V,F,U,MI,CN,WW,CI,SOFT=thin.coat(V,F,U,MI,CN,WW,CB,CI,SOFT,HM)
 import hull; hull.bake(V,CB,CI,SOFT)
 # ---- write scene
