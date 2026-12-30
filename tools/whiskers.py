@@ -48,6 +48,11 @@ RIGHT_BROW=[[(1.34,27.51),(1.67,28.56),(2.02,29.43),(2.13,30.38),(2.01,31.32),(1
  [(1.53,27.16),(1.76,27.52),(2.12,27.92),(2.48,28.17),(2.92,28.36),(3.36,28.47),(4,28.52),(4.46,28.56),(4.99,28.57)],
  [(1.52,27.1),(1.84,27.43),(2.12,27.59),(2.62,27.74),(3.18,27.85),(3.57,27.99),(3.90,28.17),(4.22,28.42),(4.50,28.72)],
  [(1.4,26.88),(1.57,27.01),(1.74,27.03),(1.9,26.94),(2.1,26.79)]]
+# short and very fine, not all of them white: three on either side of his chin and a few below the corners of his mouth (2975, 8722, 7997)
+LEFT_FINE=[[(.55,22.05),(.78,21.62),(1.08,21.3),(1.45,21.03),(1.92,20.75)],[(.58,21.9),(.74,21.5),(.86,21.1)],[(.95,21.55),(1.2,21.2),(1.6,20.95)],
+ [(1.,22.95),(1.3,22.62),(1.48,22.2)],[(1.5,22.3),(1.62,22.),(1.68,21.55)],[(1.64,22.25),(1.8,21.92),(1.92,21.5)],[(1.95,22.3),(2.22,21.8),(2.32,21.2),(2.33,20.85)],[(1.45,22.55),(1.75,22.15),(1.98,21.75),(2.08,21.4)],[(2.4,22.),(2.62,21.5),(2.68,20.9),(2.72,20.3)]]
+RIGHT_FINE=[[(.55,22.),(.78,21.68),(1.1,21.35),(1.42,21.08),(1.78,20.85)],[(.62,21.8),(.9,21.52),(1.2,21.25),(1.5,21.)],[(.68,21.7),(.8,21.35),(.92,21.05)],
+ [(1.38,22.52),(1.65,22.2),(1.9,21.85),(2.03,21.5)],[(1.5,22.35),(1.72,22.),(1.85,21.6)],[(1.45,22.2),(1.6,21.9),(1.66,21.55)],[(2.12,22.1),(2.38,21.75),(2.6,21.4),(2.72,21.2)],[(2.06,21.5),(2.18,21.),(2.22,20.5)]]
 def trace(t,n):
     """n points along a traced whisker, closer together where it bends. returns the points and how far along each one is"""
     t=np.array(t,float); a=np.r_[0,np.cumsum(np.linalg.norm(np.diff(t,axis=0),axis=1))]; l=np.linspace(0,a[-1],200); p=CubicSpline(a,t,bc_type='natural')(l); h=np.unwrap(np.arctan2(*np.gradient(p,axis=0).T)); c=np.r_[0,np.cumsum(np.diff(l)+1.3*np.abs(np.diff(h)))]; k=np.interp(np.linspace(0,c[-1],n),c,l)
@@ -62,3 +67,18 @@ def make(skin,n=10):
             p,l=trace(t,n); d=np.hypot(f[:,0]-s*p[0,0],f[:,2]-p[0,1]); y0=f[np.argsort(d)[:6],1].min(); out=.95*(1-np.exp(-l/2.6)) if brow else .26*l
             g.append(np.stack([s*p[:,0],y0+(0 if brow else .10)-out,p[:,1]],1)); w.append(np.interp(l[-1],[2,8],[.75,1.15])); b.append(brow)
     return np.array(g),np.array(w),np.array(b,bool)
+def thinner(g,b):
+    """how many steps thinner than the thickest each whisker is, a fifth each: the long ones are the thickest, and no two neighbours are alike (2975, 7997)"""
+    l=np.linalg.norm(np.diff(g,axis=1),axis=2).sum(1); return np.where(b,1+(l<3.),1+(l<6.5)+(l<4.)+(np.arange(len(g))%3==1))
+def fine(skin,n=10):
+    """the fine ones. returns them, how many steps thinner they are, and for each the point of his head it moves with: those on his chin go with his jaw, which chin.py puts .4 cm higher later on"""
+    g=[]; k=[]; o=[]; f=np.nonzero(skin[:,1]<-21.)[0]
+    for s,side in ((1,LEFT_FINE),(-1,RIGHT_FINE)):
+        for t in side:
+            p,l=trace(t,n); c=p[0,0]<.97 and p[0,1]<22.2; d=np.hypot(skin[f,0]-s*p[0,0],skin[f,2]-p[0,1]+(.42 if c else 0)); q=f[np.argsort(d)[:6]]; q=q[np.argmin(skin[q,1])]; g.append(np.stack([s*p[:,0],skin[q,1]+.03-.24*l,p[:,1]],1)); k.append(3 if c and l[-1]>1.2 else 4); o.append(q)
+    return np.array(g),np.array(k),np.array(o)
+def seat(v,skin,hs):
+    """on the finished face (forward, left, up) every fine one starts at the skin again"""
+    v=v.copy(); o=skin-hs; f=o[o[:,0]>20.5]
+    for i in range(len(v)): r=v[i,0].mean(0)-hs; d=np.hypot(f[:,1]-r[1],f[:,2]-r[2]); v[i,...,0]+=f[np.argsort(d)[:6],0].max()-.03-r[0]
+    return v

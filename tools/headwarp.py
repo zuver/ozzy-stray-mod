@@ -74,12 +74,16 @@ def earhollow(Wc,tri):
 def earacross(q):
     """how far each point lies from the inner edge of its ear (0) towards the outer corner (1)"""
     p=q*np.stack([np.where(q[:,0]>0,1,-1),np.ones(len(q)),np.ones(len(q))],1); return np.linalg.solve(np.stack([eT[0]-eT[1],eT[2]-eT[1],_nr(eT)],1),(p-eT[1]).T)[1]
-def earwithin(Wc):
-    """0..1 per vertex: where the brown skin begins. The raised fold along the inner edge, next to his crown, is covered with short black fur (2975, 7943)"""
-    t=np.clip((earacross(Wc)-.05)/.15,0,1); return t*t*(3-2*t)
+def earwithin(Wc,tri):
+    """0..1 per vertex: where the brown skin begins. The fold along the inner edge is brown as well where it faces forward; only the part that turns toward his crown is black, a fifth of the ear as seen from the front (2975, 7943, 7997)"""
+    s_=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); a=earacross(Wc); f=np.cross(Wc[tri[:,1]]-Wc[tri[:,0]],Wc[tri[:,2]]-Wc[tri[:,0]]); n=np.zeros_like(Wc); [np.add.at(n,tri[:,i],f) for i in range(3)]; n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
+    return np.maximum(s_(.05,.20,a),.85*s_(.35,.80,earfacing(Wc,n))*s_(-.14,-.06,a))
+def earfacing(p,n):
+    """how much a point with normal n faces the open side of its ear: 1 straight at it, 0 across, less behind"""
+    o=_nr(eT)*1.; o=o*(1 if o[1]<0 else -1); return (n*np.stack([np.where(p[:,0]>0,1,-1),np.ones(len(p)),np.ones(len(p))],1))@o
 def earrim(q):
     """1 on the thin black rim along the outer edge of each ear and all over its tip, 0 where the brown skin shows (2975, 7997)"""
-    h=np.nan_to_num(earh(q)[0],nan=0.); o=np.interp(h,[.15,.45,.55,.65,.75,.85,.95],[.86,.64,.57,.51,.43,.335,.24])-earacross(q); s_=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); return np.maximum(s_(.12,.03,o)*s_(.10,.25,h),s_(.66,.86,h))
+    h=np.nan_to_num(earh(q)[0],nan=0.); o=np.interp(h,[.15,.45,.55,.65,.75,.85,.95],[.86,.64,.57,.51,.43,.335,.24])-earacross(q); s_=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); return np.maximum(s_(.12,.03,o)*s_(.10,.25,h),s_(.76,.92,h))
 def strands(G):          # move each hair with its root, following only part of the bend so hairs keep their shape
     r=warp(G[:,0]); o=G+(r-G[:,0])[:,None]; k=np.nonzero(G[:,0,1]<-15)[0]; g=G[k]; e=.12; J=np.stack([(warp(g[:,0]+np.eye(3)[a]*e)-warp(g[:,0]-np.eye(3)[a]*e))/(2*e) for a in range(3)],2)
     u,_,v=np.linalg.svd(J); Q=u@v; bad=np.linalg.det(Q)<0; Q[bad]=np.eye(3); o[k]=r[k][:,None]+np.einsum('nij,npj->npi',Q,g-g[:,:1]); return o      # turn each hair with the skin under it
