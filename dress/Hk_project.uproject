@@ -1,0 +1,11 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "4.27",
+	"Description": "Dresses the player's cat in Stray as Ozzy while the game runs. Hk_project and GFur are empty stand-ins that only carry the names of Stray's own classes.",
+	"Modules": [
+		{ "Name": "GFur", "Type": "Runtime", "LoadingPhase": "PreDefault" },
+		{ "Name": "Hk_project", "Type": "Runtime", "LoadingPhase": "Default" },
+		{ "Name": "OzzyMake", "Type": "Editor", "LoadingPhase": "Default" }
+	],
+	"Plugins": [ { "Name": "PythonScriptPlugin", "Enabled": true }, { "Name": "EditorScriptingUtilities", "Enabled": true } ]
+}
