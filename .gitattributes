@@ -1,1 +1,4 @@
 * text=auto eol=lf
+*.bat eol=crlf
+installer/*.txt eol=crlf
+installer/COPYING.txt eol=lf
