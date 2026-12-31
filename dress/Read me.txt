@@ -6,7 +6,6 @@ INSTALL
 2. Open Stray's folder. In Steam: right-click Stray > Manage > Browse local files.
 3. Go to Hk_project\Content\Paks and make a new folder there called ~mods (if there isn't one yet).
 4. Put OzzyCat_P.pak in it.
-If you tried version 1.0, also delete OzzyCat_Stray_P.pak from that folder.
 
 REMOVE
 Delete OzzyCat_P.pak.
