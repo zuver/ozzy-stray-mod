@@ -1,5 +1,5 @@
 #!/bin/bash
-# build.sh: import mesh + textures, cook, patch, verify. Run fit.sh first
+# build.sh: import mesh + textures, cook, patch, verify. Run fit.sh first, then dress.sh and pack.sh
 . "$(dirname "${BASH_SOURCE[0]}")/env.sh"; P="$OZZY_HOME/Hk_project"
 for f in cards headwarp mouth idlepose fit_ozzy; do [ build/fitted.blend -nt tools/$f.py ] || { echo "FAILED: the model is older than tools/$f.py, run fit.sh first"; exit 1; }; done
 if [ -z "$IMPORTED" ]; then   # IMPORTED=1 skips this when these same files have just been imported
@@ -9,5 +9,5 @@ timeout 1500 "$UBIN/UE4Editor-Cmd.exe" "$P/Hk_project.uproject" -run=pythonscrip
 grep -qE 'OZZY FAIL|Traceback' logs/imp.log && { echo 'IMPORT FAILED: see logs/imp.log'; exit 1; }
 fi
 timeout 1500 "$UBIN/UE4Editor-Cmd.exe" "$P/Hk_project.uproject" -run=cook -targetplatform=WindowsNoEditor -unversioned -cookdir="$P/Content/Character" -unattended -nullrhi -stdout > logs/cook.log 2>&1; grep -E 'Error:|Success' logs/cook.log | tail -2 | cut -c30-
-"$BP" tools/patch_cooked.py "$OZZY_STRAY_FILES/x/Hk_project/Content" > logs/patch.log 2>&1; grep -E 'Error|skeleton|lighter' logs/patch.log; grep -q '^lighter model' logs/patch.log || { echo 'PATCH FAILED: see logs/patch.log'; exit 1; }
+"$BP" tools/patch_cooked.py > logs/patch.log 2>&1; grep -E 'Error|lighter' logs/patch.log; grep -q '^lighter model' logs/patch.log || { echo 'PATCH FAILED: see logs/patch.log'; exit 1; }
 "$BP" tools/verify.py | grep -E 'same|max rot|winding ozzy'
