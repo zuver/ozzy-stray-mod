@@ -32,16 +32,23 @@ def bib(CV,CI,one,hs):
         if not low.any(): continue
         j,g,f=k[low],d[low]-d[low][:,:1],f[low]; a=np.stack([f,.5+.5*f,.45+.55*f],1)[:,None]; v[j]+=(g*(a-1))[:,:,None]; CV[i]=v.reshape(-1,3); h+=len(j)
     print('hairs of his bib moved forward',n,'kept back in the corner of his jaw',h); return CV
-def overpatch(CV,CI,hs):
-    """above the white patch on the left of his chin the fur is short and thin (1171): the hairs that start higher up end before they hang over it"""
-    n=0
+def overpatch(CV,CI,hs,strip):
+    """over the white strip on the left of his chin the fur is short and thin (1171): hairs that start beside it end before they hang across it"""
+    from scipy.spatial import cKDTree
+    at=lambda i:np.asarray(CV[i],float).reshape(CI[i][1],CI[i][2]+1,2,3).mean(2)-hs; w=np.concatenate([at(i)[:,:3].reshape(-1,3) for i in strip]); lo,hi=w.min(0)-.15,w.max(0)+.15; w=cKDTree(w); n=0; r=np.random.default_rng(4408)
     for i,(c0,m,s) in enumerate(CI):
-        v=np.asarray(CV[i],float).reshape(m,s+1,2,3); c=v.mean(2)-hs; q=c[:,0]; k=np.nonzero((q[:,0]>22.4)&(q[:,0]<24.9)&(q[:,1]>1.2)&(q[:,1]<3.4)&(q[:,2]>22.12)&(q[:,2]<23.6))[0]
+        if i in strip: continue
+        v=np.asarray(CV[i],float).reshape(m,s+1,2,3); c=v.mean(2)-hs; k=np.nonzero(((c>lo)&(c<hi)).all(2).any(1)&(c[:,0,2]>lo[2]-.3)&(c[:,0,2]<23.6))[0]
         if not len(k): continue
-        t=np.linspace(0,1,8*s+1); d=np.stack([np.stack([np.interp(t,np.linspace(0,1,s+1),c[j,:,a]) for a in range(3)],1) for j in k]); on=(d[...,0]>22.85)&(d[...,0]<24.15)&(d[...,2]<22.10)&(d[...,2]>21.3)&(d[...,1]>1.1); h=np.nonzero(on.any(1))[0]
+        t=np.linspace(0,1,4*s+1); d=np.stack([np.stack([np.interp(t,np.linspace(0,1,s+1),c[j,:,a]) for a in range(3)],1) for j in k]); on=w.query(d,distance_upper_bound=.13,workers=-1)[0]<.13; on[:,0]&=on[:,1]; h=np.nonzero(on.any(1)&(r.random(len(on))<.86))[0]      # a few still fall over its edge, or it looks painted on
         if not len(h): continue
-        f=np.maximum(t[on[h].argmax(1)]*.95,.25); j=k[h]; g=c[j]-c[j][:,:1]; v[j]+=(g*(f[:,None,None]-1))[:,:,None]; CV[i]=v.reshape(-1,3); n+=len(j)
-    print('hairs kept off the white patch on his chin',n); return CV
+        f=np.maximum(t[on[h].argmax(1)]*r.uniform(.85,1.25,len(h)),.22).clip(None,1); j=k[h]; g=c[j]-c[j][:,:1]; v[j]+=(g*(f[:,None,None]-1))[:,:,None]; CV[i]=v.reshape(-1,3); n+=len(j)
+    print('hairs kept off the white strip on his chin',n); return CV
+def facing(CV,CN,CI,layers,hs,front,back):
+    """the hairs of these layers face one way in front and another further back, give or take, for the light and for the mark they carry (ue_mats.py)"""
+    r=np.random.default_rng(4407)
+    for i in layers: m,s=CI[i][1:]; w=_s(23.2,22.2,(np.asarray(CV[i]).reshape(m,-1,3)[:,:2].mean(1)-hs)[:,0])[:,None,None]; v=front*(1-w)+back*w+r.normal(0,.10,(m,1,3)); v=v/np.linalg.norm(v,axis=2,keepdims=True); CN[i]=np.repeat(v,2*(s+1),1).reshape(-1,3)
+    return CN
 def temple(CV,CN,CI,one,hs):
     n=0
     for i,(c0,m,s) in enumerate(CI):

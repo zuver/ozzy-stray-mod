@@ -1,12 +1,13 @@
-"""The white strip under Ozzy's chin, on his own left (+x). Traced from a photo taken from below: a solid piece starts just under the corner of his lower lip and runs
-down the side of the chin, about 1 cm behind its front, then back and inward toward the middle of his throat, greyer and narrower; after a short dark gap white curls go on into the top of his bib (IMG_6993, seen from below, camera fitted by fitcam.py; 1171 from his left). Seen from the front, also with his head raised, only a pale fringe shows at the left edge of his chin and no line runs across it (6344, 8722): the strip lies on the side of the chin.
+"""The white strip under Ozzy's chin, on his own left (+x). Traced from a photo taken from below: it starts right under the corner of his lower lip and runs in one piece
+down the side of the chin, about 1 cm behind its front, then back and inward toward the middle of his throat, where it tapers off; white curls go on into the top of his bib (IMG_6993, seen from below, camera fitted by fitcam.py; 1171 from his left). Seen from the front, also with his head raised, only a pale fringe shows at the left edge of his chin and no line runs across it (6344, 8722): the strip lies on the side of the chin.
 Works in the reshaped head's frame (cm)"""
 import numpy as np
 #      from                  to                    half width      strength
-PATH=[((1.74,-23.60,22.02),(1.62,-23.50,21.62),.40,.42,1.),
-      ((1.36,-24.20,21.25),(1.08,-23.75,21.00),.34,.36,1.),
-      ((1.02,-23.60,20.95),(.74,-22.35,20.90),.32,.22,.70),
-      ((.70,-22.05,20.85),(.40,-21.20,20.70),.20,.28,.55)]
+PATH=[((1.74,-23.86,22.02),(1.62,-23.58,21.56),.28,.42,1.),
+      ((1.62,-23.58,21.56),(1.34,-23.12,21.13),.42,.40,1.),
+      ((1.34,-23.12,21.13),(1.06,-22.48,20.98),.40,.32,.95),
+      ((1.06,-22.48,20.98),(.80,-21.75,20.87),.32,.23,.85),
+      ((.80,-21.75,20.87),(.54,-20.95,20.55),.23,.12,.70)]
 WAS=[((1.24,-24.05,21.66),(1.30,-23.90,21.55),.10,.18,.12),((1.32,-23.90,21.50),(1.32,-23.20,21.12),.26,.32,1.),((1.28,-23.10,21.08),(1.08,-22.55,20.98),.24,.16,.55),((.92,-22.30,20.94),(.45,-21.20,20.70),.18,.28,.55)]      # where the strip lay up to v195: the silver hairs on his chin are still placed around this one, or each change of the strip would rearrange them all
 def snap(co):
     """put the path on the given skin points"""
@@ -23,8 +24,8 @@ def _near(p,path=None):
 def streak(p): return _near(p).max(0)
 def was(p): return _near(p,WAS).max(0)
 def flow(p):
-    """the way the hair lies: down the side of the chin, flat and back along the jaw underneath, so the dark hairs in front of it hang lower and hide it from the front"""
-    return np.array([(-.10,.45,-.85),(-.25,.92,-.22),(-.30,.92,-.18),(-.25,.95,-.25)])[_near(p).argmax(0)]
+    """the way the hair lies: along the strip, from his lip down over the edge of his chin and back to his throat (1171)"""
+    d=np.array([np.subtract(b,a)/np.linalg.norm(np.subtract(b,a)) for a,b,*_ in PATH]); w=_near(p)**2+1e-6; w/=w.sum(0); return w.T@d
 # the white under his nose, laid flat from six photos (2975, 7943, 7997, 8722, 3984, 6538) and averaged: share of full white, a column every 2 mm from his right to his left, a row every 1.5 mm from the top
 SX,SZ=np.arange(-.9,.91,.2),np.arange(23.6,22.39,-.15)
 SPOT=np.array([[0,0,0,.01,.03,.03,.08,.04,0,0],[0,0,.03,.08,.03,.08,.45,.15,.05,0],[0,.02,.10,.32,.14,.40,.86,.30,.08,0],[0,.03,.16,.46,.33,.74,1.,.32,.05,0],[0,.05,.21,.50,.47,.80,.96,.28,.04,0],

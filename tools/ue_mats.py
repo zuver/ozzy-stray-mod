@@ -47,10 +47,10 @@ import json; V=json.load(open(OZ+'/tools/mats.json'))
 try:
     if not L.does_asset_exist(D+'Material/M_OzzyHairB') or V.get('rebuild'):
         m,E,C,dz=mat('M_OzzyHairB',True); t=tex(E,'Ozzy/T_OzzyHair'); uv=E('TextureCoordinate'); s=E('TwoSidedSign'); S=lambda n,v:(E('ScalarParameter',parameter_name=n,default_value=v),'')
-        lum='float l=dot(c,float3(.2126,.7152,.0722)); float w=smoothstep(.08,.25,l); '
-        put(m,C('if(uv.y<0.0) c*=float3(1.20,.922,.766); '+lum+'float3 g=lerp(c,l.xxx,gray); return lerp(g*dark*float3(1.06,1.0,.91),c*white,w);',[('uv',(uv,'')),('c',(t,'RGB')),('gray',S('Gray',.35)),('dark',S('DarkTint',.8)),('white',S('WhiteTint',.9))],3,'colour'),P.MP_BASE_COLOR)
-        put(m,C(lum+'return c*w*k;',[('c',(t,'RGB')),('k',S('Through',.3))],3,'light through white fur'),P.MP_SUBSURFACE_COLOR); put(m,S('Thick',.93)[0],P.MP_OPACITY)
-        put(m,C(lum+'return lerp(lerp(a,b,saturate(l*32.0)),d,w);',[('c',(t,'RGB')),('a',S('ShineGap',.02)),('b',S('ShineStrand',.16)),('d',S('ShineWhite',.2))],1,'shine only on the lighter strands'),P.MP_SPECULAR)
+        c=C('return uv.y>1.0?c*float3(.66,.655,.57)*lerp(.03,1.0,smoothstep(.42,.78,dot(normalize(n),v))):c;',[('uv',(uv,'')),('c',(t,'RGB')),('n',(E('VertexNormalWS'),'')),('v',(E('CameraVectorWS'),''))],3,'the white strip on his chin is seen from his left and from below, never from the front'); lum='float l=dot(c,float3(.2126,.7152,.0722)); float w=smoothstep(.08,.25,l); '
+        put(m,C('if(uv.y<0.0) c*=float3(1.20,.922,.766); '+lum+'float3 g=lerp(c,l.xxx,gray); return lerp(g*dark*float3(1.06,1.0,.91),c*white,w);',[('uv',(uv,'')),('c',(c,'')),('gray',S('Gray',.35)),('dark',S('DarkTint',.8)),('white',S('WhiteTint',.9))],3,'colour'),P.MP_BASE_COLOR)
+        put(m,C(lum+'return c*w*k;',[('c',(c,'')),('k',S('Through',.3))],3,'light through white fur'),P.MP_SUBSURFACE_COLOR); put(m,S('Thick',.93)[0],P.MP_OPACITY)
+        put(m,C(lum+'return lerp(lerp(a,b,saturate(l*32.0)),d,w);',[('c',(c,'')),('a',S('ShineGap',.02)),('b',S('ShineStrand',.16)),('d',S('ShineWhite',.2))],1,'shine only on the lighter strands'),P.MP_SPECULAR)
         put(m,C('return r;',[('r',S('Rough',.58))],1,'roughness'),P.MP_ROUGHNESS)
         put(m,C('float u=frac(uv.x*8.0)*2.0-1.0; return normalize(float3(u*k,0,1))*float3(1,1,s);',[('uv',(uv,'')),('s',(s,'')),('k',S('Round',.22))],3,'slightly round locks'),P.MP_NORMAL)
         soft=C(lum+'return saturate((a-lo)/max(lerp(hi,hiw,w)-lo,.01));',[('c',(t,'RGB')),('hiw',S('SoftHiWhite',.42)),('a',(t,'A')),('lo',S('SoftLo',.10)),('hi',S('SoftHi',.62))],1,'cover')
