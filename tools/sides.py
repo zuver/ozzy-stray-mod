@@ -32,6 +32,16 @@ def bib(CV,CI,one,hs):
         if not low.any(): continue
         j,g,f=k[low],d[low]-d[low][:,:1],f[low]; a=np.stack([f,.5+.5*f,.45+.55*f],1)[:,None]; v[j]+=(g*(a-1))[:,:,None]; CV[i]=v.reshape(-1,3); h+=len(j)
     print('hairs of his bib moved forward',n,'kept back in the corner of his jaw',h); return CV
+def overpatch(CV,CI,hs):
+    """above the white patch on the left of his chin the fur is short and thin (1171): the hairs that start higher up end before they hang over it"""
+    n=0
+    for i,(c0,m,s) in enumerate(CI):
+        v=np.asarray(CV[i],float).reshape(m,s+1,2,3); c=v.mean(2)-hs; q=c[:,0]; k=np.nonzero((q[:,0]>22.4)&(q[:,0]<24.9)&(q[:,1]>1.2)&(q[:,1]<3.4)&(q[:,2]>22.12)&(q[:,2]<23.6))[0]
+        if not len(k): continue
+        t=np.linspace(0,1,8*s+1); d=np.stack([np.stack([np.interp(t,np.linspace(0,1,s+1),c[j,:,a]) for a in range(3)],1) for j in k]); on=(d[...,0]>22.85)&(d[...,0]<24.15)&(d[...,2]<22.10)&(d[...,2]>21.3)&(d[...,1]>1.1); h=np.nonzero(on.any(1))[0]
+        if not len(h): continue
+        f=np.maximum(t[on[h].argmax(1)]*.95,.25); j=k[h]; g=c[j]-c[j][:,:1]; v[j]+=(g*(f[:,None,None]-1))[:,:,None]; CV[i]=v.reshape(-1,3); n+=len(j)
+    print('hairs kept off the white patch on his chin',n); return CV
 def temple(CV,CN,CI,one,hs):
     n=0
     for i,(c0,m,s) in enumerate(CI):

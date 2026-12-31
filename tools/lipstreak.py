@@ -3,21 +3,25 @@ down the side of the chin, about 1 cm behind its front, then back and inward tow
 Works in the reshaped head's frame (cm)"""
 import numpy as np
 #      from                  to                    half width      strength
-PATH=[((1.55,-24.32,21.75),(1.42,-24.22,21.42),.16,.26,.80),
+PATH=[((1.74,-23.60,22.02),(1.62,-23.50,21.62),.40,.42,1.),
       ((1.36,-24.20,21.25),(1.08,-23.75,21.00),.34,.36,1.),
       ((1.02,-23.60,20.95),(.74,-22.35,20.90),.32,.22,.70),
       ((.70,-22.05,20.85),(.40,-21.20,20.70),.20,.28,.55)]
+WAS=[((1.24,-24.05,21.66),(1.30,-23.90,21.55),.10,.18,.12),((1.32,-23.90,21.50),(1.32,-23.20,21.12),.26,.32,1.),((1.28,-23.10,21.08),(1.08,-22.55,20.98),.24,.16,.55),((.92,-22.30,20.94),(.45,-21.20,20.70),.18,.28,.55)]      # where the strip lay up to v195: the silver hairs on his chin are still placed around this one, or each change of the strip would rearrange them all
 def snap(co):
     """put the path on the given skin points"""
     from scipy.spatial import cKDTree
-    t=cKDTree(co); mv=[t.query(np.array(k[:2]))[0].max() for k in PATH]; PATH[:]=[(*(tuple(v) for v in co[t.query(np.array(k[:2]))[1]]),*k[2:]) for k in PATH]; return max(mv)
-def _near(p):
+    t=cKDTree(co); mv=[t.query(np.array(k[:2]))[0].max() for k in PATH]; 
+    for P in (PATH,WAS): P[:]=[(*(tuple(v) for v in co[t.query(np.array(k[:2]))[1]]),*k[2:]) for k in P]
+    return max(mv)
+def _near(p,path=None):
     """for each point: how strongly it lies in the strip, and which piece is nearest"""
     p=np.asarray(p,float); o=[]
-    for a,b,wa,wb,s in PATH:
+    for a,b,wa,wb,s in PATH if path is None else path:
         a,b=np.array(a),np.array(b); t=np.clip((p-a)@(b-a)/((b-a)@(b-a)),0,1); d=np.linalg.norm(p-a-t[:,None]*(b-a),axis=1); o.append(s*np.exp(-(d/(wa+(wb-wa)*t))**3))
     return np.array(o)
 def streak(p): return _near(p).max(0)
+def was(p): return _near(p,WAS).max(0)
 def flow(p):
     """the way the hair lies: down the side of the chin, flat and back along the jaw underneath, so the dark hairs in front of it hang lower and hide it from the front"""
     return np.array([(-.10,.45,-.85),(-.25,.92,-.22),(-.30,.92,-.18),(-.25,.95,-.25)])[_near(p).argmax(0)]
