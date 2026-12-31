@@ -1,10 +1,6 @@
 import os; OZ=os.environ['OZZY_HOME']      # folders come from env.sh and local.env
 import bpy,sys,os,numpy as np
 R=OZ; sys.path[:0]=[R+'/tools']; C=sys.argv[-1]
-from cookedmesh import load
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
-src=open(R+'/tools/dxt.py').read().split('ims=[]')[0].replace("C,OUT=sys.argv[sys.argv.index('--')+1:]",''); exec(src)
 def save(n,a,srgb=False):
     a=np.clip(a,0,1); h,w=a.shape[:2]; im=bpy.data.images.new(n,w,h); im.colorspace_settings.name='Non-Color'; im.pixels.foreach_set(np.concatenate([a,np.ones((h,w,1))],2)[::-1].astype('f4').ravel()); im.filepath_raw=f'{R}/build/tex/{n}.png'; im.file_format='PNG'; im.save(); print('wrote',n,a.shape)
 im=bpy.data.images.load(R+'/ozzy_src/T_Ozzy_Skin_BC.png'); im.colorspace_settings.name='Non-Color'; w,h=im.size; a=np.empty(w*h*4,'f4'); im.pixels.foreach_get(a); a=a.reshape(h,w,4)[::-1,:,:3].copy()
@@ -18,21 +14,12 @@ for t in range(len(tri)):
     if abs(d)<1e-9 or x1<x0 or y1<y0: continue
     X,Y=np.meshgrid(np.arange(x0,x1+1),np.arange(y0,y1+1)); u=((q[1]-r[1])*(X-r[0])+(r[0]-q[0])*(Y-r[1]))/d; v=((r[1]-p[1])*(X-r[0])+(p[0]-r[0])*(Y-r[1]))/d; k=(u>-.05)&(v>-.05)&(1-u-v>-.05); tex[Y[k],X[k]]=t; bc[Y[k],X[k]]=np.stack([u,v,1-u-v],-1)[k]
 m=tex>=0; tt=tri[tex[m]]; b=bc[m][...,None]; at=lambda q:(q[tt]*b).sum(1); pp,pc=at(P),at(cn); ino=at(inner[:,None])[:,0]
-S=load(R+'/orig/Mesh/Cat_Furmesh.uasset'); SP=S['pos']*[1,-1,1]; st=S['tri']; bv=BVHTree.FromPolygons([Vector(v) for v in SP],[tuple(map(int,t)) for t in st]); G=dec(C+'/Texture/export/Cat_furmesh_FurGrowth',1024); su=S['uv'][:,0]
-def bary(h,f): A,B_,C_=SP[st[f]]; v0,v1,v2=B_-A,C_-A,np.array(h)-A; M=np.array([[v0@v0,v0@v1],[v0@v1,v1@v1]]); s=np.linalg.lstsq(M,np.array([v2@v0,v2@v1]),rcond=None)[0]; return np.array([1-s.sum(),*s])
-import os; smp=np.zeros((len(pp),3)); cp_=R+'/build/smp_cache.npz'; step=np.arange(len(pp))
-if os.path.exists(cp_):      # look up again only the texels whose skin moved since last time
-    c_z=np.load(cp_)
-    if c_z['pp'].shape==pp.shape and np.array_equal(c_z['G'],G[::16,::16]): same=np.abs(c_z['pp']-pp).max(1)<1e-5; smp[same]=c_z['smp'][same]; step=np.nonzero(~same)[0]
-print('fur mask texels looked up',len(step),'of',len(pp))
-for i in step:
-    h,_,f,_=bv.find_nearest(Vector(pp[i])); z=bary(h,f)@su[st[f]]; smp[i]=G[int(np.clip(z[1],0,.999)*1024),int(np.clip(z[0],0,.999)*1024)]
-np.savez(cp_,pp=pp,smp=smp,G=G[::16,::16])
+import furmask
 ok=1-np.clip(ino*2,0,1)
 import ozzy_fields as F
 ax=np.abs(pc[:,0]); q=np.stack([ax,pc[:,1],pc[:,2]],1); ok*=1-(F.nose(pc)>.4); ok*=F.ss(.02,.22,F.lid_gap(q)); no=at(D['no']); ok*=1-((pc[:,2]<.6)&(no[:,2]<-.5))
-harness=np.where(smp[:,1]>.5,np.clip(smp[:,2]/np.maximum(smp[:,1],.01),0,1),1); harness=(harness>.5).astype(float); hd=pc[:,1]<-15; harness[hd]=1
-out=np.zeros((N,N,3)); out[m]=np.stack([smp[:,0],ok,ok*harness],1); M=m.astype(float); print('harness share of coat',round(1-harness.mean(),3))
+harness=1.-furmask.pack(pc)
+out=np.zeros((N,N,3)); out[m]=np.stack([furmask.face(pc),ok,ok*harness],1); M=m.astype(float); print('harness share of coat',round(1-harness.mean(),3))
 for _ in range(8):
     s=sum(np.roll(out*M[...,None],d,(0,1)) for d in ((0,1),(0,-1),(1,0),(-1,0))); c=sum(np.roll(M,d,(0,1)) for d in ((0,1),(0,-1),(1,0),(-1,0))); e=(M<.5)&(c>0); out[e]=s[e]/c[e][:,None]; M[e]=1
 save('T_OzzyFurGrowth',out)

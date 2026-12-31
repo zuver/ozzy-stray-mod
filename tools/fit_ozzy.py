@@ -83,8 +83,9 @@ V,F,U,MI,WW=[],[],[],[],[]; nv=0
 def add(v,f,uv,mi,w):
     global nv; V.append(v); F.append(np.asarray(f)+nv); U.append(uv); MI.append(np.broadcast_to(mi,len(f))); WW.append(w); nv+=len(v)
 import nosepad; nU=D['uv'].reshape(-1,3,2).copy(); nk=nosepad.pick(D['canon'],tri)&(ow['head'][tri].mean(1)>.5); nU[nk]=nosepad.uv(D['canon'][tri[nk]]); print('nose triangles',int(nk.sum())); pk_=paws.under(D['co'],tri); nU[pk_]=paws.sole_uv(D['co'][tri[pk_]].reshape(-1,3)).reshape(-1,3,2); print('sole triangles',int(pk_.sum()))
-def eyeball():      # Stray's own eyeballs, moved to Ozzy's face
-    s=S['secs'][2]; v=SP[s['bv']:s['bv']+s['nv']].copy()
+import eyeball as EB; BV,BF,BN,BU,BS=EB.both(ecL)
+def eyeball():      # his eyeballs, set into his face
+    v=BV.copy()
     for q,e in ((1,'L'),(-1,'R')): m=v[:,1]*q>0; c=ecL*[1,q,1]; v[m]=(v[m]-c)*(ER/1.06*.93)+EC[e]*[0,1,0]+c*[1,0,1]+[.0,0,0]; a_=np.radians(12)*q; pv=EC[e]*[0,1,0]+c*[1,0,1]; w_=v[m]-pv; v[m]=pv+np.stack([w_[:,0]*np.cos(a_)+w_[:,1]*np.sin(a_),-w_[:,0]*np.sin(a_)+w_[:,1]*np.cos(a_),w_[:,2]],1)
     return v
 ball_=eyeball()
@@ -104,17 +105,13 @@ ns_=dict(globals())      # his fur is made among names of its own: what it neede
 exec(open(R+'/tools/cards.py').read(),ns_)
 CV,CF,CU,CN,CI,CWt,SOFT,P,chin=(ns_[k] for k in ('CV','CF','CU','CN','CI','CWt','SOFT','P','chin')); ns_=None; import gc,os,slim; gc.collect()
 V[:]=[chin.face(chin.move(v,hs),hs) for v in V]      # skin, teeth and tongue go with the fur of his chin
-for k in (2,):      # Stray's own eyeballs, moved to Ozzy's face
-    s=S['secs'][k]; a,b=s['bv'],s['bv']+s['nv']; v=SP[a:b].copy(); f=S['tri'][s['base']//3:s['base']//3+s['tris']]-a; n=S['nor'][a:b]*FX
-    fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); 
-    if (fn*n[f[:,0]]).sum()<0: f=f[:,::-1]
-    if k==2: v=ball_
-    uv=S['uv'][a:b,0].copy()
+for k in (2,):      # his eyeballs
+    v,f,uv=ball_,BF,BU.copy(); bw_=np.zeros((len(v),NB)); bw_[BS>0,six['eyeBall_l_JNT']]=1; bw_[BS<0,six['eyeBall_r_JNT']]=1
     if k==2:      # the rim of his lids, and where each point of the eyeball sits in his face, for iris.py
         import eyeshape as ES_; dk_=nU.reshape(-1,2)[np.argmin(np.linalg.norm(P[tri.reshape(-1)]-(np.array([hs[0]+23,ES_.EYE[0],hs[2]+ES_.EYE[2]+.40])),axis=1))]
         for q in (1,-1): m=v[:,1]*q>0; rv,rf,rw=eyerim.make(PL,TL,WL,v[m],hs,q); rw=trim(eyerim.lidweights(rv,rw,six,hs)); add(rv,rf,np.broadcast_to(dk_,(len(rf),3,2)),1,rw)
         m=(v[:,1]>0)&(v[:,0]>v[v[:,1]>0][:,0].max()-.75); out,up_=v[m][:,1]-ES_.EYE[0],v[m][:,2]-hs[2]-ES_.EYE[2]; c_=np.linalg.lstsq(np.c_[out,up_,np.ones(m.sum())],uv[m],rcond=None)[0]; pu=np.linalg.solve(c_[:2].T,np.array([.5,.46])-c_[2]); np.savez(R+'/build/eyes.npz',uv=uv[m],out=out,up=up_,uvcm=np.abs(np.linalg.det(c_[:2]))**.5,pupil=pu); print('pupil sits',pu.round(3),'cm from the eye centre')
-    uv[:,1]=1-uv[:,1]; add(v,f,uv[f],k,SW[a:b].astype(float))
+    uv[:,1]=1-uv[:,1]; add(v,f,uv[f],k,bw_)
 import stretch; stretch.relax(CV,CI,CWt,S,trim)
 MC=np.full(len(CF),4)      # Stray's slot for the see-through parts of the eye takes the hairs that are blended in; his whiskers come last, over the others
 for i_ in SOFT: MC[(CF[:,0]>=CI[i_][0])&(CF[:,0]<CI[i_][0]+CI[i_][1]*(CI[i_][2]+1)*2)]=3
