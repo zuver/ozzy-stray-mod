@@ -60,13 +60,13 @@ def nape(CV,CN,CI,hs,tufts):
     print('hairs behind his ears turned from the sky',n); return CN
 def mask(CV,CU,CF,CI,POS,hs,seed=4203):
     """light and dark on his face as in 2975, 8722, 7943 and 7997, in shares of his cheek beside the eye: his forehead on both sides of the white mark .7 to 3.3 (it came out .3, the darkest hair on his head), the fur below his eyes
-    .3 to .5 (it was 1). The kinds of black are changed, hair by hair, so his forehead gets single lighter strands and not a grey tone; it stays a little darker than in the photos. Kind 7 is left alone and not used: it is a few thin hairs with air between them, and drawn as a dense lock the long ones on his forehead stood up as black spikes"""
+    .3 to .5 (it was 1). The kinds of black are changed, hair by hair, so his forehead gets single lighter strands and not a grey tone, most of them middle blacks: with more of the darkest and lightest the strands stood out a third more than in the photos; it stays a little darker than in the photos. Kind 7 is left alone and not used: it is a few thin hairs with air between them, and drawn as a dense lock the long ones on his forehead stood up as black spikes"""
     r=np.random.default_rng(seed); INV=np.argsort(POS); cnt=[0,0]
     for i,(c0,m,s) in enumerate(CI):
         q=np.asarray(CV[i]).reshape(m,s+1,2,3)[:,(s+1)//2].mean(1)-hs; a=np.abs(q[:,1]); up=_s(3.1,2.3,a)*_s(27.3,28.3,q[:,2])*(.35*_s(18.5,20.,q[:,0])+.65*_s(20.8,22.4,q[:,0])); lo=_s(.95,1.3,a)*_s(3.6,2.7,a)*_s(25.4,25.0,q[:,2])*_s(22.7,23.3,q[:,2])*_s(21.,22.,q[:,0])
         if not (up+lo>.05).any(): continue
         h=(np.asarray(CF[i])[:,0]-c0)//(2*s+2); uv=np.asarray(CU[i]).reshape(len(h),-1,2); n=np.maximum(np.bincount(h,minlength=m),1); u=np.stack([np.bincount(h,uv.mean(1)[:,j],m)/n for j in (0,1)],1); c=INV[(np.floor(u[:,0]%1*8)+8*np.floor((1-u[:,1]%1)*2)).astype(int).clip(0,15)]
-        x,y=r.random(m),r.random(m); bl=np.isin(c,(0,1,2,3,4,6,14))&(u[:,0]<1); U,L=bl&(x<up),bl&(x<.80*lo); d=c.copy(); d[U]=np.array([0,2,4,3,6])[np.searchsorted([.22,.55,.72,.95],y[U])]; e=np.asarray(CV[i],float).reshape(m,s+1,2,3); wd=U&(np.linalg.norm(e[:,:,0]-e[:,:,1],axis=2).max(1)>.075); d[wd]=np.array([14,2,4,3])[np.searchsorted([.10,.55,.90],y[wd])];      # a ribbon of many hairs gets a middle tone: with a tone of its own each looked like a short thick dash
+        x,y=r.random(m),r.random(m); bl=np.isin(c,(0,1,2,3,4,6,14))&(u[:,0]<1); U,L=bl&(x<up),bl&(x<.80*lo); d=c.copy(); d[U]=np.array([0,2,4,3,6])[np.searchsorted([.10,.58,.84,.98],y[U])]; e=np.asarray(CV[i],float).reshape(m,s+1,2,3); wd=U&(np.linalg.norm(e[:,:,0]-e[:,:,1],axis=2).max(1)>.075); d[wd]=np.array([14,2,4,3])[np.searchsorted([.05,.60,.95],y[wd])];      # a ribbon of many hairs gets a middle tone: with a tone of its own each looked like a short thick dash
         d[L]=np.array([0,1,14])[np.searchsorted([.40,.80],y[L])]; cnt[0]+=int(U.sum()); cnt[1]+=int(L.sum())
         sh=np.stack([(POS[d]%8-POS[c]%8)/8.,-(POS[d]//8-POS[c]//8)*.5],1)
         if np.abs(sh).any(): CU[i]=(uv+sh[h][:,None]).reshape(np.asarray(CU[i]).shape)
