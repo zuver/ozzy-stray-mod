@@ -58,6 +58,7 @@ def inopening(c,g=0.):
     u=np.abs(c[...,1])-RGc[0]; v=c[...,2]-hs[2]-RGc[1]; return (np.hypot(u,v)<np.interp(np.arctan2(v,u),RGa,RGr,period=2*np.pi)+g*(1+.8*(u<-.3)))&(c[...,0]-hs[0]>22.9)
 crg=np.random.default_rng(57)
 USED=np.zeros(16,int)      # how many cards use each kind of lock
+LEG=1.05      # how far the white hair of his legs is lit from above, like that of his paws: a leg stands upright, so it came out .55 as light as its paw and half again as yellow, a sock in two colours; in 6273, 7989 and 5696 it is .7 to .9
 POS=np.argsort([0,1,2,3,4,6,7,14, 15,12,8,9,10,11,5,13])      # where atlas.py puts each kind of lock
 CHK=([19.5,20.25,21,21.75,22.5,23.25,24,24.75,25.5,26.25,26.9,27.5,28.2,29.2],[.4,.3,.2,.1,.3,.60,.80,.80,1.15,1.75,1.90,.65,0,0],[6.8,6.7,6.5,6.35,6.25,6.25,6.3,6.35,6.35,6.25,6.05,5.55,5.15,5.05])      # height, how far the fur moves out, how far out it may reach (cm)
 EH0=np.nan_to_num(HW.earh(D['co'])[0],nan=0.)
@@ -366,7 +367,7 @@ def finer(i,n,pool=None,ln=(.62,1.18)):
     g=G0[i[j]]*(1-u)+G0[o]*u; finer.k=r.uniform(*ln,m); return g[:,:1]+(g-g[:,:1])*finer.k[:,None,None]
 i=go(lambda s:leg[s]&(paws.zone(q[s])<.35),tag='legs')
 for wh_ in (False,True):      # short smooth fur, fine enough that single hairs show; where a sock ends the hairs are shorter, so its edge is clean (5696, 6273, 7943, 8332)
-    for lo_ in (False,True): j_=i[(white[i]==wh_)&((q[i,2]<4.2)==lo_)]; g_=finer(j_,2,okh&leg&(white==wh_)); ov_=(OFb.socks(g_[:,0])>.5)!=(OFb.socks(g_[:,-1])>.5); g_=g_[:,:1]+(g_-g_[:,:1])*np.where(ov_,np.random.default_rng(619).uniform(.28,.62,len(g_)),1)[:,None,None]; cards(g_,(.15 if lo_ else .20)*rg.uniform(.7,1.3,len(g_)),rg.choice([9,9,10,10,8] if wh_ else [0,1,1,14,4],len(g_)),3,.08 if lo_ else .18,lay=.42 if lo_ else .75,over=.12 if lo_ else .22); wh_ and lit([0,0,.45],1.)      # the white stays white when a step swings his leg back and its front looks down
+    for lo_ in (False,True): j_=i[(white[i]==wh_)&((q[i,2]<4.2)==lo_)]; g_=finer(j_,2,okh&leg&(white==wh_)); ov_=(OFb.socks(g_[:,0])>.5)!=(OFb.socks(g_[:,-1])>.5); g_=g_[:,:1]+(g_-g_[:,:1])*np.where(ov_,np.random.default_rng(619).uniform(.28,.62,len(g_)),1)[:,None,None]; cards(g_,(.15 if lo_ else .20)*rg.uniform(.7,1.3,len(g_)),rg.choice([9,9,9,10,9] if wh_ else [0,1,1,14,4],len(g_)),3,.08 if lo_ else .18,lay=.42 if lo_ else .75,over=.12 if lo_ else .22); wh_ and lit([0,0,LEG],1.)      # the white stays white when a step swings his leg back and its front looks down
 def brow(r,seed=617):
     """the fur between his eyes and the top of his head falls in narrow upright locks with dark grooves between them (2975, 7997): lock number of every root, numbers of their own elsewhere"""
     R=np.random.default_rng(seed); x,y,z=r.T; v=(z-26)+.6*(y+24); on=(z>25.7)&(y<-16.5)&(np.abs(x)<2.5); lk=np.stack([(x-.05)/(1+.10*np.clip(v,0,6))/.36,v/1.7],1); c=np.stack([R.uniform(-7,7,150),R.uniform(-.5,4,150)],1); d,j=cKDTree(c).query(lk,k=2); return np.where(on,j[:,0],150+np.arange(len(r))),on&(d[:,1]-d[:,0]<.30)
@@ -475,12 +476,12 @@ g_,r_=soles(); cards(g_,r_.uniform(.07,.13,len(g_)),r_.choice([9,9,9,10],len(g_)
 # a second layer over his wrists and ankles, where his own hairs are few (7943)
 lr_=np.nonzero(okh&leg)[0]; wp_,wn_=evenly((tc[:,2]<5.4)&(tc[:,2]>.3)&~(tn[:,2]<-.75)&(paws.zone(tc)<.5),5200); nn_=lr_[cKDTree(q[lr_]).query(wp_,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fl_/=np.maximum(np.linalg.norm(fl_,axis=1,keepdims=True),1e-6)
 wh_=white[nn_].mean(1)>.5; g_=tuft(wp_,wn_,fl_,fr.uniform(.50,.95,len(wp_)),fr.uniform(.08,.22,len(wp_)),.25,.10)
-for w_,c_ in ((True,[9,9,10,8]),(False,[0,1,14,14,4])): k_=int((wh_==w_).sum()); cards(g_[wh_==w_],fr.uniform(.08,.14,k_),fr.choice(c_,k_),3,.12,nmix=.95,drape=False,over=.12); w_ and lit([0,0,.45],1.)
+for w_,c_ in ((True,[9,9,9,10]),(False,[0,1,14,14,4])): k_=int((wh_==w_).sum()); cards(g_[wh_==w_],fr.uniform(.08,.14,k_),fr.choice(c_,k_),3,.12,nmix=.95,drape=False,over=.12); w_ and lit([0,0,LEG],1.)
 stats['wrists']=len(g_)
 # the thick plush of his legs: short hairs that stand well off the skin, so a leg is almost as wide as its paw (7989, 7997, 8264)
 lp_,ln_p=evenly((tc[:,2]<10.8)&(tc[:,2]>1.5)&(paws.zone(tc)<.6)&(np.abs(tc[:,1])<30),9500); nn_=lr_[cKDTree(q[lr_]).query(lp_,k=4,workers=-1)[1]]; fl_=(G0[nn_][:,:,-1]-G0[nn_][:,:,0]).mean(1); fl_/=np.maximum(np.linalg.norm(fl_,axis=1,keepdims=True),1e-6); hz_=np.interp(lp_[:,2],[1.5,2.6,9.,10.8],[.75,1.,1.,.8]); wh_=white[nn_].mean(1)>.5
 g_=tuft(lp_,ln_p,fl_,fr.uniform(.80,1.35,len(lp_))*hz_,fr.uniform(.85,1.50,len(lp_)),.42,.18)
-for w_,c_ in ((True,[9,9,10,10,8]),(False,[0,1,14,14,4])): k_=int((wh_==w_).sum()); cards(g_[wh_==w_],fr.uniform(.07,.13,k_),fr.choice(c_,k_),4,.25,nmix=.93,drape=False,over=.10); w_ and lit([0,0,.45],1.)
+for w_,c_ in ((True,[9,9,9,10,9]),(False,[0,1,14,14,4])): k_=int((wh_==w_).sum()); cards(g_[wh_==w_],fr.uniform(.07,.13,k_),fr.choice(c_,k_),4,.25,nmix=.93,drape=False,over=.10); w_ and lit([0,0,LEG],1.)
 stats['leg plush']=len(g_)
 chance.go_on('cheeks',globals())      # as in v129, whatever was done to his paws
 # at the edge of his cheeks the fur of his face ends in layered pointed tips that droop a little; without them the darker fur behind it draws a smooth round outline (7997, 2975)
@@ -976,6 +977,7 @@ stats['loose white locks']=loose(24,1,3701)+loose(26,-1,3702); print('loose whit
 import pale; keepl=[(x,x.bit_generator.state) for x in (rg,crg,urg,hrg)]; g_,k_=pale.start(hv,nS)
 cards(g_,np.full(len(g_),.030),np.full(len(g_),13),10,.0,nmix=.9,drape=False,flow=np.ones(len(g_),bool),skip_tail=True,taper=([0,.12,.5,1],[.22,1,.88,.52])); CU[-1]+=np.stack([np.full(len(g_),2.),-1.*k_],1)[np.tile(np.repeat(np.arange(len(g_)),10),2)][:,None]; soft(); stats['white hairs on his sides']=len(g_); [x.bit_generator.__setattr__('state',y) for x,y in keepl]
 import chin,sides; fine_={j:np.array(CV[j]) for j in (FINE,FAN)}; P=chin.move(P,hs); CV=chin.hairs(list(CV),CI,P,hs,COVER); P=chin.face(P,hs); CV=chin.facehairs(CV,CI,hs); CV=chin.lip(CV,CI,P,hs); CV=chin.fall(CV,CI,P,hs); one_=sides.singles(CU,CF,CI); CV=sides.jaw(CV,CI,one_,hs); CV=sides.bib(CV,CI,one_,hs); CV=sides.overpatch(CV,CI,hs,STRIP); CV=[whiskers.seat(fine_[j].reshape(CI[j][1],-1,2,3),P,hs).reshape(-1,3) if j in fine_ else v for j,v in enumerate(CV)]; CN,CU=chin.recolour(CV,list(CN),list(CU),CF,CI,POS,hs); CN=sides.nape(CV,sides.temple(CV,CN,CI,one_,hs),CI,hs,{BEHIND}); CV=sides.wisps(CV,CI,hs,WISP); CU=sides.mask(CV,CU,CF,CI,np.asarray(POS),hs); CN=sides.facing(CV,CN,CI,STRIP,hs,np.array([.06,.97,.14]),np.array([-.15,.93,-.18]))
+import eyeclear; CV=eyeclear.flat(list(CV),CN,CI,hs); CV=eyeclear.trim(CV,CI,hs)
 CV,CF,CU,CN=map(np.concatenate,(CV,CF,CU,CN)); print('cards',stats,'tris',len(CF))
 import os
 print('cards per kind of lock',dict(enumerate(USED.tolist())))

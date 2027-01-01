@@ -91,27 +91,28 @@ def eyeball():      # his eyeballs, set into his face
 ball_=eyeball()
 PL,TL,UL,ML,WL=eyerim.refine(P,tri,nU,np.where(ow['head'][tri].mean(1)>.5,1,0),W,hs)
 for q in (1,-1): PL,k_=eyerim.clear(PL,TL,ball_[ball_[:,1]*q>0],hs,q); TL,UL,ML=TL[k_],UL[k_],ML[k_]
+import eyeclear; PL=eyeclear.dip(PL,hs); k_=eyeclear.web(PL,TL,hs); TL,UL,ML=TL[k_],UL[k_],ML[k_]
 WL=trim(eyerim.lidweights(PL,WL,six,hs))
 add(PL,TL,UL,ML,WL)
 def one(n,b): w=np.zeros((n,NB)); w[:,six[b]]=1; return w
 # Stray leaves his mouth 3 mm open when he curls up: his fangs sit high while it is shut and come down with his jaw, so they only show when he opens it
 for n,b,uv in (('teethU','upTeeth_JNT',(1200/2048,1-100/2048)),('teethL','jaw_JNT',(1200/2048,1-100/2048)),('tongue','tongue_FK_02_JNT',(1350/2048,1-100/2048))):
     f=PT[n+'_f']; v=rot(PT[n].astype(float))+hs+{'teethU':(.4,0,.95),'teethL':(-.1,0,-.35)}.get(n,(0,0,0)); c=v.mean(0); r=np.ptp(v,axis=0).max(); u=np.array(uv)+(v[:,[0,1]]-c[[0,1]])/r*.02
-    w=one(len(v),b) if n!='teethU' else .4*one(len(v),b)+.6*one(len(v),'jaw_JNT')
+    w=one(len(v),b) if n!='teethU' else .72*one(len(v),b)+.28*one(len(v),'jaw_JNT')      # at .6 they hung in the middle of his mouth when he hissed (Clementine's flat): .28 brings them down by the .95 cm they are raised when he opens it wide, as in IMG_6856 at 9 s
     if n=='tongue':
         tj=[six[f'tongue_FK_0{i}_JNT'] for i in (1,2,3,4)]; xs=np.linspace(v[:,0].min(),v[:,0].max(),4); w=np.zeros((len(v),NB)); [w.__setitem__((slice(None),tj[i]),np.interp(v[:,0],xs,np.eye(4)[i])) for i in range(4)]
     add(v,f,u[f],1,w)
 ns_=dict(globals())      # his fur is made among names of its own: what it needed on the way (about 1.5 GB) is let go before the model is put together
 exec(open(R+'/tools/cards.py').read(),ns_)
 CV,CF,CU,CN,CI,CWt,SOFT,P,chin=(ns_[k] for k in ('CV','CF','CU','CN','CI','CWt','SOFT','P','chin')); ns_=None; import gc,os,slim; gc.collect()
-V[:]=[chin.face(chin.move(v,hs),hs) for v in V]      # skin, teeth and tongue go with the fur of his chin
+V[:]=[plant.lower(chin.face(chin.move(v,hs),hs)) for v in V]; CV=plant.lower(CV)      # skin, teeth and tongue go with the fur of his chin
 for k in (2,):      # his eyeballs
     v,f,uv=ball_,BF,BU.copy(); bw_=np.zeros((len(v),NB)); bw_[BS>0,six['eyeBall_l_JNT']]=1; bw_[BS<0,six['eyeBall_r_JNT']]=1
     if k==2:      # the rim of his lids, and where each point of the eyeball sits in his face, for iris.py
         import eyeshape as ES_; dk_=nU.reshape(-1,2)[np.argmin(np.linalg.norm(P[tri.reshape(-1)]-(np.array([hs[0]+23,ES_.EYE[0],hs[2]+ES_.EYE[2]+.40])),axis=1))]
         for q in (1,-1): m=v[:,1]*q>0; rv,rf,rw=eyerim.make(PL,TL,WL,v[m],hs,q); rw=trim(eyerim.lidweights(rv,rw,six,hs)); add(rv,rf,np.broadcast_to(dk_,(len(rf),3,2)),1,rw)
         m=(v[:,1]>0)&(v[:,0]>v[v[:,1]>0][:,0].max()-.75); out,up_=v[m][:,1]-ES_.EYE[0],v[m][:,2]-hs[2]-ES_.EYE[2]; c_=np.linalg.lstsq(np.c_[out,up_,np.ones(m.sum())],uv[m],rcond=None)[0]; pu=np.linalg.solve(c_[:2].T,np.array([.5,.46])-c_[2]); np.savez(R+'/build/eyes.npz',uv=uv[m],out=out,up=up_,uvcm=np.abs(np.linalg.det(c_[:2]))**.5,pupil=pu); print('pupil sits',pu.round(3),'cm from the eye centre')
-    uv[:,1]=1-uv[:,1]; add(v,f,uv[f],k,bw_)
+    uv[:,1]=1-uv[:,1]; uv[BS>0,0]+=1; add(v,f,uv[f],k,bw_)      # his left eye has the other half of the iris picture: its freckles are its own
 import stretch; stretch.relax(CV,CI,CWt,S,trim)
 MC=np.full(len(CF),4)      # Stray's slot for the see-through parts of the eye takes the hairs that are blended in; his whiskers come last, over the others
 for i_ in SOFT: MC[(CF[:,0]>=CI[i_][0])&(CF[:,0]<CI[i_][0]+CI[i_][1]*(CI[i_][2]+1)*2)]=3
