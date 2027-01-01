@@ -28,9 +28,18 @@ def enc(b,A):
 T='Character/Cat/Ozzy/T_OzzyHair'; ua=open(CK+T+'.uasset','rb').read(); u=bytearray(open(CK+T+'.uexp','rb').read())
 for n,o,sz in mips(bytes(u),2048):
     b=np.frombuffer(bytes(u[o:o+sz]),np.uint8).reshape(-1,16).copy(); A=dec(b); lo,hi={2048:(0,1),1024:(.08,.85)}.get(n,(.08,.70)); B=np.clip((A-lo)/(hi-lo),0,1); c=enc(b.copy(),B); q=dec(c); q=q[q>.05]; print(f'  mip {n}: median {np.median(A[A>.05]):.2f} -> {np.median(q):.2f}, cover {(A>.33).mean():.2f} -> {(dec(c)>.33).mean():.2f}'); u[o:o+sz]=c.tobytes()
-put(T,ua,bytes(u))
+# the short hairs on his nose are a tenth of a centimetre long: from a few steps away they used the very smallest copies, where black and white fur are mixed into one light grey, and his nose turned white. So the copies end at 32 pixels
+from addref import addref
+def ends(d,nid,least=32):
+    p=d.find(b'PF_DXT5'); n,=struct.unpack_from('<i',d,p+12); q=p+16; keep=0
+    for i in range(n):
+        size,=struct.unpack_from('<i',d,q+12); w,=struct.unpack_from('<i',d,q+24+size)
+        if w>=least: keep=i+1; cut=q+36+size
+        q+=36+size
+    b=bytearray(d[:cut]+d[q:]); struct.pack_into('<i',b,p+12,keep); struct.pack_into('<q',b,p-24,struct.unpack_from('<q',d,p-24)[0]-(q-cut)); print('hair texture: %d of %d copies kept'%(keep,n)); return bytes(b)
+put(T,ua,bytes(u)); put(T,*addref(OUT+T,data={1:ends}))
 # ---- without the lists only tessellation would read, his model is a good deal smaller on disk and on the graphics card. And his hairs (materials 3 and 4) cast no shadow, his skin does that for them (hull.py): the import script cannot set this
-import cookedlods; from addref import addref; from lod import parse as skel; q=CK+'Character/Cat/Mesh/SKM_Cat'; at=skel(q+'.uasset')[3]; ex=parse(q+'.uasset')[3]; k=max(range(len(ex)),key=lambda i:ex[i][3])+1; saved=[]
+import cookedlods; from lod import parse as skel; q=CK+'Character/Cat/Mesh/SKM_Cat'; at=skel(q+'.uasset')[3]; ex=parse(q+'.uasset')[3]; k=max(range(len(ex)),key=lambda i:ex[i][3])+1; saved=[]
 def light(d,nid):
     r,c=cookedlods.no_neighbours(d,at-ex[k-1][4]); b=bytearray(r); S=[x for x in cookedlods.walk(r,at-ex[k-1][4])[0][0] if x[0] in (3,4)]; assert len(S)==2
     for x in S: assert struct.unpack_from('<i',b,x[3])[0]==1; struct.pack_into('<i',b,x[3],0)
