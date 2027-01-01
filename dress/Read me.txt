@@ -1,11 +1,18 @@
 OZZY IN STRAY
-Play Stray as Ozzy, a real long-haired tuxedo cat. For the PC version of Stray.
+Play Stray as Ozzy, a real long-haired tuxedo cat. For the PC and Mac versions of Stray. Each has its own download.
 
-INSTALL
+INSTALL ON WINDOWS
 1. Close Stray.
 2. Open Stray's folder. In Steam: right-click Stray > Manage > Browse local files.
 3. Go to Hk_project\Content\Paks and make a new folder there called ~mods (if there isn't one yet).
 4. Put OzzyCat_P.pak in it.
+
+INSTALL ON A MAC (tested on an M1 with the Steam version)
+1. Close Stray.
+2. In Steam: right-click Stray > Manage > Browse local files.
+3. Right-click Stray > Show Package Contents, then go to Contents/UE4/Hk_project/Content/Paks.
+4. Make a new folder there called ~mods (if there isn't one yet) and put OzzyCat_P.pak in it.
+The first start can take longer and stutter, because the Mac prepares Ozzy's fur.
 
 REMOVE
 Delete OzzyCat_P.pak.
