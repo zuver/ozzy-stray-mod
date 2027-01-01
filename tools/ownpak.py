@@ -1,6 +1,6 @@
 """collects the finished mod in build/pak and lists it in build/pack.txt. It holds our own work only, under names Stray does not use: what it needs of Stray's is
 found in the player's own game while that runs. Only the two blueprints in Technical/ replace files of Stray's"""
-import os,shutil
+import os,shutil,struct
 from addref import addref
 from exports import parse
 H=os.environ['OZZY_HOME']; W='Saved/Cooked/WindowsNoEditor/Hk_project/Content/'; M='Hk_project/'+W; D='build/dress/'+W; O='build/pak/'; C='Character/Cat/'; shutil.rmtree(O,ignore_errors=True); have=[]
@@ -9,6 +9,10 @@ rd=lambda p:(open(p+'.uasset','rb').read(),open(p+'.uexp','rb').read())
 def rename(b,o,n): assert len(o)==len(n) and o+b'\0' in b; return b.replace(o+b'\0',n+b'\0')
 p=M+C+'Mesh/SKM_Cat'; E=parse(p+'.uasset')[3]; k=max(range(len(E)),key=lambda i:E[i][3])+1
 a,u=addref(p,{k:[('PostProcessAnimBlueprint','/Script/Engine','AnimBlueprintGeneratedClass','/Game/'+C+'Ozzy/ABP_Ozzy.ABP_Ozzy_C')]}); put(C+'Mesh/SKM_Ozz',rename(a,b'SKM_Cat',b'SKM_Ozz'),u)
+def once(d,nid):
+    """his two million hair points are worked out while they are drawn. Left to itself Stray does it in an extra pass for every picture, also when he is not in view, and keeps a copy of them: .6 ms and 80 MB on the graphics card"""
+    e=lambda n:struct.pack('<2i',nid(n),0); t=e('SkinCacheUsage')+e('EnumProperty')+struct.pack('<2i',8,0)+e('ESkinCacheUsage')+b'\0'; assert d.count(t+e('ESkinCacheUsage::Auto'))==1; return d.replace(t+e('ESkinCacheUsage::Auto'),t+e('ESkinCacheUsage::Disabled'))
+put(C+'Mesh/SKM_Ozz',*addref(O+C+'Mesh/SKM_Ozz',data={k:once})); have.pop()      # listed already
 a,u=rd(M+C+'Mesh/Cat_Furmesh'); put(C+'Mesh/Ozz_Furmesh',rename(a,b'Cat_Furmesh',b'Ozz_Furmesh'),u)
 for f in 'Iris Body Head Fur FurGrowth Flat Pack Hull'.split(): put(C+'Ozzy/T_Ozzy'+f,*rd(M+C+'Ozzy/T_Ozzy'+f))
 put(C+'Ozzy/T_OzzyHair',*rd('build/patched/'+C+'Ozzy/T_OzzyHair'))

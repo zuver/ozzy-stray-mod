@@ -21,18 +21,18 @@ files and saves stay as they are.
 ## Performance
 
 Measured in the sunny garden at 1920x1080, 100% resolution scale and high settings, on a laptop with an RTX 4070 (8 GB). Average of
-two runs each. Both cats held a steady 60 fps.
+two runs for Stray's own cat and three for Ozzy. Both cats held a steady 60 fps.
 
 | Graphics card time per frame | Stray's own cat | Ozzy |
 |---|---|---|
-| Behind him, in the shade | 6.8 ms | 8.2 ms |
-| Behind him, in the sun | 6.3 ms | 7.6 ms |
-| In front of him, in the sun | 6.1 ms* | 7.0 ms |
-| Running | 6.1 ms | 7.4 ms |
-| Graphics memory | 1.85 GB | 2.0 GB |
+| Behind him, in the shade | 6.9 ms | 7.8 ms |
+| Behind him, in the sun | 6.3 ms | 7.3 ms |
+| In front of him, in the sun | 6.0 ms* | 6.4 ms |
+| Running | 6.3 ms | 6.8 ms |
+| Graphics memory | 1.86 GB | 1.94 GB |
 
 At 60 fps there are 16.7 ms for each frame. Processor time is about the same for both cats.
-\* The card ran about 12% slower in this one, so the real difference is probably larger.
+\* The card ran about 9% slower in this one, so the real difference is probably larger.
 
 ## Build
 
