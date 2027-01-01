@@ -1,9 +1,9 @@
-"""after cooking: solid hair in the small mips (-> build/patched) and a lighter model (in the cooked folder)"""
+"""after cooking: solid hair in the small mips (-> build/patched/<target>) and a lighter model (in the cooked folder)"""
 import os; OZ=os.environ['OZZY_HOME']      # folders come from env.sh and local.env
 import sys,os,struct,shutil; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from exports import parse
-R=OZ; CK=R+'/Hk_project/Saved/Cooked/WindowsNoEditor/Hk_project/Content/'; OUT=R+'/build/patched/'; w8=np.array([0,7,1,2,3,4,5,6])/7
+R=OZ; T=os.environ['OZZY_TARGET']; CK=R+f'/Hk_project/Saved/Cooked/{T}/Hk_project/Content/'; OUT=R+f'/build/patched/{T}/'; w8=np.array([0,7,1,2,3,4,5,6])/7
 shutil.rmtree(OUT,ignore_errors=True)
 def put(rel,ua,ue,ext='.uasset'):
     os.makedirs(os.path.dirname(OUT+rel),exist_ok=True); open(OUT+rel+ext,'wb').write(ua); open(OUT+rel+'.uexp','wb').write(ue); print('wrote',rel,len(ua),len(ue))

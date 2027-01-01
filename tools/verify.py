@@ -3,7 +3,7 @@ import sys; sys.path.insert(0,OZ+'/tools')
 import numpy as np
 from cookedmesh import load
 from ue import names
-K=OZ+'/Hk_project/Saved/Cooked/WindowsNoEditor/Hk_project/Content/Character/Cat/Mesh/'
+K=OZ+'/Hk_project/Saved/Cooked/'+os.environ['OZZY_TARGET']+'/Hk_project/Content/Character/Cat/Mesh/'
 for f in ('SKM_Cat','Cat_Furmesh'):
     a,b=load(OZ+f'/orig/Mesh/{f}.uasset'),load(K+f+'.uasset')
     import shorten; a['local']=shorten.scaled(a,float(np.load(OZ+'/build/shorten.npz')['k']))

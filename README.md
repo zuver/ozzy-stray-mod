@@ -45,6 +45,9 @@ Windows, with Stray, Unreal Engine 4.27, Visual Studio 2022 (C++ tools 14.38), B
    bash tools/release.sh <version> # writes the zip for players
    ```
 
+For the Mac version, run the last four steps with `OZZY_TARGET=MacNoEditor` set. This works on Windows without Apple's tools: the
+shaders are stored as text and the Mac compiles them when the game loads.
+
 ## Credits and licences
 
 - The scripts are under the MIT licence (`LICENSE`).
