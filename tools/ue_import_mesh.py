@@ -12,15 +12,12 @@ try:
     m=fbx('SKM_Cat',None,True); sk=m.skeleton; pa=m.physics_asset; log('skeleton',sk.get_path_name(),'phys',pa and pa.get_path_name())
     L.rename_asset(sk.get_path_name().split('.')[0],D+'Mesh/SKL_Cat')
     if pa: L.rename_asset(pa.get_path_name().split('.')[0],D+'Mesh/PA_Cat'); L.duplicate_asset(D+'Mesh/PA_Cat',D+'Mesh/PA_Shadow_Cat'); m.set_editor_property('physics_asset',unreal.load_asset(D+'Mesh/PA_Cat')); m.set_editor_property('shadow_physics_asset',unreal.load_asset(D+'Mesh/PA_Shadow_Cat'))
-    MI={'CAT_Body':'Material/MI_OzzyBody','CAT_Head':'Material/MI_OzzyHead','EYE':'Material/MI_OzzyEye','EYE_Trans':'Material/MI_OzzyFringe','CAT_Mustache':'Material/MI_OzzyHair'}
-    def mic(p):
-        if not L.does_asset_exist(D+p): a,b=(D+p).rsplit('/',1); T.create_asset(b,a,unreal.MaterialInstanceConstant,unreal.MaterialInstanceConstantFactoryNew())
-        return unreal.load_asset(D+p)
+    SLOTS=['CAT_Body','CAT_Head','EYE','EYE_Trans','CAT_Mustache']      # left empty: BP_Ozzy loads the materials for the player's system (dress/)
     k=unreal.EditorSkeletalMeshLibrary; log('points',[k.get_num_verts(m,i) for i in range(k.get_lod_count(m))])
     ms=list(m.materials); log('slots',[str(x.material_slot_name) for x in ms]); new=[]
-    for x in ms: n=str(x.material_slot_name); y=unreal.SkeletalMaterial(); y.set_editor_property('material_interface',mic(MI[n])); y.set_editor_property('material_slot_name',n); new.append(y)
+    for x in ms: n=str(x.material_slot_name); y=unreal.SkeletalMaterial(); y.set_editor_property('material_slot_name',n); new.append(y)
     m.set_editor_property('materials',new)
-    k=unreal.EditorSkeletalMeshLibrary; assert len(m.materials)==len(MI),'he has %d material slots, not %d'%(len(m.materials),len(MI)); log('lods',k.get_lod_count(m),'materials',[x.material_interface.get_name() for x in m.materials])
+    k=unreal.EditorSkeletalMeshLibrary; n=[str(x.material_slot_name) for x in m.materials]; assert n==SLOTS,'his material slots are %s'%n; log('lods',k.get_lod_count(m))
     f=fbx('Cat_Furmesh',unreal.load_asset(D+'Mesh/SKL_Cat'),False); log('fur skeleton',f.skeleton.get_path_name(),'slots',[str(x.material_slot_name) for x in f.materials])
     for a in L.list_assets(D,True): L.save_asset(a.split('.')[0],False)
     log('assets',[a.split('.')[0].replace(D,'') for a in L.list_assets(D,True)]); log('OK')

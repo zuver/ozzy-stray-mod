@@ -6,10 +6,14 @@ None of Stray's files are in this repo or in the download.
 
 ## Install
 
-Put `OzzyCat_P.pak` in `Stray/Hk_project/Content/Paks/~mods` (make that folder if it isn't there). Delete the file to remove the mod.
+The same file works on Windows and on a Mac (tested on an M1 with the Steam version).
 
-On a Mac, use the Mac download (tested on an M1 with the Steam version). The folder is inside the app: right-click Stray, choose Show
-Package Contents and go to `Contents/UE4/Hk_project/Content/Paks`.
+1. Close Stray. In Steam, right-click Stray > Manage > Browse local files.
+2. On Windows, open `Hk_project\Content\Paks`. On a Mac, right-click Stray > Show Package Contents and open
+   `Contents/UE4/Hk_project/Content/Paks`.
+3. Make a folder called `~mods` there (if there isn't one yet) and put `OzzyCat_P.pak` in it.
+
+To remove the mod, delete the file.
 
 A small blueprint in it dresses the player's cat as Ozzy while the game runs. All other cats keep their own looks, and the game's own
 files and saves stay as they are.
@@ -48,8 +52,8 @@ Windows, with Stray, Unreal Engine 4.27, Visual Studio 2022 (C++ tools 14.38), B
    bash tools/release.sh <version> # writes the zip for players
    ```
 
-For the Mac version, run the last four steps with `OZZY_TARGET=MacNoEditor` set. This works on Windows without Apple's tools: the
-shaders are stored as text and the Mac compiles them when the game loads.
+The file holds his materials twice, with shaders for Windows and for the Mac, and the blueprint loads the set that fits. No Apple tools are
+needed: the Mac's shaders are stored as text, and the Mac compiles them when the game loads.
 
 ## Credits and licences
 

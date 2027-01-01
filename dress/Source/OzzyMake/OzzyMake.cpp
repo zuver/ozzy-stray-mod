@@ -20,7 +20,6 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMaterialLibrary.h"
 #include "Kismet2/CompilerResultsLog.h"
-#include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
@@ -66,11 +65,12 @@ int32 UOzzyMakeCommandlet::Main(const FString& Params)
 	UClass* PLAY = UGameplayStatics::StaticClass(); UClass* PRIM = UPrimitiveComponent::StaticClass(); UClass* FURC = UGFurComponent::StaticClass(); UClass* SKIN = USkinnedMeshComponent::StaticClass(); UClass* BODY = USkeletalMeshComponent::StaticClass(); UClass* MAT = UMaterialInstanceDynamic::StaticClass();
 	auto* Body = StandIn<USkeletalMesh>(TEXT("Mesh/SKM_Ozz"), TEXT("/Engine/EngineMeshes/SkeletalCube")); auto* Fur = StandIn<USkeletalMesh>(TEXT("Mesh/Ozz_Furmesh"), TEXT("/Engine/EngineMeshes/SkeletalCube"));
 	auto* Coat = StandIn<UTexture2D>(TEXT("Ozzy/T_OzzyFur"), TEXT("/Engine/EngineResources/WhiteSquareTexture")); auto* Growth = StandIn<UTexture2D>(TEXT("Ozzy/T_OzzyFurGrowth"), TEXT("/Engine/EngineResources/WhiteSquareTexture"));
-	TArray<UObject*> Looks; for (const TCHAR* n : { TEXT("Body"), TEXT("Head"), TEXT("Eye"), TEXT("Fringe"), TEXT("Hair") }) { const FString F = FString(CAT TEXT("Material/MI_Ozzy")) + n; auto* M = NewObject<UMaterialInstanceConstant>(CreatePackage(*F), *FPackageName::GetShortName(F), RF_Public | RF_Standalone); Save(M); Looks.Add(M); }
+	const TArray<FString> Looks = { TEXT("Body"), TEXT("Head"), TEXT("Eye"), TEXT("Fringe"), TEXT("Hair") };      // in the order of the model's material slots, which are empty
 	UBlueprint* Actor = Blueprint(AActor::StaticClass(), CAT TEXT("BP/Bp_Cat_Cinematic")); { auto* C = Actor->SimpleConstructionScript; auto* S = C->CreateNode(BODY, TEXT("SKM_Cat")); C->AddNode(S); S->AddChildNode(C->CreateNode(FURC, TEXT("GFur"))); } Ok &= Compile(Actor) && Save(Actor); UClass* ACTOR = Actor->GeneratedClass;
 
 	UBlueprint* BP = Blueprint(AActor::StaticClass(), CAT TEXT("Ozzy/BP_Ozzy"));
 	for (const TCHAR* n : { TEXT("Play"), TEXT("Film") }) { Var(BP, *(FString(n) + TEXT("From")), UEdGraphSchema_K2::PC_Object, UMaterialInterface::StaticClass()); Var(BP, *(FString(n) + TEXT("Skin")), UEdGraphSchema_K2::PC_Object, MAT); }
+	for (auto& n : Looks) Var(BP, *n, UEdGraphSchema_K2::PC_Object, UMaterialInterface::StaticClass());
 	auto Name = [&](FGraph& g, UEdGraphPin* O) { return g.Call(SYS, TEXT("GetObjectName"), { { TEXT("Object"), O } }); };
 	auto Differ = [&](FGraph& g, UEdGraphPin* A, const FVal& B) { return g.Call(UKismetMathLibrary::StaticClass(), TEXT("NotEqual_ObjectObject"), { { TEXT("A"), A }, { TEXT("B"), B } }); };
 	auto Valid = [&](FGraph& g, UEdGraphPin* O) { return g.Call(SYS, TEXT("IsValid"), { { TEXT("Object"), O } }); };
@@ -81,6 +81,7 @@ int32 UOzzyMakeCommandlet::Main(const FString& Params)
 		g.If(Differ(g, g.Get(SKIN, TEXT("SkeletalMesh"), S), FVal(Body)), [&] {
 			g.Call(SKIN, TEXT("SetSkeletalMesh"), { { TEXT("self"), S }, { TEXT("NewMesh"), FVal(Body) }, { TEXT("bReinitPose"), false } }); g.Set(FURC, TEXT("SkeletalGrowMesh"), FVal(Fur), F); g.Call(FURC, TEXT("RegenerateFur"), { { TEXT("self"), F } });
 		});
+		for (int32 i = 0; i < Looks.Num(); ++i) g.If(Differ(g, Look(g, S, i), g.Get(nullptr, *Looks[i])), [&] { Wear(g, S, i, g.Get(nullptr, *Looks[i])); });
 		const FString From = Who + TEXT("From"), Skin = Who + TEXT("Skin");
 		g.If(Differ(g, Look(g, F, 0), g.Get(nullptr, *Skin)), [&] {      // Stray puts its own fur on again when the backpack comes on or off, and all through a cutscene
 			g.If(Differ(g, Look(g, F, 0), g.Get(nullptr, *From)), [&] {
@@ -96,12 +97,18 @@ int32 UOzzyMakeCommandlet::Main(const FString& Params)
 		g.Each(g.Call(PLAY, TEXT("GetAllActorsOfClass"), { { TEXT("ActorClass"), ACTOR } }, TEXT("OutActors")), [&](UEdGraphPin* A) { g.As(A, ACTOR, [&](UEdGraphPin* C) {
 			UEdGraphPin* S = g.Get(ACTOR, TEXT("SKM_Cat"), C); UEdGraphPin* F = g.Get(ACTOR, TEXT("GFur"), C); UEdGraphPin* N = Name(g, Look(g, F, 0)); UClass* STR = UKismetStringLibrary::StaticClass();
 			auto Has = [&](const TCHAR* T) { return g.Call(STR, TEXT("StartsWith"), { { TEXT("SourceString"), N }, { TEXT("InPrefix"), T } }); };      // in the cutscenes all cats are of one kind: the others are told by their own fur
-			g.If(g.Call(UKismetMathLibrary::StaticClass(), TEXT("BooleanOR"), { { TEXT("A"), Has(TEXT("M_Fur_2sidedshading")) }, { TEXT("B"), Has(TEXT("MaterialInstanceDynamic")) } }), [&] { Dress(g, S, F, TEXT("Film")); for (int32 i = 0; i < 5; ++i) g.If(Differ(g, Look(g, S, i), FVal(Looks[i])), [&] { Wear(g, S, i, FVal(Looks[i])); }); });
+			g.If(g.Call(UKismetMathLibrary::StaticClass(), TEXT("BooleanOR"), { { TEXT("A"), Has(TEXT("M_Fur_2sidedshading")) }, { TEXT("B"), Has(TEXT("MaterialInstanceDynamic")) } }), [&] { Dress(g, S, F, TEXT("Film")); });
 		}); });
 	}
 	Compile(BP);
 	{
-		FGraph g = FGraph::Event(BP, AActor::StaticClass(), TEXT("ReceiveBeginPlay"));
+		FGraph g = FGraph::Event(BP, AActor::StaticClass(), TEXT("ReceiveBeginPlay")); UEdGraphPin* Mac = g.Call(UKismetStringLibrary::StaticClass(), TEXT("EqualEqual_StrStr"), { { TEXT("A"), g.Call(PLAY, TEXT("GetPlatformName")) }, { TEXT("B"), TEXT("Mac") } });
+		for (auto& n : Looks)      // Windows and Mac need other shaders: each loads only its own materials
+		{
+			auto Path = [&](const TCHAR* Dir) { return FString::Printf(CAT TEXT("%s/MI_Ozzy%s.MI_Ozzy%s"), Dir, *n, *n); };
+			UEdGraphPin* P = g.Call(SYS, TEXT("MakeSoftObjectPath"), { { TEXT("PathString"), g.Call(UKismetMathLibrary::StaticClass(), TEXT("SelectString"), { { TEXT("A"), Path(TEXT("ForMacOS")) }, { TEXT("B"), Path(TEXT("Material")) }, { TEXT("bPickA"), Mac } }) } });
+			g.As(g.Call(SYS, TEXT("LoadAsset_Blocking"), { { TEXT("Asset"), g.Call(SYS, TEXT("Conv_SoftObjPathToSoftObjRef"), { { TEXT("SoftObjectPath"), P } }) } }), UMaterialInterface::StaticClass(), [&](UEdGraphPin* M) { g.Set(nullptr, *n, M); });
+		}
 		auto* Self = g.Add<UK2Node_Self>([](auto*) {});
 		g.Call(SYS, TEXT("K2_SetTimer"), { { TEXT("Object"), Self->FindPin(UEdGraphSchema_K2::PN_Self) }, { TEXT("FunctionName"), TEXT("Dress") }, { TEXT("Time"), .015f }, { TEXT("bLooping"), true } });
 	}
