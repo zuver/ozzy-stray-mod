@@ -38,6 +38,12 @@ def socks(p):
     hr=7.5-ss(.30,.80,b)*(1.5+2.9*ss(-5.0,-6.4,x))
     o=np.interp(z,[7,9,10,11],[-5.9,-5.6,-5.4,-5.])-x; shin=ss(.10,-.10,b+.22*ss(-.1,1.1,o)-np.interp(z,[6.5,8.,9.5,11.],[.50,.40,.26,.06]))*ss(.5,-.5,z-(10.5+.6*n))*ss(6.2,6.8,z)      # o: how far to the outside of the middle of the shin
     return np.maximum.reduce([fore*r*ss(.35,-.35,z-(7.8+.35*n+.30*(y+8.2))),fore*l*ss(.3,-.3,z-(2.1+.30*n-.10*(y+9))),hind*r*np.maximum(ss(.45,-.45,z-(hr+.5*n)),shin),hind*l*ss(.3,-.3,z-(3.2-1.4*ss(9.5,13.,y)+.25*n))])
+def sockline(p):
+    """True where his legs are white in the end, with a hard edge (sockedge.py, make_tex.py). socks() is where the coat was dealt white and fades out; the stripe up his right shin fell apart into single hairs there.
+    In 3412 and in video 6993 it is solid white, a good third as wide as the leg, and ends round some 4 cm above the hock"""
+    x,y,z=p.T; n=noise(p,1.1)*.5+noise(p,2.6)*.35; zs=np.arange(1,10); f=np.interp(z,zs,[7.6,8.1,11.5,12.3,13.,13.4,12.9,12.1,10.9]); b=(y-f)/(np.interp(z,zs,[12.9,14.,15.1,16.1,17.1,17.7,17.7,17.1,16.6])-f)+.10*n
+    hr=7.5-ss(.30,.80,b)*(1.5+2.9*ss(-5.0,-6.4,x)); o=np.interp(z,[7,9,10,11],[-5.9,-5.6,-5.4,-5.])-x; shin=(b+.30*ss(-.1,1.1,o)<np.interp(z,[6.5,8.,9.2,10.1,10.7,11.],[.52,.46,.38,.28,.14,-.1]))&(z>6.)&(z<11.)&(b>-.45)&(o<1.3)
+    return np.where((y>1)&(x<-.8),(z<hr+.35*n)|shin,socks(p)>.5)
 def white(p):
     """1 where the coat is white"""
     x,y,z=p.T; n=noise(p,1.1)*.5+noise(p,2.6)*.35; w=np.zeros(len(p)); R=regions(p); body=1-R['head']
