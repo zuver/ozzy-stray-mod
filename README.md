@@ -2,16 +2,19 @@
 
 Play Stray (PC and Mac) as Ozzy, a real long-haired tuxedo cat. An unofficial fan mod.
 
+**Download: [Ozzy on Nexus Mods](https://www.nexusmods.com/stray/mods/411)**
+
 None of Stray's files are in this repo or in the download.
 
 ## Install
 
 The same file works on Windows and on a Mac (tested on an M1 with the Steam version).
 
-1. Close Stray. In Steam, right-click Stray > Manage > Browse local files.
-2. On Windows, open `Hk_project\Content\Paks`. On a Mac, right-click Stray > Show Package Contents and open
+1. Download the mod from [Nexus Mods](https://www.nexusmods.com/stray/mods/411) and unzip it. You get one file, `OzzyCat_P.pak`.
+2. Close Stray. In Steam, right-click Stray > Manage > Browse local files.
+3. On Windows, open `Hk_project\Content\Paks`. On a Mac, right-click Stray > Show Package Contents and open
    `Contents/UE4/Hk_project/Content/Paks`.
-3. Make a folder called `~mods` there (if there isn't one yet) and put `OzzyCat_P.pak` in it.
+4. Make a folder called `~mods` there (if there isn't one yet) and put `OzzyCat_P.pak` in it.
 
 To remove the mod, delete the file.
 
