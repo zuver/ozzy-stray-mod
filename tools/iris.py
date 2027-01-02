@@ -21,12 +21,12 @@ def eye(seed,own):
     fk=np.zeros((N,N)); n_=0      # and small sharp ones, nearly black, more of them low in the eye and along its lower edge (2975, 7943, 7997)
     while n_<FRECKLES:
         a=r.uniform(0,2*np.pi); d=.72*np.sqrt(r.uniform()); x,y=d*np.cos(a),d*np.sin(a)
-        if d>np.interp(a,np.radians(np.arange(0,361,5)),np.r_[ES.SEEN,ES.SEEN[0]])-.03 or r.uniform()>np.interp(y,[-.45,-.1,.25],[1,.6,.25]): continue
+        if d>np.interp(a,np.radians(np.arange(0,361,5)),np.r_[ES.WIDE,ES.WIDE[0]])-.03 or r.uniform()>np.interp(y,[-.45,-.1,.25],[1,.6,.25]): continue
         n_+=1; s_=np.exp(r.normal(np.log(FSIZE),.33)); t=r.uniform(0,np.pi); e_=r.uniform(1,1.7); X,Y=(o-x)*np.cos(t)+(h-y)*np.sin(t),-(o-x)*np.sin(t)+(h-y)*np.cos(t); fk=np.maximum(fk,r.uniform(.30,.75)*ss(1.35,.75,np.hypot(X/(s_*e_),Y/s_)+.22*wob))
     g=mix(g,c(.075,.040,.020),fk)
     for x,y,s_,e_,t,k_ in own: X,Y=(o-x)*np.cos(t)+(h-y)*np.sin(t),-(o-x)*np.sin(t)+(h-y)*np.cos(t); g=mix(g,c(*k_),.92*ss(1.5,.7,np.hypot(X/(s_*e_),Y/s_)+.20*wob))
     g=g*c(.785,.764,.84)      # as bright and as yellow beside his white fur as in 2975, 7943 and 7997
-    rim_=ss(.034,.006,rim)*(1-ss(-.05,.25,h)); g=mix(g,c(.67,.358,.085),.52*np.exp(-((rim-.10)/.07)**2)*ss(.0,-.25,h)); g=g*(1+.20*np.exp(-((rim-.085)/.04)**2)*ss(.02,-.22,h))[...,None]; top=ss(-.25,.35,np.sin(np.arctan2(h,o))); g=g*(1-(.62*top+.12*(1-top))*np.exp(-rim/(.045+.055*top)))[...,None]*(1-.80*rim_)[...,None]      # shade of the upper lid, fine dark edge below
+    rim_=.20*ss(.034,.006,rim)*ss(-.05,-.01,seen-np.hypot(o,h))*(1-ss(-.05,.25,h)); g=mix(g,c(.67,.358,.085),.52*np.exp(-((rim-.10)/.07)**2)*ss(.0,-.25,h)); g=g*(1+.20*np.exp(-((rim-.085)/.04)**2)*ss(.02,-.22,h))[...,None]; top=ss(-.25,.35,np.sin(np.arctan2(h,o))); g=g*(1-(.45*top+.12*(1-top))*np.exp(-rim/(.045+.020*top)))[...,None]*(1-.80*rim_)[...,None]      # shade of the upper lid, narrow: a tenth of the way down his iris is already .9 as light as in the middle (3984, 2975, 5623), fine dark edge below. Under the lower lid the gold goes on: Stray lets him look up a little, and a dark edge painted there came out as a brown crescent under each eye, which no photo shows
     g=mix(g,c(.012,.010,.009),ss(.90,1.02,np.hypot(o,h)));
     return g
 g=np.concatenate([eye(17,OWN[0]),eye(18,OWN[1])],1); e=np.where(g<=.0031308,g*12.92,1.055*np.maximum(g,1e-6)**(1/2.4)-.055); OUT=os.environ.get('IRIS_OUT') or R+'/build/tex/T_OzzyIris.png'; Image.fromarray((np.clip(e,0,1)*255+.5).astype('u1')).save(OUT); print('iris drawn')

@@ -77,7 +77,7 @@ eh,es=HW.earh(D['co']); ek=np.nonzero(~np.isnan(eh))[0]; JP=shorten.glob(S['pare
 for sd,c in ((1,'l'),(-1,'r')):
     k=ek[es[ek]==sd]; t=np.clip(eh[k],0,1); tw=np.zeros((len(k),NB)); tw[:,six[f'ear_01_{c}_JNT']]=np.interp(t,[0,.25,.5,.7],[1,.8,.2,0]); tw[:,six[f'ear_05_{c}_JNT']]=np.interp(t,[.5,.7,.85,1],[0,.35,.8,.95]); tw[:,six[f'ear_03_{c}_JNT']]=1-tw.sum(1)
     b=ss(.05,.70,t)[:,None]; a=np.maximum(ss(.05,.40,t)[:,None],b); j_=[six[f'earBase_{x}_{c}_JNT'] for x in 'abc']; d=1/np.maximum(((P[k][:,None]-JP[j_][None])**2).sum(2),.3); W[k]=W[k]*(1-a)+tw*b; W[np.ix_(k,j_)]+=d/d.sum(1,keepdims=True)*(a-b); print('ear',c,len(k),'side check: ear_01 own weight',W[k][:,six[f'ear_01_{c}_JNT']].mean().round(2),'mean y',P[k][:,1].mean().round(1),'bone y',G[six[f'ear_01_{c}_JNT']].translation[1] if hasattr(G[0],'translation') else '')
-import eyerim, plant; W=trim(eyerim.lidweights(P,plant.apply(P,trim(W),S),six,hs))
+import eyerim, eyeclear, plant; W=trim(eyerim.lidweights(eyeclear.lower(P,hs),plant.apply(P,trim(W),S),six,hs))
 # ---- assemble one mesh with Stray's five material slots
 V,F,U,MI,WW=[],[],[],[],[]; nv=0
 def add(v,f,uv,mi,w):
@@ -89,9 +89,9 @@ def eyeball():      # his eyeballs, set into his face
     for q,e in ((1,'L'),(-1,'R')): m=v[:,1]*q>0; c=ecL*[1,q,1]; v[m]=(v[m]-c)*(ER/1.06*.93)+EC[e]*[0,1,0]+c*[1,0,1]+[.0,0,0]; a_=np.radians(12)*q; pv=EC[e]*[0,1,0]+c*[1,0,1]; w_=v[m]-pv; v[m]=pv+np.stack([w_[:,0]*np.cos(a_)+w_[:,1]*np.sin(a_),-w_[:,0]*np.sin(a_)+w_[:,1]*np.cos(a_),w_[:,2]],1)
     return v
 ball_=eyeball()
-PL,TL,UL,ML,WL=eyerim.refine(P,tri,nU,np.where(ow['head'][tri].mean(1)>.5,1,0),W,hs)
+PL,TL,UL,ML,WL=eyerim.refine(P,tri,nU,np.where(ow['head'][tri].mean(1)>.5,1,0),W,hs); PL=eyeclear.lower(PL,hs)
 for q in (1,-1): PL,k_=eyerim.clear(PL,TL,ball_[ball_[:,1]*q>0],hs,q); TL,UL,ML=TL[k_],UL[k_],ML[k_]
-import eyeclear; PL=eyeclear.dip(PL,hs); k_=eyeclear.web(PL,TL,hs); TL,UL,ML=TL[k_],UL[k_],ML[k_]
+PL=eyeclear.dip(PL,hs); k_=eyeclear.web(PL,TL,hs); TL,UL,ML=TL[k_],UL[k_],ML[k_]
 WL=trim(eyerim.lidweights(PL,WL,six,hs))
 add(PL,TL,UL,ML,WL)
 def one(n,b): w=np.zeros((n,NB)); w[:,six[b]]=1; return w
